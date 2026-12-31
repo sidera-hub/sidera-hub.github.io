@@ -96,6 +96,11 @@
         line(xs.map(([x,y])=>[x,125-y]),"#91dcd5",2.3);
         line(seq.map(t=>[20+580*t,21+13*t+14*g(t,.21,.018)+11*g(t,.42,.015)+20*g(t,.6,.024)+17*g(t,.78,.021)]),"#e8bb7b",1.35);
         break}
+      case "balmer":{                             // Balmer sıçraması ve çizgileri olan temsili tayf
+        const jump=.17, f=t=>(t<jump?.62+.9*t:1-.62*(t-jump)**1.15)-[[.25,.004],[.285,.005],[.345,.006],[.475,.008],[.9,.011]].reduce((s,[m,w])=>s+.5*g(t,m,w),0);
+        const pts=Array.from({length:900},(_,i)=>i/899).map(t=>[20+580*t,112-92*f(t)]);
+        line(pts,"#91dcd5",2);line([.02,.98].map(t=>[20+580*t,112]),"#e8bb7b88",1);
+        break}
       case "winter":{
         const f=t=>66-25*Math.sin(t*4*Math.PI+.53)-10*Math.sin(t*8*Math.PI+.2);
         line(seq.map(t=>[22+576*t,f(t)]),"#91dcd5",2.3);

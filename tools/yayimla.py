@@ -1,6 +1,6 @@
 """
 Defterlerdeki değişiklikleri SIDERA sitesine gönderir: AstroDA27 kış okulu (TBAE klasörü) ve
-onun yanındaki Astroistatistik klasörü birlikte işlenir.
+onun yanındaki Astroistatistik ve YildizAtmosferleri klasörleri birlikte işlenir.
 
     python tools/yayimla.py ~/Documents/Dersler/TBAE            yayımlar (önce sorar)
     python tools/yayimla.py ~/Documents/Dersler/TBAE --deneme   yalnızca denetler, göndermez
@@ -22,6 +22,7 @@ import nbformat
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import build_astrostatistics as A
+import build_stellar_atmospheres as S
 import build_winter_school as W
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -102,8 +103,9 @@ def main():
         sys.exit(__doc__)
     src = Path(args[0]).expanduser().resolve()
     courses = [(W, src, "AstroDA27")]
-    if (src.parent / A.NAME).is_dir():
-        courses.append((A, src.parent / A.NAME, A.NAME))
+    for mod, title in ((A, "Astroistatistik"), (S, "Yıldız Atmosferleri")):
+        if (src.parent / mod.NAME).is_dir():
+            courses.append((mod, src.parent / mod.NAME, title))
 
     print("1/4  Defterler denetleniyor")
     bad = {}
@@ -141,7 +143,7 @@ def main():
                     names.append(f"{title} ({g.upper()}){' [ilk kez]' if v is None else ''}")
                     if course not in touched:
                         touched.append(course)
-            if mod is A:
+            if mod is not W:                     # bu derslerde TR ve EN hücreleri aynı kimliği taşır
                 warn += [f"{title}: {x}" for x in drift(mod, folder, L)]
             elif ch["tr"] and ch["en"] is False:
                 warn.append(f"{title}: Türkçesi değişti, İngilizcesi değişmedi.")

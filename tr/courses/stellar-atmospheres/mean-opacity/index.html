@@ -1,0 +1,689 @@
+<!doctype html>
+<!-- Bu sayfayı tools/build_stellar_atmospheres.py üretir; elle değiştirmeyin. / Generated file; do not edit by hand. -->
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#101c30">
+<meta name="description" content="Planck ve Rosseland ortalamalarını türetin, karşılaştırın ve Kramers yasasının nereden geldiğini görün."><title>Ortalama Opasite | SIDERA</title>
+<link rel="canonical" href="https://sidera-hub.github.io/tr/courses/stellar-atmospheres/mean-opacity/"><link rel="alternate" hreflang="en" href="https://sidera-hub.github.io/courses/stellar-atmospheres/mean-opacity/">
+<link rel="icon" href="../../../../assets/favicon.png" type="image/png"><link rel="stylesheet" href="../../../../assets/style.css"><link rel="stylesheet" href="../../../../assets/notebook.css"></head>
+<body data-lang="tr" data-root="../../../../" data-page="article" data-course="stellar-atmospheres" data-lesson="mean-opacity" data-path="courses/stellar-atmospheres/mean-opacity/">
+<a class="skip" href="#main">İçeriğe geç</a><div id="site-header"></div>
+<main id="main" class="wrap article-page" tabindex="-1">
+<article class="article notebook">
+<p class="eyebrow">Yıldız Atmosferleri</p>
+<div class="buttons lesson-actions"><a class="btn primary" href="https://colab.research.google.com/github/sidera-hub/sidera-hub.github.io/blob/main/materials/stellar-atmospheres/tr/01_Ortalama_Opasite.ipynb" target="_blank" rel="noopener">Colab'da aç</a><a class="btn" href="../../../../materials/stellar-atmospheres/tr/01_Ortalama_Opasite.ipynb" download>Defteri indir (.ipynb)</a><a class="btn" href="../../../../materials/stellar-atmospheres/kod/basit_model_atmosfer.py" download>basit_model_atmosfer.py</a><a class="btn" href="../../../../materials/stellar-atmospheres/ortalama_opasite_model_atmosfer.pdf" target="_blank" rel="noopener">Ders notu (PDF)</a><a class="btn" href="https://github.com/sidera-hub/sidera-hub.github.io/blob/main/materials/stellar-atmospheres/tr/01_Ortalama_Opasite.ipynb" target="_blank" rel="noopener">GitHub'da gör</a></div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c001"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h1 id="Ortalama-Opasite">Ortalama Opasite</h1><p><strong>Yıldız Atmosferleri</strong> · Dr. N. Filiz Ak, Erciyes Üniversitesi</p>
+<p><strong>Dersin sorusu:</strong> <em>Opasite frekansla binlerce kat değişirken, bir yıldızın yapısını tek bir opasite değeriyle nasıl hesaplayabiliriz?</em></p>
+<p><em>Basit model atmosfer</em> uygulaması üç dersten oluşur. Bu derste ortalama soğurma katsayılarını, yani Planck ve Rosseland ortalamalarını türetip sayısal olarak karşılaştıracağız. <em>Model Atmosfer Kurmak</em> dersinde Rosseland ortalamasını kullanarak bir atmosferin yapısını hesaplayacak, <em>Modelden Tayfa</em> dersinde ise bu atmosferin tayfını elde edeceğiz.</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th>Bölüm</th>
+<th>Kazanacağınız</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Neden ortalama?</td>
+<td>Tek bir katsayıya nerede ihtiyaç duyduğumuzu görmek</td>
+</tr>
+<tr>
+<td>Planck ortalaması</td>
+<td>Enerjinin nerede soğurulup salındığını hesaplamak</td>
+</tr>
+<tr>
+<td>Rosseland ortalaması</td>
+<td>Işınımsal difüzyondan ortalama opasiteyi türetmek</td>
+</tr>
+<tr>
+<td>Kramers yasası</td>
+<td>$\bar\kappa\propto\rho T^{-7/2}$ bağıntısının kaynağını anlamak</td>
+</tr>
+<tr>
+<td>Hangi ortalama, nerede?</td>
+<td>Her ortalamanın geçerli olduğu katmanları ayırt etmek</td>
+</tr>
+</tbody>
+</table></div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c002"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<nav class="toc" aria-label="Bu derste"><strong>Bu derste</strong><ol><li><a href="#Haz%C4%B1rl%C4%B1k">Hazırlık</a></li><li><a href="#Tekrenkli-opasite-frekansla-nas%C4%B1l-de%C4%9Fi%C5%9Fir?">Tekrenkli opasite frekansla nasıl değişir?</a></li><li><a href="#Neden-ortalama-bir-katsay%C4%B1ya-ihtiya%C3%A7-duyar%C4%B1z?">Neden ortalama bir katsayıya ihtiyaç duyarız?</a></li><li><a href="#Tek-bir-frekansta-opasitelerin-toplanmas%C4%B1">Tek bir frekansta opasitelerin toplanması</a></li><li><a href="#Ortalama-alman%C4%B1n-genel-%C3%A7er%C3%A7evesi">Ortalama almanın genel çerçevesi</a></li><li><a href="#Planck-a%C4%9F%C4%B1rl%C4%B1kl%C4%B1-ortalama">Planck ağırlıklı ortalama</a></li><li><a href="#Rosseland-ortalama-katsay%C4%B1s%C4%B1">Rosseland ortalama katsayısı</a></li><li><a href="#Say%C4%B1sal-bir-%C3%B6rnek:-Planck-ve-Rosseland-ortalamalar%C4%B1-%C3%A7izgiyi-nas%C4%B1l-g%C3%B6r%C3%BCr?">Sayısal bir örnek: Planck ve Rosseland ortalamaları çizgiyi nasıl görür?</a></li><li><a href="#Kramers-opasite-yasas%C4%B1">Kramers opasite yasası</a></li><li><a href="#Hangi-ortalama,-nerede?">Hangi ortalama, nerede?</a></li><li><a href="#%C3%87izgi-so%C4%9Furmas%C4%B1-ve-ortalamalar">Çizgi soğurması ve ortalamalar</a></li><li><a href="#%C3%96zet">Özet</a></li><li><a href="#Al%C4%B1%C5%9Ft%C4%B1rmalar">Alıştırmalar</a></li><li><a href="#Kaynaklar">Kaynaklar</a></li></ol></nav><h2 id="Haz%C4%B1rl%C4%B1k">Hazırlık</h2><p>Dersin kodunu bulan ve grafik ayarlarını yapan hücre. İlk sırada bir kez çalıştırın. Yalnızca NumPy, SciPy ve Matplotlib gerekir; veri dosyası yoktur.</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c003">
+<div class="input">
+<div class="prompt input_prompt">In [1]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="c1"># Dersin kodu: dosya bilgisayarınızda yoksa SIDERA sitesinden bir kez indirilir</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">sys</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">urllib.request</span><span class="w"> </span><span class="kn">import</span> <span class="n">urlretrieve</span>
+
+<span class="n">KOD</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="s1">'../kod'</span><span class="p">)</span> <span class="k">if</span> <span class="n">Path</span><span class="p">(</span><span class="s1">'../kod'</span><span class="p">)</span><span class="o">.</span><span class="n">exists</span><span class="p">()</span> <span class="k">else</span> <span class="n">Path</span><span class="p">(</span><span class="s1">'.'</span><span class="p">)</span>
+<span class="n">dosya</span> <span class="o">=</span> <span class="s1">'basit_model_atmosfer.py'</span>
+<span class="k">if</span> <span class="ow">not</span> <span class="p">(</span><span class="n">KOD</span> <span class="o">/</span> <span class="n">dosya</span><span class="p">)</span><span class="o">.</span><span class="n">exists</span><span class="p">():</span>
+    <span class="n">urlretrieve</span><span class="p">(</span><span class="s1">'https://sidera-hub.github.io/materials/stellar-atmospheres/kod/'</span> <span class="o">+</span> <span class="n">dosya</span><span class="p">,</span> <span class="n">KOD</span> <span class="o">/</span> <span class="n">dosya</span><span class="p">)</span>
+<span class="n">sys</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">insert</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="nb">str</span><span class="p">(</span><span class="n">KOD</span><span class="p">))</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">matplotlib.pyplot</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">plt</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">scipy.optimize</span><span class="w"> </span><span class="kn">import</span> <span class="n">brentq</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">basit_model_atmosfer</span><span class="w"> </span><span class="kn">import</span> <span class="o">*</span>
+
+<span class="n">plt</span><span class="o">.</span><span class="n">rcParams</span><span class="o">.</span><span class="n">update</span><span class="p">({</span><span class="s1">'figure.figsize'</span><span class="p">:</span> <span class="p">(</span><span class="mf">8.5</span><span class="p">,</span> <span class="mf">4.6</span><span class="p">),</span> <span class="s1">'axes.grid'</span><span class="p">:</span> <span class="kc">True</span><span class="p">,</span> <span class="s1">'grid.alpha'</span><span class="p">:</span> <span class="mf">0.3</span><span class="p">,</span> <span class="s1">'font.size'</span><span class="p">:</span> <span class="mi">11</span><span class="p">,</span>
+                     <span class="s1">'axes.spines.top'</span><span class="p">:</span> <span class="kc">False</span><span class="p">,</span> <span class="s1">'axes.spines.right'</span><span class="p">:</span> <span class="kc">False</span><span class="p">,</span> <span class="s1">'legend.frameon'</span><span class="p">:</span> <span class="kc">False</span><span class="p">})</span>
+<span class="n">S1</span><span class="p">,</span> <span class="n">S2</span><span class="p">,</span> <span class="n">S3</span><span class="p">,</span> <span class="n">S4</span><span class="p">,</span> <span class="n">S5</span> <span class="o">=</span> <span class="s1">'#257de0'</span><span class="p">,</span> <span class="s1">'#f47230'</span><span class="p">,</span> <span class="s1">'#00b894'</span><span class="p">,</span> <span class="s1">'#f2a600'</span><span class="p">,</span> <span class="s1">'#ee7fac'</span>
+</pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c004"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h2 id="Tekrenkli-opasite-frekansla-nas%C4%B1l-de%C4%9Fi%C5%9Fir?">Tekrenkli opasite frekansla nasıl değişir?</h2><p>Yıldız maddesinin donukluğuna katkı yapan süreçleri hatırlayalım: Thomson saçılması, serbest–serbest (Bremsstrahlung) soğurma, bağlı–serbest ve bağlı–bağlı geçişler. Her birinin tesir kesiti frekansa farklı biçimde bağlıdır. Thomson saçılması frekanstan bağımsızdır, serbest–serbest ve bağlı–serbest soğurma kabaca $\nu^{-3}$ ile değişir, bağlı–serbest soğurma iyonlaşma kenarlarında aniden sıçrar, bağlı–bağlı soğurma ise yalnızca çok dar frekans aralıklarında (çizgilerde) çok büyük değerler alır.</p>
+<p>Bütün bu süreçler bir arada düşünüldüğünde, tek bir sıcaklık ve basınçta bile $\kappa_\nu$'nün frekansla birkaç mertebe değiştiğini görürüz. Şekil 1, Güneş benzeri bir yıldızın fotosferinde, yani $\tau \approx 1$ civarında, tekrenkli (monokromatik) soğurma katsayısını ve onu oluşturan bileşenleri göstermektedir. Bu şekle ders boyunca birkaç kez döneceğiz.</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c005">
+<div class="input">
+<div class="prompt input_prompt">In [2]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="n">T1</span><span class="p">,</span> <span class="n">P1</span> <span class="o">=</span> <span class="mi">6206</span><span class="p">,</span> <span class="mf">1.606e5</span>                               <span class="c1"># Güneş benzeri modelin τ_R ≈ 1 katmanı (K, dyn/cm²)</span>
+<span class="n">lam</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">logspace</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">log10</span><span class="p">(</span><span class="mi">800</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">log10</span><span class="p">(</span><span class="mf">2.5e4</span><span class="p">),</span> <span class="mi">4000</span><span class="p">)</span>          <span class="c1"># Å</span>
+<span class="n">comp</span><span class="p">,</span> <span class="n">rho</span> <span class="o">=</span> <span class="n">opasite_bilesenleri</span><span class="p">(</span><span class="n">c</span><span class="o">/</span><span class="p">(</span><span class="n">lam</span><span class="o">*</span><span class="mf">1e-8</span><span class="p">),</span> <span class="n">T1</span><span class="p">,</span> <span class="n">P1</span><span class="p">)</span>
+<span class="n">kR</span><span class="p">,</span> <span class="n">kP</span> <span class="o">=</span> <span class="n">rosseland</span><span class="p">(</span><span class="n">T1</span><span class="p">,</span> <span class="n">P1</span><span class="p">),</span> <span class="n">planck_ort</span><span class="p">(</span><span class="n">T1</span><span class="p">,</span> <span class="n">P1</span><span class="p">)</span>
+
+<span class="n">adlar</span> <span class="o">=</span> <span class="p">[(</span><span class="s1">'Hm_bf'</span><span class="p">,</span> <span class="s1">'H$^-$ bağlı–serbest'</span><span class="p">,</span> <span class="n">S1</span><span class="p">),</span> <span class="p">(</span><span class="s1">'Hm_ff'</span><span class="p">,</span> <span class="s1">'H$^-$ serbest–serbest'</span><span class="p">,</span> <span class="n">S2</span><span class="p">),</span> <span class="p">(</span><span class="s1">'HI_bf'</span><span class="p">,</span> <span class="s1">'H I bağlı–serbest'</span><span class="p">,</span> <span class="n">S3</span><span class="p">),</span>
+         <span class="p">(</span><span class="s1">'HI_ff'</span><span class="p">,</span> <span class="s1">'H I serbest–serbest'</span><span class="p">,</span> <span class="n">S4</span><span class="p">),</span> <span class="p">(</span><span class="s1">'es'</span><span class="p">,</span> <span class="s1">'elektron saçılması'</span><span class="p">,</span> <span class="n">S5</span><span class="p">)]</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">figure</span><span class="p">(</span><span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mi">9</span><span class="p">,</span> <span class="mi">5</span><span class="p">))</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">loglog</span><span class="p">(</span><span class="n">lam</span><span class="p">,</span> <span class="nb">sum</span><span class="p">(</span><span class="n">comp</span><span class="o">.</span><span class="n">values</span><span class="p">()),</span> <span class="s1">'k'</span><span class="p">,</span> <span class="n">lw</span><span class="o">=</span><span class="mf">2.4</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="s1">'toplam'</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">ad</span><span class="p">,</span> <span class="n">etiket</span><span class="p">,</span> <span class="n">renk</span> <span class="ow">in</span> <span class="n">adlar</span><span class="p">:</span>
+    <span class="n">plt</span><span class="o">.</span><span class="n">loglog</span><span class="p">(</span><span class="n">lam</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">comp</span><span class="p">[</span><span class="n">ad</span><span class="p">]</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">,</span> <span class="n">comp</span><span class="p">[</span><span class="n">ad</span><span class="p">],</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span><span class="p">),</span> <span class="n">color</span><span class="o">=</span><span class="n">renk</span><span class="p">,</span> <span class="n">lw</span><span class="o">=</span><span class="mf">1.5</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="n">etiket</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">axhline</span><span class="p">(</span><span class="n">kR</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="s1">'0.4'</span><span class="p">,</span> <span class="n">ls</span><span class="o">=</span><span class="s1">'--'</span><span class="p">,</span> <span class="n">lw</span><span class="o">=</span><span class="mf">1.2</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="sa">r</span><span class="s1">'$\bar\kappa_R$'</span><span class="p">);</span> <span class="n">plt</span><span class="o">.</span><span class="n">axhline</span><span class="p">(</span><span class="n">kP</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="s1">'0.4'</span><span class="p">,</span> <span class="n">ls</span><span class="o">=</span><span class="s1">':'</span><span class="p">,</span> <span class="n">lw</span><span class="o">=</span><span class="mf">1.2</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="sa">r</span><span class="s1">'$\bar\kappa_P$'</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">ylim</span><span class="p">(</span><span class="mf">1e-6</span><span class="p">,</span> <span class="mf">1e4</span><span class="p">);</span> <span class="n">plt</span><span class="o">.</span><span class="n">xlabel</span><span class="p">(</span><span class="s1">'Dalgaboyu (Å)'</span><span class="p">);</span> <span class="n">plt</span><span class="o">.</span><span class="n">ylabel</span><span class="p">(</span><span class="sa">r</span><span class="s1">'$\kappa_\lambda$ (cm$^2$ g$^{-1}$)'</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">legend</span><span class="p">(</span><span class="n">fontsize</span><span class="o">=</span><span class="mi">9</span><span class="p">,</span> <span class="n">ncol</span><span class="o">=</span><span class="mi">2</span><span class="p">);</span> <span class="n">plt</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"κ_R = </span><span class="si">{</span><span class="n">kR</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">,  κ_P = </span><span class="si">{</span><span class="n">kP</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2"> cm²/g"</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="output_wrapper">
+<div class="output">
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_png output_subarea">
+<img alt="Şekil 1" src="../../../../assets/lessons/stellar-atmospheres/tr-mean-opacity-01.png" loading="lazy" data-fig="1"/>
+</div>
+</div>
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_subarea output_stream output_stdout output_text">
+<pre>κ_R = 0.55,  κ_P = 0.75 cm²/g
+</pre>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c006"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<p><strong>Şekil 1.</strong> Güneş benzeri bir atmosferde ($T_{\rm eff}=5800$ K, $\log g=4.44$) $\tau_R\approx1$ katmanındaki tekrenkli opasite ve bileşenleri. Görünür bölgede H$^-$ iyonunun bağlı–serbest soğurması baskındır; $\lambda \gtrsim 1.6\,\mu$m'de H$^-$ serbest–serbest soğurması devreye girer. H I bağlı–serbest eğrisindeki testere dişleri Lyman (912 Å), Balmer (3646 Å) ve Paschen (8204 Å) kenarlarıdır. Yatay kesikli ve noktalı çizgiler aynı katman için hesaplanan Rosseland ve Planck ortalamalarıdır. Eğrileri hesaplayan fonksiyonları <em>Model Atmosfer Kurmak</em> dersinde adım adım yazacağız; burada hazır olarak kullanıyoruz.</p>
+<h2 id="Neden-ortalama-bir-katsay%C4%B1ya-ihtiya%C3%A7-duyar%C4%B1z?">Neden ortalama bir katsayıya ihtiyaç duyarız?</h2><p>Işınım Geçiş Denklemini (IGD) hatırlayalım:</p>
+<p>$$
+\mu \frac{dI_\nu}{d\tau_\nu} = I_\nu - S_\nu ,
+\qquad d\tau_\nu = -\kappa_\nu \rho \, dz . \tag{1}
+$$</p>
+<p>Burada $\mu=\cos\theta$ ve $z$ yıldızın dışına doğru artan yüksekliktir. Denklem her frekans için ayrı ayrı yazılır; çünkü optik derinlik $\tau_\nu$, $\kappa_\nu$ üzerinden frekansa bağlıdır. Eddington yaklaşımlarında bu güçlüğü <em>gri atmosfer</em> varsayımıyla aşmıştık: $\kappa_\nu$'nün frekanstan bağımsız olduğunu, yani $\kappa_\nu=\bar\kappa$ olduğunu kabul edip</p>
+<p>$$
+T^4(\tau) = \tfrac{3}{4}\,T_{\rm eff}^4 \left(\tau + \tfrac{2}{3}\right)
+$$</p>
+<p>sıcaklık yapısını elde etmiştik. Şekil 1'e baktığımızda bu varsayımın gerçekle pek ilgisi olmadığı açıktır. O halde şu soruyu sormamız gerekir: <strong>Gri atmosferde kullandığımız $\bar\kappa$ ne olmalıdır?</strong></p>
+<p>Bu soru yalnızca akademik bir merak değildir. Ortalama bir soğurma katsayısına en az üç nedenle ihtiyaç duyarız:</p>
+<ol>
+<li><p><strong>Atmosferin mekanik yapısı.</strong> Hidrostatik denge denklemini optik derinlik cinsinden yazdığımızda,</p>
+<p>$$
+\frac{dP}{dz} = -\rho g
+\quad\Longrightarrow\quad
+\frac{dP}{d\tau} = \frac{g}{\bar\kappa} \tag{2}
+$$</p>
+<p>elde ederiz. Basıncın derinlikle nasıl arttığını bulmak için tek bir $\bar\kappa$ değeri gerekir.</p>
+</li>
+<li><p><strong>Yıldız iç yapısı.</strong> Yıldızın iç kısımlarında enerji ışınımsal difüzyonla taşınır ve ışınım akısı sıcaklık gradyentine bağlanır:</p>
+<p>$$
+F_{\rm rad} = -\frac{4acT^3}{3\bar\kappa\rho}\,\frac{dT}{dr}. \tag{3}
+$$</p>
+<p>Bu denklemde de tek bir $\bar\kappa$ vardır. Yıldız evrim kodları bu değeri OPAL ya da OP gibi tablolardan $T$ ve $\rho$'ya göre okur.</p>
+</li>
+<li><p><strong>Hesap yükü.</strong> Gerçekçi bir atmosfer modelinde on binlerce ile milyonlarca frekans noktası, yüzlerce katman ve onlarca iterasyon vardır. Her iterasyonda tüm frekanslar için IGD'yi çözmek yerine, yapıyı önce ortalama bir katsayıyla kurmak ve tam frekans çözümünü yalnızca gerektiği yerde yapmak çok daha verimlidir.</p>
+</li>
+</ol>
+<p>Ancak ortalama almanın tek bir “doğru” yolu yoktur. <strong>Ortalamayı nasıl alacağımızı, cevaplamak istediğimiz soru belirler.</strong> Bu derste iki temel soru soracağız:</p>
+<ul>
+<li>Birim kütledeki madde ne kadar ışınım <em>soğurur</em> ya da <em>salar</em>? (Enerji alışverişi sorusu.)</li>
+<li>Işınım enerjisi katmanlar arasında ne kadar <em>kolay taşınır</em>? (Enerji taşınımı sorusu.)</li>
+</ul>
+<p>Birinci sorunun cevabı <em>Planck ortalaması</em>, ikincisinin cevabı ise <em>Rosseland ortalamasıdır</em>.</p>
+<blockquote>
+<p><strong>Bir benzetme: seri ve paralel dirençler</strong></p>
+<p>Elektrik devrelerinde seri bağlı dirençler toplanır ve en büyük direnç akımı belirler. Paralel bağlı dirençlerde ise dirençlerin <em>tersleri</em> toplanır ve akım en küçük dirençli koldan geçer. Opasite de bir tür “ışınıma karşı direnç”tir.</p>
+<ul>
+<li><strong>Tek bir frekansta</strong> foton, o frekansta etkin olan bütün süreçlerle karşılaşır. Hangisinin opasitesi büyükse foton önce onunla etkileşir. Opasiteler seri dirençler gibi doğrudan toplanır.</li>
+<li><strong>Farklı frekanslar ise birbirine paralel kanallar gibidir.</strong> Enerji, opasitenin düşük olduğu frekanslardan, yani “pencerelerden” kolayca kaçar. Bu nedenle taşınım sorusunda opasitenin tersi ortalanır (harmonik ortalama).</li>
+</ul>
+<p>İçi ayna kaplı, üzerinde birkaç küçük delik açılmış bir küre düşünün. Kürenin ortasına bir lamba koyduğumuzda ışık, delik olmayan yönlerde yansıya yansıya dolaşır ve sonunda deliklerden kaçar. Kürenin ne kadar ışık sızdırdığını duvarların kalınlığı değil, deliklerin büyüklüğü belirler.</p>
+</blockquote>
+<h2 id="Tek-bir-frekansta-opasitelerin-toplanmas%C4%B1">Tek bir frekansta opasitelerin toplanması</h2><p>Belirli bir $\nu$ frekansında toplam opasite, o frekansta etkin olan bütün süreçlerin katkılarının toplamıdır:</p>
+<p>$$
+\kappa_\nu =
+\underbrace{\Big[\kappa_\nu^{\rm bb} + \kappa_\nu^{\rm bf} + \kappa_\nu^{\rm ff}
++ \kappa_\nu^{\rm H^-}\Big]\left(1-e^{-h\nu/kT}\right)}_{\text{gerçek soğurma}}
+\;+\; \underbrace{\sigma_\nu^{\rm es} + \sigma_\nu^{\rm R}}_{\text{saçılma}} . \tag{4}
+$$</p>
+<p>Gerçek soğurma terimlerindeki $(1-e^{-h\nu/kT})$ çarpanı <em>uyarılmış salma</em> düzeltmesidir. LTE'de uyarılmış salma, soğurulan fotonların bir kısmını aynı yönde geri verir; bu yüzden net soğurma biraz azalır. Düzeltme $h\nu\gg kT$ olan yüksek frekanslarda ihmal edilebilir, $h\nu\lesssim kT$ olan kızılöte ve radyo bölgede ise önemlidir. Saçılma terimlerinde (elektron saçılması $\sigma^{\rm es}$ ve Rayleigh saçılması $\sigma^{\rm R}$) foton yok olmadığı, yalnızca yön değiştirdiği için bu düzeltme uygulanmaz.</p>
+<blockquote>
+<p>Uyarılmış salma: Gelen bir foton, uyarılmış bir atomu kendisiyle aynı frekans ve yönde ikinci bir foton salmaya zorlar. Bu süreç, soğurmanın “ters işaretlisi” gibi davranır.</p>
+</blockquote>
+<p>Denklem (4) bir toplamdır, çünkü belirli bir frekansta fotonun karşılaşabileceği her süreç onun ortalama serbest yolunu kısaltır:</p>
+<p>$$
+\ell_\nu = \frac{1}{\kappa_\nu\rho} = \frac{1}{\rho\sum_i \kappa_{\nu,i}} .
+$$</p>
+<p>Opasite tesir kesitlerinin kütle başına toplamıdır: $\kappa_\nu = \rho^{-1}\sum_j n_j\,\sigma_{\nu,j}$. Önemli bir noktayı vurgulayalım: bir sürecin önemini tesir kesiti değil, <em>opasite</em> belirler. Tamamen iyonlaşmış bir gazda bağlı–serbest tesir kesiti ne kadar büyük olursa olsun, bağlı elektron kalmadığı için bağlı–serbest opasite sıfırdır.</p>
+<h2 id="Ortalama-alman%C4%B1n-genel-%C3%A7er%C3%A7evesi">Ortalama almanın genel çerçevesi</h2><p>Bir $\kappa_\nu$ fonksiyonunun ortalamasını almanın iki temel yolu vardır. Bir $w_\nu$ ağırlık fonksiyonu seçtikten sonra ya <em>aritmetik (doğrudan)</em> ortalama,</p>
+<p>$$
+\langle\kappa\rangle_{\rm a} = \frac{\int_0^\infty \kappa_\nu\, w_\nu\, d\nu}{\int_0^\infty w_\nu\, d\nu}, \tag{5}
+$$</p>
+<p>ya da <em>harmonik</em> ortalama,</p>
+<p>$$
+\frac{1}{\langle\kappa\rangle_{\rm h}} = \frac{\int_0^\infty \kappa_\nu^{-1}\, w_\nu\, d\nu}{\int_0^\infty w_\nu\, d\nu}, \tag{6}
+$$</p>
+<p>alınır. Aritmetik ortalama büyük $\kappa_\nu$ değerlerine, harmonik ortalama ise küçük $\kappa_\nu$ değerlerine duyarlıdır. Hangi ağırlığın ve hangi ortalama türünün seçileceği, ortalamanın hangi fiziksel niceliği <em>doğru</em> vermesini istediğimize bağlıdır. Aşağıdaki tablo yaygın kullanılan ortalamaları özetlemektedir. Gri bir atmosferde ($\kappa_\nu=\kappa$) bütün bu ortalamalar birbirine ve $\kappa$'ya eşittir. Ne kadar farklı olduklarına bakmak, atmosferin griden ne kadar uzak olduğunun da bir ölçüsüdür.</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th><strong>Ortalama</strong></th>
+<th><strong>Ağırlık $w_\nu$</strong></th>
+<th><strong>Tür</strong></th>
+<th><strong>Doğru verdiği nicelik</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Planck $\bar\kappa_P$</td>
+<td>$B_\nu(T)$</td>
+<td>aritmetik</td>
+<td>Birim kütlenin saldığı toplam enerji (LTE)</td>
+</tr>
+<tr>
+<td>Soğurma $\bar\kappa_J$</td>
+<td>$J_\nu$</td>
+<td>aritmetik</td>
+<td>Birim kütlenin soğurduğu toplam enerji</td>
+</tr>
+<tr>
+<td>Akı $\bar\kappa_F$</td>
+<td>$F_\nu$</td>
+<td>aritmetik</td>
+<td>Işınım basıncı kuvveti, $g_{\rm rad}=\bar\kappa_F F/c$</td>
+</tr>
+<tr>
+<td>Rosseland $\bar\kappa_R$</td>
+<td>$\partial B_\nu/\partial T$</td>
+<td>harmonik</td>
+<td>Difüzyon limitinde toplam ışınım akısı</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="Planck-a%C4%9F%C4%B1rl%C4%B1kl%C4%B1-ortalama">Planck ağırlıklı ortalama</h2><p>Birinci sorumuzla başlayalım: LTE'deki bir gaz, birim kütle başına birim zamanda ne kadar ışınım salar? LTE'de salma katsayısı $j_\nu = \kappa_\nu B_\nu(T)$ olduğundan (Kirchhoff yasası), bütün yönler ve frekanslar üzerinden toplam salma</p>
+<p>$$
+\mathcal{E} = 4\pi\int_0^\infty \kappa_\nu B_\nu(T)\, d\nu
+\qquad [\mathrm{erg\,s^{-1}\,g^{-1}}] \tag{7}
+$$</p>
+<p>olur. Bu ifadeyi tek bir katsayıyla, $\mathcal{E}=4\pi\bar\kappa_P B(T)$ biçiminde yazmak istersek ve $B(T)=\int B_\nu d\nu = \sigma T^4/\pi$ olduğunu hatırlarsak,</p>
+<p>$$
+\boxed{\;
+\bar\kappa_P = \frac{\int_0^\infty \kappa_\nu B_\nu(T)\, d\nu}{\int_0^\infty B_\nu(T)\, d\nu}
+= \frac{\pi}{\sigma T^4}\int_0^\infty \kappa_\nu B_\nu(T)\, d\nu
+\;} \tag{8}
+$$</p>
+<p>elde ederiz. Böylece birim kütlenin saldığı toplam güç $\mathcal{E}=4\bar\kappa_P\sigma T^4$ olur. Planck ortalaması bir <strong>aritmetik</strong> ortalamadır ve ağırlığı Planck fonksiyonunun kendisidir. Bu nedenle:</p>
+<ul>
+<li>$\kappa_\nu$'nün büyük olduğu frekanslar (güçlü çizgiler, iyonlaşma kenarlarının hemen arkası) $\bar\kappa_P$'ye en büyük katkıyı yapar. Dar ama güçlü bir çizgi bile $\bar\kappa_P$'yi belirgin biçimde artırabilir.</li>
+<li>Opasiteler doğrusal olarak toplanır: $\bar\kappa_P(\kappa_1+\kappa_2) = \bar\kappa_P(\kappa_1)+\bar\kappa_P(\kappa_2)$.</li>
+<li>Ortamın optikçe ince olduğu durumlarda, örneğin atmosferin üst katmanlarında, yıldız rüzgârlarında ve koronada, maddenin ışınımla enerji alışverişini doğru temsil eder.</li>
+</ul>
+<blockquote>
+<p>Planck ortalaması: $B_\nu$ ağırlıklı aritmetik ortalama. “Enerji nerede soğuruluyor ve salınıyor?”</p>
+</blockquote>
+<p>Planck ortalamasının neden atmosferin üst katmanlarında anlamlı olduğunu ışınımsal denge koşulundan da görebiliriz. Işınımsal dengede birim kütlenin soğurduğu ve saldığı enerji eşittir:</p>
+<p>$$
+\int_0^\infty \kappa_\nu J_\nu\, d\nu = \int_0^\infty \kappa_\nu B_\nu\, d\nu
+\quad\Longrightarrow\quad
+\bar\kappa_J\, J = \bar\kappa_P\, B . \tag{9}
+$$</p>
+<p>Derin katmanlarda $J_\nu\approx B_\nu$ olduğundan bu eşitlik kendiliğinden sağlanır. Yüzeye yakın katmanlarda ise $J_\nu$ artık $B_\nu$'ye eşit değildir ve yerel sıcaklık $\bar\kappa_J/\bar\kappa_P$ oranıyla belirlenir: $T^4 = (\pi/\sigma)(\bar\kappa_J/\bar\kappa_P)\,J$. Gri atmosferde bu oran 1'dir ve Eddington çözümünü verir. Gri olmayan bir atmosferde $\bar\kappa_P &gt; \bar\kappa_J$ ise madde soğurduğundan daha verimli salar ve üst katmanlar gri çözümden daha soğuk olur. Çizgilerin yüzeyi soğutması bu yolla anlaşılabilir.</p>
+<h2 id="Rosseland-ortalama-katsay%C4%B1s%C4%B1">Rosseland ortalama katsayısı</h2><p>Şimdi ikinci soruya geçelim: Işınım enerjisi derin katmanlarda ne kadar kolay taşınır? Bu soruyu yanıtlamak için yıldızın atmosferinin derin katmanlarını ya da iç kısımlarını düşünelim. Bu bölgelerin iki önemli özelliği vardır:</p>
+<ol>
+<li>Ortam optikçe çok kalındır ($\tau_\nu\gg1$). Fotonun ortalama serbest yolu $\ell_\nu=1/(\kappa_\nu\rho)$, sıcaklığın belirgin biçimde değiştiği uzunluk ölçeğinden çok küçüktür: $\ell_\nu\,|dT/dz| \ll T$.</li>
+<li>LTE geçerlidir, $S_\nu=B_\nu(T)$, ve ışınım alanı neredeyse eşyönlüdür (izotropiktir).</li>
+</ol>
+<p>Bir foton, sıcaklığı neredeyse aynı olan bir bölgede defalarca soğurulup yeniden salınır. Enerji, sıcak bölgeden soğuk bölgeye doğru çok yavaş bir “sızma” ile, yani <em>difüzyonla</em> taşınır. Rosseland ortalamasını bu fiziksel tablodan türetelim.</p>
+<p><strong>Adım 1: Işınım şiddetinin açılımı.</strong> IGD'yi (Denklem 1) $S_\nu=B_\nu$ ile</p>
+<p>$$
+I_\nu = B_\nu + \mu\,\frac{dI_\nu}{d\tau_\nu}
+$$</p>
+<p>biçiminde yazabiliriz. Derin katmanlarda $I_\nu$ ile $B_\nu$ arasındaki fark çok küçük olduğundan sağ taraftaki türevde $I_\nu$ yerine $B_\nu$ koyabiliriz. Bu, birinci mertebeden bir yaklaşımdır:</p>
+<p>$$
+I_\nu(\tau_\nu,\mu) \approx B_\nu(T) + \mu\,\frac{dB_\nu}{d\tau_\nu}. \tag{10}
+$$</p>
+<p>Bu ifade bize şunu söyler: ışınım alanı, eşyönlü bir karacisim ışınımı ile onun üzerine binmiş, $\mu$ ile orantılı küçük bir anizotropiden oluşur. Enerjiyi taşıyan işte bu küçük anizotropidir.</p>
+<p><strong>Adım 2: Tekrenkli akı.</strong> Akının tanımını kullanalım. Eşyönlü $B_\nu$ terimi akıya katkı yapmaz, çünkü $\int_{-1}^{1}\mu\, d\mu=0$:</p>
+<p>$$
+F_\nu = 2\pi\int_{-1}^{1} I_\nu\,\mu\, d\mu
+= 2\pi\,\frac{dB_\nu}{d\tau_\nu}\int_{-1}^{1}\mu^2\, d\mu
+= \frac{4\pi}{3}\,\frac{dB_\nu}{d\tau_\nu}. \tag{11}
+$$</p>
+<p><strong>Adım 3: Geometrik derinliğe geçiş.</strong> $d\tau_\nu=-\kappa_\nu\rho\,dz$ ve $B_\nu$ yalnızca sıcaklığa bağlı olduğundan $dB_\nu/dz = (\partial B_\nu/\partial T)(dT/dz)$ yazabiliriz:</p>
+<p>$$
+F_\nu = -\frac{4\pi}{3\rho}\,\frac{1}{\kappa_\nu}\,\frac{\partial B_\nu}{\partial T}\,\frac{dT}{dz}. \tag{12}
+$$</p>
+<p>Bu denklemin fiziksel anlamı çok açıktır: belirli bir frekansta taşınan akı $1/\kappa_\nu$ ile, yani o frekanstaki ortalama serbest yolla doğru orantılıdır. Opasitenin küçük olduğu frekanslarda foton daha uzağa gider ve daha fazla enerji taşır.</p>
+<p><strong>Adım 4: Toplam akı ve Rosseland ortalamasının tanımı.</strong> Bütün frekanslar üzerinden toplarsak:</p>
+<p>$$
+F = \int_0^\infty F_\nu\,d\nu
+= -\frac{4\pi}{3\rho}\,\frac{dT}{dz}\int_0^\infty \frac{1}{\kappa_\nu}\,\frac{\partial B_\nu}{\partial T}\,d\nu . \tag{13}
+$$</p>
+<p>Bu toplam akıyı, <em>gri bir ortamdaki</em> akı ile aynı biçimde,</p>
+<p>$$
+F = -\frac{4\pi}{3\rho\,\bar\kappa_R}\,\frac{dT}{dz}\int_0^\infty \frac{\partial B_\nu}{\partial T}\,d\nu ,
+$$</p>
+<p>yazmak istiyoruz. İki ifadenin eşit olması için</p>
+<p>$$
+\boxed{\;
+\frac{1}{\bar\kappa_R} =
+\frac{\displaystyle\int_0^\infty \frac{1}{\kappa_\nu}\,\frac{\partial B_\nu}{\partial T}\,d\nu}
+{\displaystyle\int_0^\infty \frac{\partial B_\nu}{\partial T}\,d\nu}
+\;} \tag{14}
+$$</p>
+<p>olmalıdır. Bu, <strong>Rosseland ortalama soğurma katsayısıdır</strong>. Burada</p>
+<p>$$
+\frac{\partial B_\nu}{\partial T} = \frac{2h^2\nu^4}{c^2 k T^2}\,\frac{e^{h\nu/kT}}{\left(e^{h\nu/kT}-1\right)^2},
+\qquad
+\int_0^\infty \frac{\partial B_\nu}{\partial T}\,d\nu = \frac{d}{dT}\left(\frac{\sigma T^4}{\pi}\right) = \frac{4\sigma T^3}{\pi} \tag{15}
+$$</p>
+<p>olduğundan toplam akı</p>
+<p>$$
+F = -\frac{16\sigma T^3}{3\bar\kappa_R\rho}\,\frac{dT}{dz} = -\frac{4acT^3}{3\bar\kappa_R\rho}\,\frac{dT}{dz} \tag{16}
+$$</p>
+<p>olur ($a=4\sigma/c$ ışınım sabitidir). Bu, Denklem (3) ile verdiğimiz ışınımsal difüzyon denklemidir. Yıldız iç yapısında kullanılan opasitenin Rosseland ortalaması olmasının nedeni budur.</p>
+<blockquote>
+<p>Rosseland ortalaması: $\partial B_\nu/\partial T$ ağırlıklı harmonik ortalama. “Enerji nereden kaçıyor?”</p>
+</blockquote>
+<p><strong>Rosseland ortalamasının özellikleri.</strong></p>
+<ul>
+<li><strong>Harmonik bir ortalamadır.</strong> $1/\kappa_\nu$ ortalandığı için opasitenin <em>küçük</em> olduğu frekanslar, yani pencereler, ortalamaya hâkim olur. Dar ve güçlü çizgilerin katkısı çok küçüktür. Enerji çizgilerin “etrafından dolaşır”.</li>
+<li><strong>Ağırlık fonksiyonu daha yüksek frekanslara kaymıştır.</strong> $x=h\nu/kT$ boyutsuz değişkeniyle Planck ağırlığı $x^3/(e^x-1)$, Rosseland ağırlığı ise $x^4e^x/(e^x-1)^2$ biçimindedir. Şekil 2'de görüldüğü gibi Planck ağırlığı $x\approx2.82$'de, Rosseland ağırlığı ise $x\approx3.83$'te tepe yapar. Difüzyonla taşınan enerjiyi, $B_\nu$'nün sıcaklıkla en hızlı değiştiği frekanslar taşır.</li>
+<li><strong>Opasiteler Rosseland ortalamasında toplanamaz.</strong> Genel olarak $\bar\kappa_R(\kappa_1+\kappa_2) \geq \bar\kappa_R(\kappa_1)+\bar\kappa_R(\kappa_2)$'dir. Bir süreç tek başınayken açık kalan bir pencereyi ikinci süreç kapatabilir. Şekil 1'de H$^-$ bağlı–serbest soğurması $1.64\,\mu$m'de sona erer, fakat tam bu bölgede H$^-$ serbest–serbest soğurması artar. Bu yüzden opasite tabloları her süreç için ayrı ayrı değil, toplam $\kappa_\nu$ üzerinden hesaplanır.</li>
+<li><strong>Geçerlilik bölgesi difüzyon rejimidir</strong> ($\tau\gtrsim$ birkaç). Yüzeye yakın katmanlarda ışınım alanı belirgin biçimde anizotrop olduğundan Denklem (10) geçerliliğini yitirir.</li>
+</ul>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c007">
+<div class="input">
+<div class="prompt input_prompt">In [3]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="n">x</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">linspace</span><span class="p">(</span><span class="mf">0.01</span><span class="p">,</span> <span class="mi">14</span><span class="p">,</span> <span class="mi">2000</span><span class="p">)</span>
+<span class="n">wP</span> <span class="o">=</span> <span class="n">x</span><span class="o">**</span><span class="mi">3</span><span class="o">/</span><span class="n">np</span><span class="o">.</span><span class="n">expm1</span><span class="p">(</span><span class="n">x</span><span class="p">);</span>                 <span class="n">wP</span> <span class="o">/=</span> <span class="n">np</span><span class="o">.</span><span class="n">trapezoid</span><span class="p">(</span><span class="n">wP</span><span class="p">,</span> <span class="n">x</span><span class="p">)</span>
+<span class="n">wR</span> <span class="o">=</span> <span class="n">x</span><span class="o">**</span><span class="mi">4</span><span class="o">*</span><span class="n">np</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="n">x</span><span class="p">)</span><span class="o">/</span><span class="n">np</span><span class="o">.</span><span class="n">expm1</span><span class="p">(</span><span class="n">x</span><span class="p">)</span><span class="o">**</span><span class="mi">2</span><span class="p">;</span>    <span class="n">wR</span> <span class="o">/=</span> <span class="n">np</span><span class="o">.</span><span class="n">trapezoid</span><span class="p">(</span><span class="n">wR</span><span class="p">,</span> <span class="n">x</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">w</span><span class="p">,</span> <span class="n">renk</span><span class="p">,</span> <span class="n">etiket</span> <span class="ow">in</span> <span class="p">[(</span><span class="n">wP</span><span class="p">,</span> <span class="n">S1</span><span class="p">,</span> <span class="sa">r</span><span class="s1">'Planck ağırlığı  $B_\nu$'</span><span class="p">),</span> <span class="p">(</span><span class="n">wR</span><span class="p">,</span> <span class="n">S2</span><span class="p">,</span> <span class="sa">r</span><span class="s1">'Rosseland ağırlığı  $\partial B_\nu/\partial T$'</span><span class="p">)]:</span>
+    <span class="n">tepe</span> <span class="o">=</span> <span class="n">x</span><span class="p">[</span><span class="n">w</span><span class="o">.</span><span class="n">argmax</span><span class="p">()]</span>
+    <span class="n">plt</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">w</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="n">renk</span><span class="p">,</span> <span class="n">lw</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">etiket</span><span class="si">}</span><span class="s1">,  tepe x ≈ </span><span class="si">{</span><span class="n">tepe</span><span class="si">:</span><span class="s1">.2f</span><span class="si">}</span><span class="s1">'</span><span class="p">);</span> <span class="n">plt</span><span class="o">.</span><span class="n">axvline</span><span class="p">(</span><span class="n">tepe</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="n">renk</span><span class="p">,</span> <span class="n">ls</span><span class="o">=</span><span class="s1">'--'</span><span class="p">,</span> <span class="n">lw</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">xlabel</span><span class="p">(</span><span class="sa">r</span><span class="s1">'$x = h\nu/kT$'</span><span class="p">);</span> <span class="n">plt</span><span class="o">.</span><span class="n">ylabel</span><span class="p">(</span><span class="s1">'normalize ağırlık'</span><span class="p">);</span> <span class="n">plt</span><span class="o">.</span><span class="n">legend</span><span class="p">();</span> <span class="n">plt</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="output_wrapper">
+<div class="output">
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_png output_subarea">
+<img alt="Şekil 2" src="../../../../assets/lessons/stellar-atmospheres/tr-mean-opacity-02.png" loading="lazy" data-fig="2"/>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c008"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<p><strong>Şekil 2.</strong> Planck ($B_\nu$) ve Rosseland ($\partial B_\nu/\partial T$) ağırlık fonksiyonları, $x=h\nu/kT$ cinsinden ve alanları bire normalize edilmiş olarak. Rosseland ağırlığı daha yüksek frekanslara kaymıştır.</p>
+<blockquote>
+<p><strong>Rosseland ortalaması ve gri atmosfer</strong></p>
+<p>Gri atmosfer çözümünde kullandığımız $\tau$, Rosseland optik derinliği $\tau_R=\int\bar\kappa_R\rho\,dz$ olarak seçilirse, Eddington sıcaklık yapısı $T^4=\tfrac34 T_{\rm eff}^4(\tau_R+\tfrac23)$ derin katmanlarda tam olarak doğru akıyı verir. Gerçekten de Denklem (16)'yı $d\tau_R=-\bar\kappa_R\rho\,dz$ ile yazarsak $F=(16\sigma T^3/3)\,dT/d\tau_R = (4\sigma/3)\,dT^4/d\tau_R$ elde ederiz. Akı sabit olduğunda bunun çözümü $T^4 = \tfrac34 T_{\rm eff}^4\,\tau_R + \text{sabit}$'tir. Bu nedenle model atmosferlerde derinlik değişkeni olarak çoğunlukla $\tau_R$ kullanılır.</p>
+</blockquote>
+<h2 id="Say%C4%B1sal-bir-%C3%B6rnek:-Planck-ve-Rosseland-ortalamalar%C4%B1-%C3%A7izgiyi-nas%C4%B1l-g%C3%B6r%C3%BCr?">Sayısal bir örnek: Planck ve Rosseland ortalamaları çizgiyi nasıl görür?</h2><p>İki ortalama arasındaki farkı en iyi basit bir örnekle görebiliriz. Opasitesi her yerde $\kappa_c=1$ (birim keyfi) olan bir süreklilik düşünelim. Bunun üzerine, frekans aralığının yalnızca $f=0.01$'lik kesrini kaplayan ama opasitesi $\kappa_\ell=100$ olan güçlü bir çizgi ekleyelim:</p>
+<p>$$
+\kappa_\nu =
+\begin{cases}
+100, &amp; \text{çizgi içinde},\\
+1, &amp; \text{diğer bütün frekanslarda}.
+\end{cases}
+$$</p>
+<blockquote>
+<p><strong>Önce tahmin edin.</strong> Frekansların yalnızca %1'ini kaplayan bu çizgi, Planck ve Rosseland ortalamalarını kaç katına çıkarır?</p>
+</blockquote>
+<p>Hesabı kolaylaştırmak için ağırlık fonksiyonunun çizgi bölgesinde ve sürekli bölgede yaklaşık aynı olduğunu varsayalım. O halde:</p>
+<p>$$
+\begin{aligned}
+\bar\kappa_P &amp;\approx (1-f)\,\kappa_c + f\,\kappa_\ell = 0.99\times1 + 0.01\times100 = 1.99,\\[2pt]
+\frac{1}{\bar\kappa_R} &amp;\approx \frac{1-f}{\kappa_c} + \frac{f}{\kappa_\ell} = 0.99 + 0.0001 = 0.9901
+\quad\Longrightarrow\quad \bar\kappa_R \approx 1.01 .
+\end{aligned} \tag{17}
+$$</p>
+<p>Frekansların yalnızca %1'ini kaplayan çizgi, Planck ortalamasını neredeyse iki katına çıkarır. Rosseland ortalaması ise çizgiyi hemen hemen hiç “görmez”; enerji çizgi dışındaki %99'luk pencereden rahatça kaçar.</p>
+<p>Şekil 3 bu hesabı çizgilerin kapladığı kesrin farklı değerleri için tekrarlar. Çizgiler frekans aralığının yarısını kapladığında bile $\bar\kappa_R\approx 2$'dir. Rosseland ortalaması ancak çizgiler sürekliliği neredeyse tamamen örttüğünde, yani $f\to1$ iken, hızla artar. Bu durum, çok sayıda metal çizgisinin üst üste bindiği <em>çizgi örtmesi</em> (<em>line blanketing</em>) durumudur ve metal bolluğu yüksek yıldızlarda önemlidir.</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c009">
+<div class="input">
+<div class="prompt input_prompt">In [4]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="k">def</span><span class="w"> </span><span class="nf">kutu</span><span class="p">(</span><span class="n">f</span><span class="p">,</span> <span class="n">kc</span><span class="o">=</span><span class="mf">1.0</span><span class="p">,</span> <span class="n">kl</span><span class="o">=</span><span class="mf">100.0</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Frekansların f kesrini kaplayan bir çizgi için Planck ve Rosseland ortalamaları"""</span>
+    <span class="k">return</span> <span class="p">(</span><span class="mi">1</span> <span class="o">-</span> <span class="n">f</span><span class="p">)</span><span class="o">*</span><span class="n">kc</span> <span class="o">+</span> <span class="n">f</span><span class="o">*</span><span class="n">kl</span><span class="p">,</span> <span class="mi">1</span><span class="o">/</span><span class="p">((</span><span class="mi">1</span> <span class="o">-</span> <span class="n">f</span><span class="p">)</span><span class="o">/</span><span class="n">kc</span> <span class="o">+</span> <span class="n">f</span><span class="o">/</span><span class="n">kl</span><span class="p">)</span>
+
+<span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="p">[</span><span class="mf">0.01</span><span class="p">,</span> <span class="mf">0.1</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">,</span> <span class="mf">0.9</span><span class="p">,</span> <span class="mf">0.99</span><span class="p">]:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"f = </span><span class="si">{:4.2f}</span><span class="s2">   κ_P = </span><span class="si">{:6.2f}</span><span class="s2">   κ_R = </span><span class="si">{:6.2f}</span><span class="s2">"</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="n">f</span><span class="p">,</span> <span class="o">*</span><span class="n">kutu</span><span class="p">(</span><span class="n">f</span><span class="p">)))</span>
+
+<span class="n">f</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">logspace</span><span class="p">(</span><span class="o">-</span><span class="mi">3</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">log10</span><span class="p">(</span><span class="mf">0.999</span><span class="p">),</span> <span class="mi">400</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">loglog</span><span class="p">(</span><span class="n">f</span><span class="p">,</span> <span class="n">kutu</span><span class="p">(</span><span class="n">f</span><span class="p">)[</span><span class="mi">0</span><span class="p">],</span> <span class="n">color</span><span class="o">=</span><span class="n">S1</span><span class="p">,</span> <span class="n">lw</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="sa">r</span><span class="s1">'$\bar\kappa_P$ (aritmetik)'</span><span class="p">);</span> <span class="n">plt</span><span class="o">.</span><span class="n">loglog</span><span class="p">(</span><span class="n">f</span><span class="p">,</span> <span class="n">kutu</span><span class="p">(</span><span class="n">f</span><span class="p">)[</span><span class="mi">1</span><span class="p">],</span> <span class="n">color</span><span class="o">=</span><span class="n">S2</span><span class="p">,</span> <span class="n">lw</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="sa">r</span><span class="s1">'$\bar\kappa_R$ (harmonik)'</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="mf">0.01</span><span class="p">,</span> <span class="n">kutu</span><span class="p">(</span><span class="mf">0.01</span><span class="p">)[</span><span class="mi">0</span><span class="p">],</span> <span class="s1">'o'</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="n">S1</span><span class="p">,</span> <span class="n">ms</span><span class="o">=</span><span class="mi">8</span><span class="p">,</span> <span class="n">mec</span><span class="o">=</span><span class="s1">'w'</span><span class="p">);</span> <span class="n">plt</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="mf">0.01</span><span class="p">,</span> <span class="n">kutu</span><span class="p">(</span><span class="mf">0.01</span><span class="p">)[</span><span class="mi">1</span><span class="p">],</span> <span class="s1">'o'</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="n">S2</span><span class="p">,</span> <span class="n">ms</span><span class="o">=</span><span class="mi">8</span><span class="p">,</span> <span class="n">mec</span><span class="o">=</span><span class="s1">'w'</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">axhline</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="s1">'0.5'</span><span class="p">,</span> <span class="n">ls</span><span class="o">=</span><span class="s1">':'</span><span class="p">);</span> <span class="n">plt</span><span class="o">.</span><span class="n">axhline</span><span class="p">(</span><span class="mi">100</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="s1">'0.5'</span><span class="p">,</span> <span class="n">ls</span><span class="o">=</span><span class="s1">':'</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">xlabel</span><span class="p">(</span><span class="s1">'çizgilerin kapladığı frekans kesri  $f$'</span><span class="p">);</span> <span class="n">plt</span><span class="o">.</span><span class="n">ylabel</span><span class="p">(</span><span class="s1">'ortalama opasite'</span><span class="p">);</span> <span class="n">plt</span><span class="o">.</span><span class="n">legend</span><span class="p">();</span> <span class="n">plt</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="output_wrapper">
+<div class="output">
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_subarea output_stream output_stdout output_text">
+<pre>f = 0.01   κ_P =   1.99   κ_R =   1.01
+f = 0.10   κ_P =  10.90   κ_R =   1.11
+f = 0.50   κ_P =  50.50   κ_R =   1.98
+f = 0.90   κ_P =  90.10   κ_R =   9.17
+f = 0.99   κ_P =  99.01   κ_R =  50.25
+</pre>
+</div>
+</div>
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_png output_subarea">
+<img alt="Şekil 3" src="../../../../assets/lessons/stellar-atmospheres/tr-mean-opacity-03.png" loading="lazy" data-fig="3"/>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c010"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<p><strong>Şekil 3.</strong> Opasitesi 1 olan bir süreklilik üzerinde opasitesi 100 olan çizgiler için Planck ve Rosseland ortalamaları, çizgilerin kapladığı frekans kesrinin fonksiyonu olarak. Noktalar metinde hesapladığımız $f=0.01$ durumunu gösterir.</p>
+<p>Aynı karşılaştırmayı gerçekçi bir opasite için de yapabiliriz. Şekil 1'de gösterilen $\tau_R\approx1$ katmanı için ($T\approx6200$ K, $P\approx1.6\times10^5$ dyn cm$^{-2}$) yalnızca sürekli opasite kullanıldığında $\bar\kappa_R\approx0.55$ ve $\bar\kappa_P\approx0.75$ cm$^2$ g$^{-1}$ buluruz. Sürekli opasite görece düzgün olduğu için iki ortalama birbirine yakındır. Çizgiler eklendiğinde aradaki fark büyür. Yalnızca hidrojenin beş Balmer çizgisini ekleyerek bunu sınayalım:</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c011">
+<div class="input">
+<div class="prompt input_prompt">In [5]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="c1"># Çizgilerin çevresinde sıklaştırılmış frekans ızgarası</span>
+<span class="n">ek</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">concatenate</span><span class="p">([</span><span class="o">-</span><span class="n">np</span><span class="o">.</span><span class="n">logspace</span><span class="p">(</span><span class="o">-</span><span class="mi">3</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">400</span><span class="p">),</span> <span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">np</span><span class="o">.</span><span class="n">logspace</span><span class="p">(</span><span class="o">-</span><span class="mi">3</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">400</span><span class="p">)])</span>       <span class="c1"># Å</span>
+<span class="n">nu</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">unique</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">concatenate</span><span class="p">([</span><span class="n">NU_GRID</span><span class="p">]</span> <span class="o">+</span> <span class="p">[</span><span class="n">c</span><span class="o">/</span><span class="p">((</span><span class="n">lam0</span> <span class="o">+</span> <span class="n">ek</span><span class="p">)</span><span class="o">*</span><span class="mf">1e-8</span><span class="p">)</span> <span class="k">for</span> <span class="n">lam0</span><span class="p">,</span> <span class="n">_</span><span class="p">,</span> <span class="n">_</span> <span class="ow">in</span> <span class="n">BALMER</span><span class="o">.</span><span class="n">values</span><span class="p">()]))</span>
+
+<span class="n">ne</span><span class="p">,</span> <span class="n">nHI</span><span class="p">,</span> <span class="n">nHII</span><span class="p">,</span> <span class="n">rho</span> <span class="o">=</span> <span class="n">gaz_durumu</span><span class="p">(</span><span class="n">P1</span><span class="p">,</span> <span class="n">T1</span><span class="p">)</span>
+<span class="n">surekli</span> <span class="o">=</span> <span class="n">kappa_nu</span><span class="p">(</span><span class="n">nu</span><span class="p">,</span> <span class="n">T1</span><span class="p">,</span> <span class="n">P1</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span>
+<span class="n">cizgi</span> <span class="o">=</span> <span class="n">kappa_balmer</span><span class="p">(</span><span class="n">nu</span><span class="p">,</span> <span class="n">T1</span><span class="p">,</span> <span class="n">nHI</span><span class="p">,</span> <span class="n">rho</span><span class="p">)</span>
+<span class="n">B</span><span class="p">,</span> <span class="n">dB</span> <span class="o">=</span> <span class="n">planck_nu</span><span class="p">(</span><span class="n">nu</span><span class="p">,</span> <span class="n">T1</span><span class="p">),</span> <span class="n">dBdT_nu</span><span class="p">(</span><span class="n">nu</span><span class="p">,</span> <span class="n">T1</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">etiket</span><span class="p">,</span> <span class="n">kap</span> <span class="ow">in</span> <span class="p">[(</span><span class="s1">'yalnızca sürekli'</span><span class="p">,</span> <span class="n">surekli</span><span class="p">),</span> <span class="p">(</span><span class="s1">'sürekli + Balmer çizgileri'</span><span class="p">,</span> <span class="n">surekli</span> <span class="o">+</span> <span class="n">cizgi</span><span class="p">)]:</span>
+    <span class="n">kP</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">trapezoid</span><span class="p">(</span><span class="n">kap</span><span class="o">*</span><span class="n">B</span><span class="p">,</span> <span class="n">nu</span><span class="p">)</span><span class="o">/</span><span class="n">np</span><span class="o">.</span><span class="n">trapezoid</span><span class="p">(</span><span class="n">B</span><span class="p">,</span> <span class="n">nu</span><span class="p">)</span>
+    <span class="n">kR</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">trapezoid</span><span class="p">(</span><span class="n">dB</span><span class="p">,</span> <span class="n">nu</span><span class="p">)</span><span class="o">/</span><span class="n">np</span><span class="o">.</span><span class="n">trapezoid</span><span class="p">(</span><span class="n">dB</span><span class="o">/</span><span class="n">kap</span><span class="p">,</span> <span class="n">nu</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">etiket</span><span class="si">:</span><span class="s2">28s</span><span class="si">}</span><span class="s2"> κ_P = </span><span class="si">{</span><span class="n">kP</span><span class="si">:</span><span class="s2">.4f</span><span class="si">}</span><span class="s2">   κ_R = </span><span class="si">{</span><span class="n">kR</span><span class="si">:</span><span class="s2">.4f</span><span class="si">}</span><span class="s2">  cm²/g"</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="output_wrapper">
+<div class="output">
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_subarea output_stream output_stdout output_text">
+<pre>yalnızca sürekli             κ_P = 0.7523   κ_R = 0.5459  cm²/g
+sürekli + Balmer çizgileri   κ_P = 1.0423   κ_R = 0.5463  cm²/g
+</pre>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c012"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<p>Beş çizgi Planck ortalamasını yaklaşık %40 artırdı; Rosseland ortalaması ise ancak binde bir değişti. Kutu örneğinde gördüğümüz davranış, gerçek bir opasitede de geçerlidir. İki ortalamanın farkını şöyle özetleyebiliriz:</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th><strong>Ortalama</strong></th>
+<th><strong>Sorduğu soru</strong></th>
+<th><strong>Hâkim olan frekanslar</strong></th>
+<th><strong>Çizgilerin etkisi</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Planck</td>
+<td>Enerji nerede soğuruluyor/salınıyor?</td>
+<td>$\kappa_\nu$'nün büyük olduğu yerler</td>
+<td>Güçlü</td>
+</tr>
+<tr>
+<td>Rosseland</td>
+<td>Enerji nereden kaçıyor?</td>
+<td>$\kappa_\nu$'nün küçük olduğu yerler</td>
+<td>Zayıf (pencere yoksa güçlü)</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="Kramers-opasite-yasas%C4%B1">Kramers opasite yasası</h2><p>Rosseland ortalamasının en öğretici uygulaması, serbest–serbest ve bağlı–serbest soğurmanın baskın olduğu bölgelerde ortaya çıkan <em>Kramers yasasıdır</em>. Hendrik Kramers 1923'te klasik elektrodinamikle bu süreçlerin opasitesini hesaplamış ve ortalama opasitenin basit bir kuvvet yasasına uyduğunu göstermiştir.</p>
+<p><strong>Tekrenkli serbest–serbest opasite.</strong> Serbest–serbest tesir kesitinin, elektron hızları üzerinden Maxwell dağılımıyla ortalaması alınır. Birim kütle başına tekrenkli serbest–serbest opasite şu biçimdedir:</p>
+<p>$$
+\kappa_\nu^{\rm ff} \propto Z^2\,\frac{n_e n_i}{\rho}\,T^{-1/2}\,\nu^{-3}\left(1-e^{-h\nu/kT}\right). \tag{18}
+$$</p>
+<p>Tamamen iyonlaşmış bir gazda $n_e\propto\rho$ ve $n_i\propto\rho$ olduğundan $n_e n_i/\rho\propto\rho$'dur. O halde</p>
+<p>$$
+\kappa_\nu^{\rm ff} = K\,\rho\,T^{-1/2}\,\nu^{-3}\left(1-e^{-h\nu/kT}\right) \tag{19}
+$$</p>
+<p>yazabiliriz. Buradaki $K$, bileşime ($Z^2$, $X$) ve Gaunt çarpanına bağlı bir sabittir.</p>
+<p><strong>Rosseland ortalaması.</strong> Boyutsuz değişken $x=h\nu/kT$'yi kullanalım: $\nu=(kT/h)\,x$. O halde</p>
+<p>$$
+\kappa_\nu^{\rm ff} = K\rho\left(\frac{h}{k}\right)^3 T^{-7/2}\;x^{-3}\left(1-e^{-x}\right).
+$$</p>
+<p>Dikkat edin: $T^{-1/2}$ çarpanı $\nu^{-3}=(kT/h)^{-3}x^{-3}$ terimindeki $T^{-3}$ ile birleşerek $T^{-7/2}$ olur. $\partial B_\nu/\partial T\, d\nu \propto x^4e^x/(e^x-1)^2\,dx$ olduğundan, Denklem (14)'te $T$ ve $\rho$ integralin dışına çıkar:</p>
+<p>$$
+\frac{1}{\bar\kappa_R} = \frac{T^{7/2}}{K\rho\,(h/k)^3}\;
+\frac{\displaystyle\int_0^\infty \frac{x^3}{1-e^{-x}}\,\frac{x^4e^x}{(e^x-1)^2}\,dx}
+{\displaystyle\int_0^\infty \frac{x^4e^x}{(e^x-1)^2}\,dx}
+= \frac{T^{7/2}}{K\rho\,(h/k)^3}\;\frac{5104.7}{25.976}. \tag{20}
+$$</p>
+<p>Paydadaki integral tam olarak $4\pi^4/15$'tir; paydaki integral sayısal olarak hesaplanır. Sonuç:</p>
+<p>$$
+\boxed{\;\bar\kappa_R \simeq 5.1\times10^{-3}\;K\left(\frac{h}{k}\right)^3\rho\,T^{-7/2}
+\;\propto\;\rho\,T^{-7/2}\;} \tag{21}
+$$</p>
+<p>Aynı hesabı Planck ortalaması için yaparsak, $(1-e^{-x})/(e^x-1)=e^{-x}$ olduğundan integral kolayca alınır: $\bar\kappa_P = (15/\pi^4)\,K(h/k)^3\rho\,T^{-7/2}$. İki ortalama aynı $\rho\,T^{-7/2}$ bağımlılığına sahiptir, ancak $\bar\kappa_P/\bar\kappa_R\approx30$'dur. Bunun nedeni, $\nu^{-3}$ ile artan opasitenin düşük frekanslarda çok büyük değerler alması ve Planck ortalamasının bu bölgeye duyarlı olmasıdır. Rosseland ortalaması ise opasitenin küçük olduğu yüksek frekanslı pencereye bakar.</p>
+<blockquote>
+<p>Kramers yasası: $\bar\kappa\propto\rho\,T^{-7/2}$. Ortalama opasite için geçerlidir; tekrenkli opasitenin frekans bağımlılığı $\nu^{-3}$'tür.</p>
+</blockquote>
+<p>İntegralleri sayısal olarak hesaplayıp bu katsayıları denetleyelim:</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c013">
+<div class="input">
+<div class="prompt input_prompt">In [6]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="n">x</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">linspace</span><span class="p">(</span><span class="mf">1e-6</span><span class="p">,</span> <span class="mi">80</span><span class="p">,</span> <span class="mi">400_001</span><span class="p">)</span>
+<span class="n">agirlik</span> <span class="o">=</span> <span class="n">x</span><span class="o">**</span><span class="mi">4</span><span class="o">*</span><span class="n">np</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="o">-</span><span class="n">x</span><span class="p">)</span><span class="o">/</span><span class="p">(</span><span class="mi">1</span> <span class="o">-</span> <span class="n">np</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="o">-</span><span class="n">x</span><span class="p">))</span><span class="o">**</span><span class="mi">2</span>                     <span class="c1"># x⁴eˣ/(eˣ−1)², taşmasız biçimi</span>
+<span class="n">pay</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">trapezoid</span><span class="p">(</span><span class="n">agirlik</span><span class="o">*</span><span class="n">x</span><span class="o">**</span><span class="mi">3</span><span class="o">/</span><span class="p">(</span><span class="mi">1</span> <span class="o">-</span> <span class="n">np</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="o">-</span><span class="n">x</span><span class="p">)),</span> <span class="n">x</span><span class="p">)</span>
+<span class="n">payda</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">trapezoid</span><span class="p">(</span><span class="n">agirlik</span><span class="p">,</span> <span class="n">x</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"pay = </span><span class="si">{</span><span class="n">pay</span><span class="si">:</span><span class="s2">.1f</span><span class="si">}</span><span class="s2">,  payda = </span><span class="si">{</span><span class="n">payda</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2">  (4π⁴/15 = </span><span class="si">{</span><span class="mi">4</span><span class="o">*</span><span class="n">np</span><span class="o">.</span><span class="n">pi</span><span class="o">**</span><span class="mi">4</span><span class="o">/</span><span class="mi">15</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2">)"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"κ_R katsayısı = </span><span class="si">{</span><span class="n">payda</span><span class="o">/</span><span class="n">pay</span><span class="si">:</span><span class="s2">.2e</span><span class="si">}</span><span class="s2">,  κ_P katsayısı = </span><span class="si">{</span><span class="mi">15</span><span class="o">/</span><span class="n">np</span><span class="o">.</span><span class="n">pi</span><span class="o">**</span><span class="mi">4</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2">,  κ_P/κ_R = </span><span class="si">{</span><span class="mi">15</span><span class="o">/</span><span class="n">np</span><span class="o">.</span><span class="n">pi</span><span class="o">**</span><span class="mi">4</span><span class="o">*</span><span class="n">pay</span><span class="o">/</span><span class="n">payda</span><span class="si">:</span><span class="s2">.0f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="output_wrapper">
+<div class="output">
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_subarea output_stream output_stdout output_text">
+<pre>pay = 5104.7,  payda = 25.976  (4π⁴/15 = 25.976)
+κ_R katsayısı = 5.09e-03,  κ_P katsayısı = 0.154,  κ_P/κ_R = 30
+</pre>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c014"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<p><strong>Bağlı–serbest katkı.</strong> Bağlı–serbest tesir kesiti de iyonlaşma kenarının üzerinde $\nu^{-3}$ ile azaldığından, aynı türetim bağlı–serbest opasite için de $\bar\kappa\propto\rho\,T^{-7/2}$ sonucunu verir. Ders kitaplarında yaygın olarak kullanılan yaklaşık ifadeler (cgs birimlerinde, $\rm cm^2\,g^{-1}$):</p>
+<p>$$
+\begin{aligned}
+\bar\kappa_{\rm bf} &amp;\approx 4.34\times10^{25}\,\frac{g_{\rm bf}}{t}\,Z(1+X)\,\rho\,T^{-7/2},\\
+\bar\kappa_{\rm ff} &amp;\approx 3.68\times10^{22}\,g_{\rm ff}\,(1-Z)(1+X)\,\rho\,T^{-7/2},\\
+\bar\kappa_{\rm es} &amp;\approx 0.2\,(1+X),\\
+\bar\kappa_{\rm H^-} &amp;\approx 2.5\times10^{-31}\left(\frac{Z}{0.02}\right)\rho^{1/2}\,T^{9}.
+\end{aligned} \tag{22}
+$$</p>
+<p>Son ifade yalnızca $3000\lesssim T\lesssim6000$ K ve $10^{-10}\lesssim\rho\lesssim10^{-5}$ g cm$^{-3}$ aralığında geçerlidir. Burada $X$ ve $Z$ hidrojen ve ağır element kütle kesirleri, $g$'ler Gaunt çarpanları, $t$ ise “giyotin çarpanı” adı verilen ve tipik olarak 1 ile 100 arasında değişen bir düzeltmedir. Bağlı–serbest katsayısı serbest–serbestinkinden yaklaşık bin kat büyüktür; ancak bağlı–serbest ifadesi ağır element kesri $Z$ ile, serbest–serbest ifadesi ise $(1-Z)$ ile çarpılır ve giyotin çarpanına bölünür. Bu yüzden Güneş bileşiminde ($Z\approx0.02$) iki katkı birbirine çok daha yakındır. Elektron saçılmasının $\rho$ ve $T$'den bağımsız olduğuna, H$^-$ opasitesinin ise sıcaklığa son derece duyarlı olduğuna dikkat edin.</p>
+<blockquote>
+<p><strong>Tekrenkli ve ortalama opasiteyi karıştırmayın</strong></p>
+<p>$\kappa_\nu\propto\rho\,T^{-1/2}\nu^{-3}$ tekrenkli bir opasitedir; frekansa bağlıdır. $\bar\kappa\propto\rho\,T^{-7/2}$ ise bu opasitenin Rosseland (ya da Planck) ortalamasıdır ve frekans içermez. Ekstra $T^{-3}$ çarpanı, frekansın $kT/h$ ile ölçeklenmesinden gelir: sıcaklık arttıkça ışınım alanı opasitenin küçük olduğu yüksek frekanslara kayar. Tekrenkli ifadeye $T^{-7/2}$ yazıp ardından bir de $\nu^{-3}$ eklemek, sıcaklık bağımlılığını iki kez saymak anlamına gelir.</p>
+</blockquote>
+<p>Şekil 4, opasite kodumuzla, yalnızca hidrojen, helyum ve temsili bir metal içeren bir gaz için sabit yoğunlukta hesaplanan Rosseland ortalamasını göstermektedir. Düşük sıcaklıklarda H$^-$ iyonunun etkisiyle opasite sıcaklıkla çok dik bir biçimde artar. $T\sim10^4$ K civarında hidrojen iyonlaşırken opasite bir tepe yapar. Daha yüksek sıcaklıklarda ise Kramers yasasına benzer bir azalma görülür. Bu <em>hidrojen opasite tepesi</em>, Güneş'in fotosferinin hemen altında başlayan konveksiyon bölgesinin temel nedenlerinden biridir: opasite çok büyüdüğünde ışınım enerjiyi yeterince hızlı taşıyamaz ve konveksiyon devreye girer. (Kodumuzda helyum ve metallerin bağlı–serbest soğurması bulunmadığı için $T\gtrsim2\times10^4$ K bölgesi yalnızca nitel olarak doğrudur.)</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c015">
+<div class="input">
+<div class="prompt input_prompt">In [7]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="k">def</span><span class="w"> </span><span class="nf">P_bul</span><span class="p">(</span><span class="n">yogunluk</span><span class="p">,</span> <span class="n">T</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Verilen yoğunluk ve sıcaklığa karşılık gelen gaz basıncı"""</span>
+    <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="n">brentq</span><span class="p">(</span><span class="k">lambda</span> <span class="n">lnP</span><span class="p">:</span> <span class="n">gaz_durumu</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="n">lnP</span><span class="p">),</span> <span class="n">T</span><span class="p">)[</span><span class="mi">3</span><span class="p">]</span><span class="o">/</span><span class="n">yogunluk</span> <span class="o">-</span> <span class="mi">1</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="mf">1e-8</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="mf">1e14</span><span class="p">)))</span>
+
+<span class="n">Ts</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">logspace</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">log10</span><span class="p">(</span><span class="mi">3500</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">log10</span><span class="p">(</span><span class="mf">4e4</span><span class="p">),</span> <span class="mi">50</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">us</span><span class="p">,</span> <span class="n">renk</span> <span class="ow">in</span> <span class="p">[(</span><span class="o">-</span><span class="mi">10</span><span class="p">,</span> <span class="n">S1</span><span class="p">),</span> <span class="p">(</span><span class="o">-</span><span class="mi">8</span><span class="p">,</span> <span class="n">S2</span><span class="p">),</span> <span class="p">(</span><span class="o">-</span><span class="mi">6</span><span class="p">,</span> <span class="n">S3</span><span class="p">)]:</span>
+    <span class="n">plt</span><span class="o">.</span><span class="n">loglog</span><span class="p">(</span><span class="n">Ts</span><span class="p">,</span> <span class="p">[</span><span class="n">rosseland</span><span class="p">(</span><span class="n">T</span><span class="p">,</span> <span class="n">P_bul</span><span class="p">(</span><span class="mf">10.0</span><span class="o">**</span><span class="n">us</span><span class="p">,</span> <span class="n">T</span><span class="p">))</span> <span class="k">for</span> <span class="n">T</span> <span class="ow">in</span> <span class="n">Ts</span><span class="p">],</span> <span class="n">color</span><span class="o">=</span><span class="n">renk</span><span class="p">,</span> <span class="n">lw</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="sa">fr</span><span class="s1">'$\rho=10^</span><span class="se">{{</span><span class="si">{</span><span class="n">us</span><span class="si">}</span><span class="se">}}</span><span class="s1">$ g cm$^</span><span class="se">{{</span><span class="s1">-3</span><span class="se">}}</span><span class="s1">$'</span><span class="p">)</span>
+<span class="n">T</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mf">3.8e3</span><span class="p">,</span> <span class="mf">6e3</span><span class="p">]);</span>   <span class="n">plt</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">T</span><span class="p">,</span> <span class="mf">3e-4</span><span class="o">*</span><span class="p">(</span><span class="n">T</span><span class="o">/</span><span class="mf">3.8e3</span><span class="p">)</span><span class="o">**</span><span class="mi">9</span><span class="p">,</span> <span class="s1">'k--'</span><span class="p">,</span> <span class="n">lw</span><span class="o">=</span><span class="mf">1.2</span><span class="p">);</span>     <span class="n">plt</span><span class="o">.</span><span class="n">text</span><span class="p">(</span><span class="mf">4e3</span><span class="p">,</span> <span class="mf">3e-2</span><span class="p">,</span> <span class="sa">r</span><span class="s1">'$\propto T^</span><span class="si">{9}</span><span class="s1">$'</span><span class="p">)</span>
+<span class="n">T</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mf">1.6e4</span><span class="p">,</span> <span class="mf">3.8e4</span><span class="p">]);</span> <span class="n">plt</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">T</span><span class="p">,</span> <span class="mf">3e3</span><span class="o">*</span><span class="p">(</span><span class="n">T</span><span class="o">/</span><span class="mf">1.6e4</span><span class="p">)</span><span class="o">**-</span><span class="mf">3.5</span><span class="p">,</span> <span class="s1">'k--'</span><span class="p">,</span> <span class="n">lw</span><span class="o">=</span><span class="mf">1.2</span><span class="p">);</span>  <span class="n">plt</span><span class="o">.</span><span class="n">text</span><span class="p">(</span><span class="mf">2.6e4</span><span class="p">,</span> <span class="mf">9e2</span><span class="p">,</span> <span class="sa">r</span><span class="s1">'$\propto T^{-7/2}$'</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">ylim</span><span class="p">(</span><span class="mf">1e-5</span><span class="p">,</span> <span class="mf">1e5</span><span class="p">);</span> <span class="n">plt</span><span class="o">.</span><span class="n">xlabel</span><span class="p">(</span><span class="s1">'T (K)'</span><span class="p">);</span> <span class="n">plt</span><span class="o">.</span><span class="n">ylabel</span><span class="p">(</span><span class="sa">r</span><span class="s1">'$\bar\kappa_R$ (cm$^2$ g$^{-1}$)'</span><span class="p">);</span> <span class="n">plt</span><span class="o">.</span><span class="n">legend</span><span class="p">(</span><span class="n">loc</span><span class="o">=</span><span class="s1">'lower right'</span><span class="p">);</span> <span class="n">plt</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="output_wrapper">
+<div class="output">
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_png output_subarea">
+<img alt="Şekil 4" src="../../../../assets/lessons/stellar-atmospheres/tr-mean-opacity-04.png" loading="lazy" data-fig="4"/>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c016"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<p><strong>Şekil 4.</strong> Üç farklı yoğunlukta Rosseland ortalama opasitesinin sıcaklıkla değişimi (H$^-$, H I bağlı–serbest ve serbest–serbest, elektron saçılması). Kesikli çizgiler H$^-$ rejimindeki $T^{9}$ ve Kramers rejimindeki $T^{-7/2}$ eğimlerini gösterir.</p>
+<p><strong>Örnek problem.</strong> <em>Bir yıldız maddesinde opasitenin serbest–serbest ve bağlı–serbest süreçlerce belirlendiğini ve tekrenkli opasitenin $\kappa_\nu=\kappa_0\,\rho\,T^{-1/2}\,\nu^{-3}$ biçiminde verildiğini varsayalım (uyarılmış salmayı ihmal ediyoruz). (a) Rosseland ortalama opasitesinin $\rho$ ve $T$'ye bağımlılığını türetiniz. (b) Sonucu Kramers yasasıyla karşılaştırınız.</em></p>
+<p><em>Çözüm.</em> (a) $1/\kappa_\nu = \kappa_0^{-1}\rho^{-1}T^{1/2}\nu^3$ ifadesinde $\nu=(kT/h)x$ yazarsak</p>
+<p>$$
+\frac{1}{\kappa_\nu}=\frac{1}{\kappa_0}\,\rho^{-1}T^{1/2}\left(\frac{kT}{h}\right)^3x^3
+=\frac{(k/h)^3}{\kappa_0}\,\rho^{-1}T^{7/2}x^3
+$$</p>
+<p>olur. Denklem (14)'e yerleştirince</p>
+<p>$$
+\frac{1}{\bar\kappa_R}=\frac{(k/h)^3}{\kappa_0}\,\rho^{-1}T^{7/2}\;
+\frac{\int_0^\infty x^7e^x(e^x-1)^{-2}dx}{\int_0^\infty x^4e^x(e^x-1)^{-2}dx}
+$$</p>
+<p>elde ederiz. İntegrallerin oranı yalnızca bir sayıdır: paydaki integral $7!\,\zeta(7)\approx5082$, paydadaki ise $4\pi^4/15\approx26.0$ olduğundan oran $\approx196$'dır. O halde $\bar\kappa_R\propto\rho\,T^{-7/2}$'dir. (b) Bu tam olarak Kramers yasasıdır. Karmaşık atomik süreçler, difüzyon limitinde basit bir makroskobik kuvvet yasasına dönüşür. Opasite yoğunlukla artar (daha fazla soğurucu vardır), sıcaklıkla azalır (ışınım alanı opasitenin düşük olduğu yüksek frekanslara kayar ve iyonlaşma bağlı elektron sayısını azaltır).</p>
+<h2 id="Hangi-ortalama,-nerede?">Hangi ortalama, nerede?</h2><p>Bir yıldız atmosferini dıştan içe doğru düşündüğümüzde, ortalamaların geçerlilik bölgeleri şöyle sıralanır:</p>
+<ul>
+<li><strong>Derin katmanlar ($\tau\gg1$).</strong> Işınım alanı eşyönlüdür, LTE geçerlidir ve difüzyon yaklaşımı doğrudur. Rosseland ortalaması kullanılır; gri atmosfer çözümü burada iyi çalışır.</li>
+<li><strong>Fotosfer ($\tau\sim1$).</strong> Işınım alanı anizotrop hale gelir ve difüzyon yaklaşımı bozulur. Rosseland ortalaması giderek anlamını yitirir. Gerçek model atmosfer kodları burada frekansa bağlı ışınım transferi çözer. Bunu milyonlarca çizgi için yapabilmek amacıyla <em>opasite dağılım fonksiyonları</em> (ODF; her frekans aralığındaki $\kappa_\nu$ değerlerini büyüklüklerine göre sıralayıp istatistiksel olarak temsil etmek) ya da <em>opasite örneklemesi</em> (frekans noktalarını akıllıca seçmek) kullanılır.</li>
+<li><strong>Üst katmanlar ($\tau\ll1$).</strong> Enerji dengesi Planck ve soğurma ortalamalarıyla (Denklem (9)) belirlenir. Tayfın kendisi için ise ortalama değil, $\kappa_\nu$'nün tamamı gerekir.</li>
+</ul>
+<p>Pratik bir kural olarak Rosseland ortalaması “ışınım difüzyon gibi davrandığı” sürece güvenilirdir. Bu da kabaca $\tau_R\gtrsim$ birkaç ile on arasındaki bölgelere karşılık gelir. Akı ortalaması $\bar\kappa_F$ ise ışınım basıncı kuvvetini doğru verir ve sıcak yıldızların çizgi sürüklemeli rüzgârlarında kritik rol oynar. Ancak hesaplanabilmesi için $F_\nu$'nün bilinmesi gerektiğinden, ancak iteratif olarak kullanılabilir.</p>
+<h2 id="%C3%87izgi-so%C4%9Furmas%C4%B1-ve-ortalamalar">Çizgi soğurması ve ortalamalar</h2><p>Yıldızın iç kısımlarından atmosfere doğru akan ışınım, dalgaboyunun yaklaşık olarak sürekli bir fonksiyonudur. Bu bölgeler optikçe kalındır, madde ve ışınım yerel termodinamik dengededir ve bir ortalama serbest yol boyunca sıcaklık çok az değişir. Bu koşullar altında ışınım karacisim ışınımına çok yakındır. Dışarıya doğru çıktıkça madde optikçe incelir, bir ortalama serbest yol boyunca sıcaklık belirgin biçimde değişir ve ışınım alanı artık eşyönlü değildir. Bağlı–bağlı geçişleri yapan atom ve moleküller, düşük sıcaklıklarda daha etkilidir. Alt katmanlardan gelen ışınım, belirli ve dar frekans aralıklarında güçlü bir soğurmaya uğrar. Bu dar aralıkta çizginin opasitesi sürekli opasiteden çok daha büyüktür.</p>
+<p>Tek bir çizgi için tekrenkli bağlı–bağlı opasite</p>
+<p>$$
+\kappa_\nu^{\rm bb} = \frac{\pi e^2}{m_e c}\,f_{ij}\,\frac{n_i}{\rho}\,\phi(\nu)
+\left(1-e^{-h\nu/kT}\right) \tag{23}
+$$</p>
+<p>ile verilir. Burada $f_{ij}$ osilatör gücü, $n_i$ alt seviyedeki atomların sayı yoğunluğu (Saha ve Boltzmann denklemlerinden) ve $\phi(\nu)$ alanı bire normalize edilmiş çizgi profilidir. Profil, ısısal hareketlerden kaynaklanan Doppler genişlemesi (Gauss) ile doğal ve basınç genişlemesinin (Lorentz) birleşimi olan bir Voigt fonksiyonudur.</p>
+<p>Sayısal örneğimizde gördüğümüz gibi tek tek çizgiler Rosseland ortalamasını çok az etkiler. Çizgilerin yıldız yapısı üzerindeki etkisi, çok sayıda olduklarında ve birbirlerinin kanatlarıyla örtüştüklerinde ortaya çıkar:</p>
+<ul>
+<li><strong>Çizgi örtmesi Rosseland opasitesini artırır.</strong> Özellikle morötesinde binlerce metal çizgisi pencereleri kapatır. Metal bolluğu arttıkça $\bar\kappa_R$ artar.</li>
+<li><strong>Geri ısıtma (backwarming).</strong> Çizgiler morötesinde akının bir kısmını engellediği halde toplam akı $\sigma T_{\rm eff}^4$ sabit kalmak zorundadır. Bu yüzden enerji diğer frekanslardan çıkmak zorunda kalır, derin katmanlar ısınır ve görünür bölgedeki sürekli akı artar. Buna karşılık üst katmanlar soğur.</li>
+</ul>
+<p>Kısacası Rosseland ortalaması tek tek çizgilerin fiziğini değil, çizgilerin sürekliliği ne kadar kapattığını yansıtır. Spektral çizgileri hesaplamak için ise ortalama değil, frekansa bağlı $\kappa_\nu$ gerekir. <em>Model Atmosfer Kurmak</em> ve <em>Modelden Tayfa</em> derslerinde tam olarak bunu yapacağız: atmosferin yapısını Rosseland ortalamasıyla kuracak, tayfı ise $\kappa_\nu$ ile hesaplayacağız.</p>
+<h2 id="%C3%96zet">Özet</h2><ul>
+<li>$\kappa_\nu$ frekansla birkaç mertebe değişir. Yapı denklemleri (hidrostatik denge, ışınımsal difüzyon) ise tek bir $\bar\kappa$ ister.</li>
+<li>Tek bir frekansta opasiteler toplanır. Frekanslar arasında ise ortalama türünü fiziksel soru belirler.</li>
+<li>Planck ortalaması ($B_\nu$ ağırlıklı, aritmetik): enerji alışverişi; optikçe ince ortam; büyük $\kappa_\nu$'ye ve çizgilere duyarlı.</li>
+<li>Rosseland ortalaması ($\partial B_\nu/\partial T$ ağırlıklı, harmonik): difüzyonla enerji taşınımı; optikçe kalın ortam; pencerelere duyarlı, dar çizgilere duyarsız.</li>
+<li>Serbest–serbest ve bağlı–serbest soğurma için Rosseland ortalaması Kramers yasasını verir: $\bar\kappa\propto\rho\,T^{-7/2}$.</li>
+</ul>
+<h2 id="Al%C4%B1%C5%9Ft%C4%B1rmalar">Alıştırmalar</h2><ol>
+<li>Planck ağırlığının $x\approx2.82$'de, Rosseland ağırlığının $x\approx3.83$'te tepe yaptığını analitik olarak gösteriniz. (İpucu: türevi sıfıra eşitleyip ortaya çıkan aşkın denklemi iterasyonla çözün.)</li>
+<li>Kutu çizgi örneğinde ağırlık fonksiyonunun çizgi bölgesinde sürekli bölgeye göre iki kat büyük olduğunu varsayarak $\bar\kappa_P$ ve $\bar\kappa_R$'yi yeniden hesaplayınız.</li>
+<li>Elektron saçılması ve Kramers opasitesinin birlikte bulunduğu bir ortamda $\bar\kappa_R\neq\bar\kappa_{\rm es}+\bar\kappa_{\rm K}$ olduğunu, tekrenkli opasiteyi $\kappa_\nu = \kappa_{\rm es} + K\rho T^{-1/2}\nu^{-3}$ alarak sayısal olarak gösteriniz.</li>
+</ol>
+<h2 id="Kaynaklar">Kaynaklar</h2><ul>
+<li>D. F. Gray, <em>The Observation and Analysis of Stellar Photospheres</em>, 3. baskı (2005), 8. bölüm (H$^-$ opasite uyumlamaları)</li>
+<li>D. Mihalas, <em>Stellar Atmospheres</em> (1978)</li>
+<li>G. B. Rybicki &amp; A. P. Lightman, <em>Radiative Processes in Astrophysics</em> (1979), 1.8 ve 5. bölümler</li>
+<li>B. W. Carroll &amp; D. A. Ostlie, <em>An Introduction to Modern Astrophysics</em> (2007), 9. bölüm</li>
+<li>R. Rutten, <em>Radiative Transfer in Stellar Atmospheres</em> (ders notları)</li>
+</ul>
+</div>
+</div>
+</div>
+
+</article><div id="article-nav" class="article-nav"></div></main><div id="site-footer"></div>
+<script src="../../../../assets/catalog.js"></script><script src="../../../../assets/site.js"></script>
+<script>window.MathJax={tex:{inlineMath:[["$","$"]],displayMath:[["$$","$$"]]}};</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js" async></script></body></html>

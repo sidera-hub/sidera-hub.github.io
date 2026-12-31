@@ -105,6 +105,35 @@ window.SIDERA_CATALOG = [
     ]
   },
   {
+    id:"stellar-atmospheres",title:{en:"Stellar Atmospheres",tr:"Yıldız Atmosferleri"},
+    description:{en:"Build a simple model atmosphere step by step: from the mean opacity to the spectrum of a Sun-like star.",tr:"Basit bir model atmosferi adım adım kurun: ortalama opasiteden Güneş benzeri bir yıldızın tayfına."},
+    topics:{en:["Opacity","Model atmosphere","Balmer lines"],tr:["Opasite","Model atmosfer","Balmer çizgileri"]},
+    level:{en:"Undergraduate",tr:"Lisans düzeyi"},status:"published",kind:"balmer",
+    overview:{en:"The spectrum of a star forms in a thin outer layer. In this application you compute how temperature, pressure and opacity change in that layer, and then obtain the spectrum that leaves it. Each physical equation is followed by the Python code that solves it.",tr:"Bir yıldızın tayfı ince bir dış katmanda oluşur. Bu uygulamada o katmanda sıcaklık, basınç ve opasitenin nasıl değiştiğini hesaplayacak, ardından oradan çıkan tayfı elde edeceksiniz. Her fizik denkleminin ardından onu çözen Python kodu gelir."},
+    intro:{en:"The simple model atmosphere application consists of three lessons that build on each other. Follow them in order.",tr:"Basit model atmosfer uygulaması, birbirinin devamı olan üç dersten oluşur. Dersleri sırayla takip edin."},
+    prerequisite:{en:"Radiative transfer, the grey atmosphere, the Saha and Boltzmann equations, and basic Python. The notebooks run in Colab without installation; on your own computer NumPy, SciPy and Matplotlib are enough.",tr:"Işınım geçişi, gri atmosfer, Saha ve Boltzmann denklemleri ile temel Python bilgisi. Defterler Colab'da kurulum gerektirmeden çalışır; kendi bilgisayarınızda NumPy, SciPy ve Matplotlib yeterlidir."},
+    lessons:[
+      {id:"mean-opacity",status:"published",type:"notebook",title:{en:"Mean Opacity",tr:"Ortalama Opasite"},
+       description:{en:"Derive and compare the Planck and Rosseland means, and see where Kramers' law comes from.",tr:"Planck ve Rosseland ortalamalarını türetin, karşılaştırın ve Kramers yasasının nereden geldiğini görün."},
+       level:{en:"Undergraduate",tr:"Lisans düzeyi"},data:{en:"Theory and computation",tr:"Kuram ve hesap"},
+       path:"courses/stellar-atmospheres/mean-opacity/",
+       notebook:{en:"materials/stellar-atmospheres/en/01_Mean_Opacity.ipynb",tr:"materials/stellar-atmospheres/tr/01_Ortalama_Opasite.ipynb"},
+       colab:{en:"https://colab.research.google.com/github/sidera-hub/sidera-hub.github.io/blob/main/materials/stellar-atmospheres/en/01_Mean_Opacity.ipynb",tr:"https://colab.research.google.com/github/sidera-hub/sidera-hub.github.io/blob/main/materials/stellar-atmospheres/tr/01_Ortalama_Opasite.ipynb"}},
+      {id:"model-atmosphere",status:"published",type:"notebook",title:{en:"Building a Model Atmosphere",tr:"Model Atmosfer Kurmak"},
+       description:{en:"Compute the temperature, pressure, density and opacity in the atmosphere of a Sun-like star in six steps.",tr:"Güneş benzeri bir yıldızın atmosferinde sıcaklık, basınç, yoğunluk ve opasiteyi altı adımda hesaplayın."},
+       level:{en:"Undergraduate",tr:"Lisans düzeyi"},data:{en:"Steps 1–6",tr:"Adım 1–6"},
+       path:"courses/stellar-atmospheres/model-atmosphere/",
+       notebook:{en:"materials/stellar-atmospheres/en/02_Model_Atmosphere.ipynb",tr:"materials/stellar-atmospheres/tr/02_Model_Atmosfer.ipynb"},
+       colab:{en:"https://colab.research.google.com/github/sidera-hub/sidera-hub.github.io/blob/main/materials/stellar-atmospheres/en/02_Model_Atmosphere.ipynb",tr:"https://colab.research.google.com/github/sidera-hub/sidera-hub.github.io/blob/main/materials/stellar-atmospheres/tr/02_Model_Atmosfer.ipynb"}},
+      {id:"model-to-spectrum",status:"published",type:"notebook",title:{en:"From Model to Spectrum",tr:"Modelden Tayfa"},
+       description:{en:"Compute the spectrum of the model atmosphere and see how the Balmer jump and the Balmer lines form.",tr:"Model atmosferin tayfını hesaplayın; Balmer sıçramasının ve Balmer çizgilerinin nasıl oluştuğunu görün."},
+       level:{en:"Undergraduate",tr:"Lisans düzeyi"},data:{en:"Steps 7–8",tr:"Adım 7–8"},
+       path:"courses/stellar-atmospheres/model-to-spectrum/",
+       notebook:{en:"materials/stellar-atmospheres/en/03_Model_to_Spectrum.ipynb",tr:"materials/stellar-atmospheres/tr/03_Modelden_Tayfa.ipynb"},
+       colab:{en:"https://colab.research.google.com/github/sidera-hub/sidera-hub.github.io/blob/main/materials/stellar-atmospheres/en/03_Model_to_Spectrum.ipynb",tr:"https://colab.research.google.com/github/sidera-hub/sidera-hub.github.io/blob/main/materials/stellar-atmospheres/tr/03_Modelden_Tayfa.ipynb"}}
+    ]
+  },
+  {
     id:"bayesian-inference",title:{en:"Bayesian Inference and MCMC",tr:"Bayesçi Çıkarım ve MCMC"},
     description:{en:"Estimate parameters with their uncertainties: Bayes' theorem, MCMC sampling, model comparison and the orbit of a planet.",tr:"Parametreleri belirsizlikleriyle birlikte tahmin edin: Bayes teoremi, MCMC, model karşılaştırma ve bir gezegenin yörüngesi."},
     topics:{en:["Bayes' theorem","MCMC","Model comparison"],tr:["Bayes teoremi","MCMC","Model karşılaştırma"]},status:"planned",kind:"spectrum"

@@ -50,7 +50,10 @@
 .toc a:hover{text-decoration:underline}
 .notebook h2{scroll-margin-top:90px}
 .notebook mjx-container[display="true"]{max-width:100%;overflow-x:auto;overflow-y:hidden;padding:3px 0}
+/* numaralı denklemler telefonda sayfayı genişletmesin, kendi içinde kaysın */
+.notebook mjx-container[display="true"][width="full"]{display:block;min-width:0!important}
 @media(max-width:730px){.toc ol{columns:1}}
+@media(max-width:730px){.notebook .text_cell_render p{overflow-x:auto;overflow-y:hidden}}   /* satır içi uzun formüller */
 @media(max-width:730px){.article.notebook{padding:18px 16px}.lesson-actions .btn{width:100%}}
 @media print{.copy-code{display:none}.notebook .highlight{background:#f4f6f8}.notebook .highlight pre,.notebook .highlight span{color:#18293d!important}}
 .article p,.article .callout{overflow-wrap:anywhere}

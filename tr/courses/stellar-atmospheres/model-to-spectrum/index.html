@@ -1,0 +1,454 @@
+<!doctype html>
+<!-- Bu sayfayı tools/build_stellar_atmospheres.py üretir; elle değiştirmeyin. / Generated file; do not edit by hand. -->
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#101c30">
+<meta name="description" content="Model atmosferin tayfını hesaplayın; Balmer sıçramasının ve Balmer çizgilerinin nasıl oluştuğunu görün."><title>Modelden Tayfa | SIDERA</title>
+<link rel="canonical" href="https://sidera-hub.github.io/tr/courses/stellar-atmospheres/model-to-spectrum/"><link rel="alternate" hreflang="en" href="https://sidera-hub.github.io/courses/stellar-atmospheres/model-to-spectrum/">
+<link rel="icon" href="../../../../assets/favicon.png" type="image/png"><link rel="stylesheet" href="../../../../assets/style.css"><link rel="stylesheet" href="../../../../assets/notebook.css"></head>
+<body data-lang="tr" data-root="../../../../" data-page="article" data-course="stellar-atmospheres" data-lesson="model-to-spectrum" data-path="courses/stellar-atmospheres/model-to-spectrum/">
+<a class="skip" href="#main">İçeriğe geç</a><div id="site-header"></div>
+<main id="main" class="wrap article-page" tabindex="-1">
+<article class="article notebook">
+<p class="eyebrow">Yıldız Atmosferleri</p>
+<div class="buttons lesson-actions"><a class="btn primary" href="https://colab.research.google.com/github/sidera-hub/sidera-hub.github.io/blob/main/materials/stellar-atmospheres/tr/03_Modelden_Tayfa.ipynb" target="_blank" rel="noopener">Colab'da aç</a><a class="btn" href="../../../../materials/stellar-atmospheres/tr/03_Modelden_Tayfa.ipynb" download>Defteri indir (.ipynb)</a><a class="btn" href="../../../../materials/stellar-atmospheres/kod/basit_model_atmosfer.py" download>basit_model_atmosfer.py</a><a class="btn" href="../../../../materials/stellar-atmospheres/ortalama_opasite_model_atmosfer.pdf" target="_blank" rel="noopener">Ders notu (PDF)</a><a class="btn" href="https://github.com/sidera-hub/sidera-hub.github.io/blob/main/materials/stellar-atmospheres/tr/03_Modelden_Tayfa.ipynb" target="_blank" rel="noopener">GitHub'da gör</a></div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c001"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h1 id="Modelden-Tayfa">Modelden Tayfa</h1><p><strong>Yıldız Atmosferleri</strong> · Dr. N. Filiz Ak, Erciyes Üniversitesi</p>
+<p><strong>Dersin sorusu:</strong> <em>Yapısını bildiğimiz bir atmosferden nasıl bir tayf çıkar ve bu tayf bize atmosferin hangi katmanlarını gösterir?</em></p>
+<p><em>Model Atmosfer Kurmak</em> dersinde Güneş benzeri bir yıldızın atmosferinde sıcaklık, basınç ve opasitenin derinlikle değişimini altı adımda hesapladık. Şimdi kalan iki adımı atacağız: önce sürekli tayfı hesaplayacak, ardından hidrojenin Balmer çizgilerini ekleyeceğiz.</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th>Bölüm</th>
+<th>Kazanacağınız</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Adım 7: Formel çözüm</td>
+<td>Atmosferin yapısından çıkan akıyı hesaplamak</td>
+</tr>
+<tr>
+<td>Akı testi</td>
+<td>Modelin iç tutarlılığını denetlemek</td>
+</tr>
+<tr>
+<td>Adım 8: Balmer çizgileri</td>
+<td>Çizgilerin ve Balmer sıçramasının neden oluştuğunu görmek</td>
+</tr>
+<tr>
+<td>Sıcaklık</td>
+<td>Balmer çizgilerinin neden A türü yıldızlarda en güçlü olduğunu açıklamak</td>
+</tr>
+<tr>
+<td>Modelin sınırları</td>
+<td>Profesyonel kodların neleri eklediğini bilmek</td>
+</tr>
+</tbody>
+</table></div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c002"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<nav class="toc" aria-label="Bu derste"><strong>Bu derste</strong><ol><li><a href="#Haz%C4%B1rl%C4%B1k">Hazırlık</a></li><li><a href="#Ad%C4%B1m-7:-Tayf%C4%B1n-hesaplanmas%C4%B1-%E2%80%94-formel-%C3%A7%C3%B6z%C3%BCm">Adım 7: Tayfın hesaplanması — formel çözüm</a></li><li><a href="#Ad%C4%B1m-8:-Balmer-%C3%A7izgilerinin-eklenmesi">Adım 8: Balmer çizgilerinin eklenmesi</a></li><li><a href="#Balmer-%C3%A7izgileri-ve-s%C4%B1cakl%C4%B1k">Balmer çizgileri ve sıcaklık</a></li><li><a href="#Modelimizin-s%C4%B1n%C4%B1rlar%C4%B1-ve-bir-sonraki-ad%C4%B1mlar">Modelimizin sınırları ve bir sonraki adımlar</a></li><li><a href="#%C3%96zet">Özet</a></li><li><a href="#Al%C4%B1%C5%9Ft%C4%B1rmalar">Alıştırmalar</a></li><li><a href="#Kaynaklar">Kaynaklar</a></li></ol></nav><h2 id="Haz%C4%B1rl%C4%B1k">Hazırlık</h2><p>Dersin kodunu bulan ve grafik ayarlarını yapan hücre. İlk sırada bir kez çalıştırın. Yalnızca NumPy, SciPy ve Matplotlib gerekir; veri dosyası yoktur.</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c003">
+<div class="input">
+<div class="prompt input_prompt">In [1]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="c1"># Dersin kodu: dosya bilgisayarınızda yoksa SIDERA sitesinden bir kez indirilir</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">sys</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">urllib.request</span><span class="w"> </span><span class="kn">import</span> <span class="n">urlretrieve</span>
+
+<span class="n">KOD</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="s1">'../kod'</span><span class="p">)</span> <span class="k">if</span> <span class="n">Path</span><span class="p">(</span><span class="s1">'../kod'</span><span class="p">)</span><span class="o">.</span><span class="n">exists</span><span class="p">()</span> <span class="k">else</span> <span class="n">Path</span><span class="p">(</span><span class="s1">'.'</span><span class="p">)</span>
+<span class="n">dosya</span> <span class="o">=</span> <span class="s1">'basit_model_atmosfer.py'</span>
+<span class="k">if</span> <span class="ow">not</span> <span class="p">(</span><span class="n">KOD</span> <span class="o">/</span> <span class="n">dosya</span><span class="p">)</span><span class="o">.</span><span class="n">exists</span><span class="p">():</span>
+    <span class="n">urlretrieve</span><span class="p">(</span><span class="s1">'https://sidera-hub.github.io/materials/stellar-atmospheres/kod/'</span> <span class="o">+</span> <span class="n">dosya</span><span class="p">,</span> <span class="n">KOD</span> <span class="o">/</span> <span class="n">dosya</span><span class="p">)</span>
+<span class="n">sys</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">insert</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="nb">str</span><span class="p">(</span><span class="n">KOD</span><span class="p">))</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">matplotlib.pyplot</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">plt</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">scipy.integrate</span><span class="w"> </span><span class="kn">import</span> <span class="n">cumulative_trapezoid</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">scipy.special</span><span class="w"> </span><span class="kn">import</span> <span class="n">expn</span><span class="p">,</span> <span class="n">voigt_profile</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">basit_model_atmosfer</span><span class="w"> </span><span class="kn">import</span> <span class="n">model_atmosfer</span><span class="p">,</span> <span class="n">kappa_nu</span><span class="p">,</span> <span class="n">planck_nu</span><span class="p">,</span> <span class="n">c</span><span class="p">,</span> <span class="n">h</span><span class="p">,</span> <span class="n">k</span><span class="p">,</span> <span class="n">me</span><span class="p">,</span> <span class="n">mH</span><span class="p">,</span> <span class="n">e</span><span class="p">,</span> <span class="n">eV</span><span class="p">,</span> <span class="n">sigSB</span>
+
+<span class="n">plt</span><span class="o">.</span><span class="n">rcParams</span><span class="o">.</span><span class="n">update</span><span class="p">({</span><span class="s1">'figure.figsize'</span><span class="p">:</span> <span class="p">(</span><span class="mf">8.5</span><span class="p">,</span> <span class="mf">4.6</span><span class="p">),</span> <span class="s1">'axes.grid'</span><span class="p">:</span> <span class="kc">True</span><span class="p">,</span> <span class="s1">'grid.alpha'</span><span class="p">:</span> <span class="mf">0.3</span><span class="p">,</span> <span class="s1">'font.size'</span><span class="p">:</span> <span class="mi">11</span><span class="p">,</span>
+                     <span class="s1">'axes.spines.top'</span><span class="p">:</span> <span class="kc">False</span><span class="p">,</span> <span class="s1">'axes.spines.right'</span><span class="p">:</span> <span class="kc">False</span><span class="p">,</span> <span class="s1">'legend.frameon'</span><span class="p">:</span> <span class="kc">False</span><span class="p">})</span>
+<span class="n">S1</span><span class="p">,</span> <span class="n">S2</span><span class="p">,</span> <span class="n">S3</span><span class="p">,</span> <span class="n">S4</span><span class="p">,</span> <span class="n">S5</span> <span class="o">=</span> <span class="s1">'#257de0'</span><span class="p">,</span> <span class="s1">'#f47230'</span><span class="p">,</span> <span class="s1">'#00b894'</span><span class="p">,</span> <span class="s1">'#f2a600'</span><span class="p">,</span> <span class="s1">'#ee7fac'</span>
+</pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c004"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<p>Önceki adımlarda kurduğumuz modeli yeniden hesaplayalım:</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c005">
+<div class="input">
+<div class="prompt input_prompt">In [2]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="n">m</span> <span class="o">=</span> <span class="n">model_atmosfer</span><span class="p">(</span><span class="mi">5800</span><span class="p">,</span> <span class="mf">4.44</span><span class="p">,</span> <span class="n">verbose</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">m</span><span class="p">[</span><span class="s1">'gecmis'</span><span class="p">])</span><span class="si">}</span><span class="s2"> iterasyon,  τ_R = 1'de T = </span><span class="si">{</span><span class="n">np</span><span class="o">.</span><span class="n">interp</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="n">m</span><span class="p">[</span><span class="s1">'tau'</span><span class="p">],</span><span class="w"> </span><span class="n">m</span><span class="p">[</span><span class="s1">'T'</span><span class="p">])</span><span class="si">:</span><span class="s2">.0f</span><span class="si">}</span><span class="s2"> K,  P = </span><span class="si">{</span><span class="n">np</span><span class="o">.</span><span class="n">interp</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="n">m</span><span class="p">[</span><span class="s1">'tau'</span><span class="p">],</span><span class="w"> </span><span class="n">m</span><span class="p">[</span><span class="s1">'P'</span><span class="p">])</span><span class="si">:</span><span class="s2">.2e</span><span class="si">}</span><span class="s2"> dyn/cm²"</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="output_wrapper">
+<div class="output">
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_subarea output_stream output_stdout output_text">
+<pre>16 iterasyon,  τ_R = 1'de T = 6131 K,  P = 1.56e+05 dyn/cm²
+</pre>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c006"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h2 id="Ad%C4%B1m-7:-Tayf%C4%B1n-hesaplanmas%C4%B1-%E2%80%94-formel-%C3%A7%C3%B6z%C3%BCm">Adım 7: Tayfın hesaplanması — formel çözüm</h2><p>Atmosferin yapısı belli olduğuna göre artık her dalgaboyu için IGD'yi çözebiliriz. Önce her dalgaboyu için kendi optik derinlik ölçeğini kurarız:</p>
+<p>$$
+\tau_\lambda(\tau_R) = \int_0^{\tau_R} \frac{\kappa_\lambda}{\bar\kappa_R}\,d\tau_R' . \tag{1}
+$$</p>
+<p>$\kappa_\lambda/\bar\kappa_R&gt;1$ olan dalgaboylarında (örneğin bir çizginin merkezinde) $\tau_\lambda=1$ daha yüksekteki, daha soğuk katmanlara karşılık gelir. LTE'de $S_\lambda=B_\lambda(T)$ olduğundan yüzeyden çıkan akı, IGD'nin formel çözümünden</p>
+<p>$$
+F_\lambda(0) = 2\pi\int_0^\infty B_\lambda\big[T(\tau_\lambda)\big]\,E_2(\tau_\lambda)\,d\tau_\lambda \tag{2}
+$$</p>
+<p>ile verilir. Burada $E_2$ ikinci üstel integraldir. $E_2(\tau)$ çekirdeği, derinden gelen ışınımın ne kadarının yüzeye ulaşabildiğini söyler. Bu integrale en büyük katkı $\tau_\lambda\sim2/3$ civarından gelir. Eddington–Barbier yaklaşımının özü budur:</p>
+<p>$$
+F_\lambda(0) \approx \pi\,B_\lambda\big[T(\tau_\lambda=2/3)\big]. \tag{3}
+$$</p>
+<blockquote>
+<p>Üstel integral: $E_n(x)=\int_1^\infty e^{-xt}\,t^{-n}\,dt$. $E_2(0)=1$ ve $x$ büyüdükçe $E_2(x)\approx e^{-x}/x$.</p>
+</blockquote>
+<p>Kodda her katmanda $S_\lambda$'nın ortalamasını alıp $E_2$'yi analitik olarak integre ediyoruz: $\int E_2\,d\tau=-E_3$. Böylece $\tau_\lambda$'nın bir katmandan ötekine çok değiştiği çizgi merkezlerinde de sonuç doğru kalır.</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c007">
+<div class="input">
+<div class="prompt input_prompt">In [3]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="k">def</span><span class="w"> </span><span class="nf">tayf</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">lam_A</span><span class="p">,</span> <span class="n">cizgiler</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">sonum_carpani</span><span class="o">=</span><span class="mf">1.0</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Modelden çıkan akı (erg/s/cm²/cm), Eddington-Barbier tahmini ve tayfın oluştuğu derinlik."""</span>
+    <span class="n">nu</span> <span class="o">=</span> <span class="n">c</span><span class="o">/</span><span class="p">(</span><span class="n">lam_A</span><span class="o">*</span><span class="mf">1e-8</span><span class="p">)</span>
+    <span class="n">tau</span><span class="p">,</span> <span class="n">T</span><span class="p">,</span> <span class="n">P</span> <span class="o">=</span> <span class="n">model</span><span class="p">[</span><span class="s2">"tau"</span><span class="p">],</span> <span class="n">model</span><span class="p">[</span><span class="s2">"T"</span><span class="p">],</span> <span class="n">model</span><span class="p">[</span><span class="s2">"P"</span><span class="p">]</span>
+    <span class="n">oran</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">empty</span><span class="p">((</span><span class="nb">len</span><span class="p">(</span><span class="n">tau</span><span class="p">),</span> <span class="nb">len</span><span class="p">(</span><span class="n">nu</span><span class="p">)))</span>               <span class="c1"># kappa_lambda / kappa_R</span>
+    <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">tau</span><span class="p">)):</span>
+        <span class="n">kap</span><span class="p">,</span> <span class="n">rho</span> <span class="o">=</span> <span class="n">kappa_nu</span><span class="p">(</span><span class="n">nu</span><span class="p">,</span> <span class="n">T</span><span class="p">[</span><span class="n">i</span><span class="p">],</span> <span class="n">P</span><span class="p">[</span><span class="n">i</span><span class="p">])</span>
+        <span class="k">if</span> <span class="n">cizgiler</span><span class="p">:</span>                                   <span class="c1"># kappa_balmer: Adım 8</span>
+            <span class="n">kap</span> <span class="o">=</span> <span class="n">kap</span> <span class="o">+</span> <span class="n">kappa_balmer</span><span class="p">(</span><span class="n">nu</span><span class="p">,</span> <span class="n">T</span><span class="p">[</span><span class="n">i</span><span class="p">],</span> <span class="n">model</span><span class="p">[</span><span class="s2">"nHI"</span><span class="p">][</span><span class="n">i</span><span class="p">],</span> <span class="n">rho</span><span class="p">,</span> <span class="n">sonum_carpani</span><span class="o">=</span><span class="n">sonum_carpani</span><span class="p">)</span>
+        <span class="n">oran</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">=</span> <span class="n">kap</span><span class="o">/</span><span class="n">model</span><span class="p">[</span><span class="s2">"kR"</span><span class="p">][</span><span class="n">i</span><span class="p">]</span>
+    <span class="c1"># tau_lambda(tau_R) = int (kappa_lambda/kappa_R) dtau_R</span>
+    <span class="n">tau_l</span> <span class="o">=</span> <span class="n">oran</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">*</span><span class="n">tau</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">+</span> <span class="n">cumulative_trapezoid</span><span class="p">(</span><span class="n">oran</span><span class="p">,</span> <span class="n">tau</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">initial</span><span class="o">=</span><span class="mf">0.0</span><span class="p">)</span>
+    <span class="n">S</span> <span class="o">=</span> <span class="n">planck_nu</span><span class="p">(</span><span class="n">nu</span><span class="p">[</span><span class="kc">None</span><span class="p">,</span> <span class="p">:],</span> <span class="n">T</span><span class="p">[:,</span> <span class="kc">None</span><span class="p">])</span>             <span class="c1"># LTE: S = B</span>
+    <span class="c1"># F = 2 pi int S E2(tau) dtau; int E2 dtau = -E3 olduğundan her katmanın katkısı tam alınır</span>
+    <span class="n">E3</span> <span class="o">=</span> <span class="n">expn</span><span class="p">(</span><span class="mi">3</span><span class="p">,</span> <span class="n">tau_l</span><span class="p">)</span>
+    <span class="n">F</span> <span class="o">=</span> <span class="mi">2</span><span class="o">*</span><span class="n">np</span><span class="o">.</span><span class="n">pi</span><span class="o">*</span><span class="p">(</span><span class="n">S</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">*</span><span class="p">(</span><span class="mf">0.5</span> <span class="o">-</span> <span class="n">E3</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span>                    <span class="c1"># en üstteki ince tabaka</span>
+                 <span class="o">+</span> <span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="mf">0.5</span><span class="o">*</span><span class="p">(</span><span class="n">S</span><span class="p">[</span><span class="mi">1</span><span class="p">:]</span> <span class="o">+</span> <span class="n">S</span><span class="p">[:</span><span class="o">-</span><span class="mi">1</span><span class="p">])</span><span class="o">*</span><span class="p">(</span><span class="n">E3</span><span class="p">[:</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="o">-</span> <span class="n">E3</span><span class="p">[</span><span class="mi">1</span><span class="p">:]),</span> <span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+                 <span class="o">+</span> <span class="n">S</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span><span class="o">*</span><span class="n">E3</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">])</span>                       <span class="c1"># ızgaranın altı</span>
+    <span class="c1"># Eddington-Barbier: F ~ pi B(tau_lambda = 2/3)</span>
+    <span class="n">F_EB</span><span class="p">,</span> <span class="n">tau_olusum</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">empty</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">nu</span><span class="p">)),</span> <span class="n">np</span><span class="o">.</span><span class="n">empty</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">nu</span><span class="p">))</span>
+    <span class="k">for</span> <span class="n">j</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">nu</span><span class="p">)):</span>
+        <span class="n">lt</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="n">tau_l</span><span class="p">[:,</span> <span class="n">j</span><span class="p">])</span>
+        <span class="n">F_EB</span><span class="p">[</span><span class="n">j</span><span class="p">]</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">pi</span><span class="o">*</span><span class="n">np</span><span class="o">.</span><span class="n">interp</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="mi">2</span><span class="o">/</span><span class="mi">3</span><span class="p">),</span> <span class="n">lt</span><span class="p">,</span> <span class="n">S</span><span class="p">[:,</span> <span class="n">j</span><span class="p">])</span>
+        <span class="n">tau_olusum</span><span class="p">[</span><span class="n">j</span><span class="p">]</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">interp</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="mi">2</span><span class="o">/</span><span class="mi">3</span><span class="p">),</span> <span class="n">lt</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="n">tau</span><span class="p">)))</span>
+    <span class="n">donus</span> <span class="o">=</span> <span class="n">c</span><span class="o">/</span><span class="p">(</span><span class="n">lam_A</span><span class="o">*</span><span class="mf">1e-8</span><span class="p">)</span><span class="o">**</span><span class="mi">2</span>                          <span class="c1"># F_nu -&gt; F_lambda</span>
+    <span class="k">return</span> <span class="nb">dict</span><span class="p">(</span><span class="n">lam</span><span class="o">=</span><span class="n">lam_A</span><span class="p">,</span> <span class="n">F</span><span class="o">=</span><span class="n">F</span><span class="o">*</span><span class="n">donus</span><span class="p">,</span> <span class="n">F_EB</span><span class="o">=</span><span class="n">F_EB</span><span class="o">*</span><span class="n">donus</span><span class="p">,</span> <span class="n">tau_olusum</span><span class="o">=</span><span class="n">tau_olusum</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c008"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h3 id="Bir-tutarl%C4%B1l%C4%B1k-testi:-ak%C4%B1-korunuyor-mu?">Bir tutarlılık testi: akı korunuyor mu?</h3><p>Modelimiz gerçekten $T_{\rm eff}=5800$ K'lik bir yıldızı temsil ediyorsa, bütün dalgaboyları üzerinden toplanan akı $\sigma T_{\rm eff}^4$ olmalıdır. Sürekli tayfı 900 Å ile 20 $\mu$m arasında integre ettiğimizde $\int F_\lambda d\lambda/\sigma T_{\rm eff}^4\approx1.04$ buluruz; toplam akı %4 kadar fazladır:</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c009">
+<div class="input">
+<div class="prompt input_prompt">In [4]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="n">genis</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">logspace</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">log10</span><span class="p">(</span><span class="mi">900</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">log10</span><span class="p">(</span><span class="mf">2e5</span><span class="p">),</span> <span class="mi">4000</span><span class="p">)</span>            <span class="c1"># Å</span>
+<span class="n">s</span> <span class="o">=</span> <span class="n">tayf</span><span class="p">(</span><span class="n">m</span><span class="p">,</span> <span class="n">genis</span><span class="p">,</span> <span class="n">cizgiler</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"∫F dλ / σT_eff⁴ = </span><span class="si">{</span><span class="n">np</span><span class="o">.</span><span class="n">trapezoid</span><span class="p">(</span><span class="n">s</span><span class="p">[</span><span class="s1">'F'</span><span class="p">],</span><span class="w"> </span><span class="n">genis</span><span class="o">*</span><span class="mf">1e-8</span><span class="p">)</span><span class="o">/</span><span class="p">(</span><span class="n">sigSB</span><span class="o">*</span><span class="n">m</span><span class="p">[</span><span class="s1">'Teff'</span><span class="p">]</span><span class="o">**</span><span class="mi">4</span><span class="p">)</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="output_wrapper">
+<div class="output">
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_subarea output_stream output_stdout output_text">
+<pre>∫F dλ / σT_eff⁴ = 1.043
+</pre>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c010"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<p>Bu hata kodlama hatası değil, fiziksel bir tutarsızlıktır. Sıcaklık yapısını gri bir opasite için çözdük, ama ışınımı gri olmayan bir opasiteyle taşıdık. Gri olmayan bir atmosferde ışınımsal denge, $\int\kappa_\nu J_\nu\,d\nu=\int\kappa_\nu B_\nu\,d\nu$, her katmanda tam olarak sağlanmaz. Gerçek model atmosfer kodları bu noktada bir <em>sıcaklık düzeltmesi</em> (örneğin Unsöld–Lucy yöntemi) uygular: akı hatasına bakarak $T(\tau)$'yu günceller ve Adım 3–7'yi yeniden çalıştırır. Böylece atmosfer gri olmaktan çıkar.</p>
+<h2 id="Ad%C4%B1m-8:-Balmer-%C3%A7izgilerinin-eklenmesi">Adım 8: Balmer çizgilerinin eklenmesi</h2><p>Son adımda sürekli opasiteye hidrojenin Balmer çizgilerini (H$\alpha$, H$\beta$, H$\gamma$, H$\delta$ ve H$\epsilon$) ekleriz. Balmer çizgileri $n=2$ seviyesinden başlar. Bu seviyenin nüfusu Saha (nötr hidrojen miktarı) ve Boltzmann (uyarılma) denklemlerinin birlikte etkisiyle belirlenir:</p>
+<p>$$
+n_2 = n_{\rm HI}\,\frac{g_2}{U_{\rm HI}}\,e^{-10.2\,{\rm eV}/kT},\qquad g_2=8,\ U_{\rm HI}\approx2. \tag{4}
+$$</p>
+<p>Çizgi opasitesi</p>
+<p>$$
+\kappa_\nu^{\rm bb} = \frac{\pi e^2}{m_e c}\,f_{ij}\,\frac{n_i}{\rho}\,\phi(\nu)\left(1-e^{-h\nu/kT}\right)
+$$</p>
+<p>ifadesinden hesaplanır. Profil olarak bir Voigt fonksiyonu kullanırız. Gauss kısmının genişliği ısısal hız ve mikrotürbülans hızından ($\xi=2$ km s$^{-1}$) gelir:</p>
+<p>$$
+\Delta\nu_D = \frac{\nu_0}{c}\sqrt{\frac{2kT}{m_{\rm H}}+\xi^2}. \tag{5}
+$$</p>
+<p>Lorentz kısmının genişliği ise yalnızca doğal (ışınımsal) sönümden gelir.</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c011">
+<div class="input">
+<div class="prompt input_prompt">In [5]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="n">BALMER</span> <span class="o">=</span> <span class="p">{</span>   <span class="c1"># lambda (A, hava), osilatör gücü f, ışınımsal sönüm Gamma (s^-1)</span>
+    <span class="s2">"Halpha"</span><span class="p">:</span>   <span class="p">(</span><span class="mf">6562.80</span><span class="p">,</span> <span class="mf">0.6407</span><span class="p">,</span> <span class="mf">4.4e7</span><span class="p">),</span>
+    <span class="s2">"Hbeta"</span><span class="p">:</span>    <span class="p">(</span><span class="mf">4861.33</span><span class="p">,</span> <span class="mf">0.1193</span><span class="p">,</span> <span class="mf">4.4e7</span><span class="p">),</span>
+    <span class="s2">"Hgamma"</span><span class="p">:</span>   <span class="p">(</span><span class="mf">4340.47</span><span class="p">,</span> <span class="mf">0.04467</span><span class="p">,</span> <span class="mf">4.4e7</span><span class="p">),</span>
+    <span class="s2">"Hdelta"</span><span class="p">:</span>   <span class="p">(</span><span class="mf">4101.74</span><span class="p">,</span> <span class="mf">0.02209</span><span class="p">,</span> <span class="mf">4.4e7</span><span class="p">),</span>
+    <span class="s2">"Hepsilon"</span><span class="p">:</span> <span class="p">(</span><span class="mf">3970.07</span><span class="p">,</span> <span class="mf">0.01270</span><span class="p">,</span> <span class="mf">4.4e7</span><span class="p">),</span>
+<span class="p">}</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">kappa_balmer</span><span class="p">(</span><span class="n">nu</span><span class="p">,</span> <span class="n">T</span><span class="p">,</span> <span class="n">nHI</span><span class="p">,</span> <span class="n">rho</span><span class="p">,</span> <span class="n">xi</span><span class="o">=</span><span class="mf">2.0e5</span><span class="p">,</span> <span class="n">sonum_carpani</span><span class="o">=</span><span class="mf">1.0</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Balmer çizgilerinin toplam opasitesi (cm^2/g); Voigt profili. xi: mikrotürbülans (cm/s).</span>
+<span class="sd">    sonum_carpani: Stark genişlemesini kabaca taklit etmek için Lorentz genişliğini büyütür."""</span>
+    <span class="n">n2</span> <span class="o">=</span> <span class="n">nHI</span><span class="o">*</span><span class="mf">8.0</span><span class="o">/</span><span class="mf">2.0</span><span class="o">*</span><span class="n">np</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="o">-</span><span class="mf">10.2</span><span class="o">*</span><span class="n">eV</span><span class="o">/</span><span class="p">(</span><span class="n">k</span><span class="o">*</span><span class="n">T</span><span class="p">))</span>            <span class="c1"># Saha + Boltzmann: g2 = 8, U = 2</span>
+    <span class="n">kap</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros_like</span><span class="p">(</span><span class="n">nu</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">lam0</span><span class="p">,</span> <span class="n">f</span><span class="p">,</span> <span class="n">Gam</span> <span class="ow">in</span> <span class="n">BALMER</span><span class="o">.</span><span class="n">values</span><span class="p">():</span>
+        <span class="n">nu0</span> <span class="o">=</span> <span class="n">c</span><span class="o">/</span><span class="p">(</span><span class="n">lam0</span><span class="o">*</span><span class="mf">1e-8</span><span class="p">)</span>
+        <span class="n">dnuD</span> <span class="o">=</span> <span class="n">nu0</span><span class="o">/</span><span class="n">c</span><span class="o">*</span><span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="mi">2</span><span class="o">*</span><span class="n">k</span><span class="o">*</span><span class="n">T</span><span class="o">/</span><span class="n">mH</span> <span class="o">+</span> <span class="n">xi</span><span class="o">**</span><span class="mi">2</span><span class="p">)</span>         <span class="c1"># Doppler genişliği</span>
+        <span class="n">phi</span> <span class="o">=</span> <span class="n">voigt_profile</span><span class="p">(</span><span class="n">nu</span> <span class="o">-</span> <span class="n">nu0</span><span class="p">,</span> <span class="n">dnuD</span><span class="o">/</span><span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="mi">2</span><span class="p">),</span> <span class="n">sonum_carpani</span><span class="o">*</span><span class="n">Gam</span><span class="o">/</span><span class="p">(</span><span class="mi">4</span><span class="o">*</span><span class="n">np</span><span class="o">.</span><span class="n">pi</span><span class="p">))</span>   <span class="c1"># alanı 1</span>
+        <span class="n">kap</span> <span class="o">+=</span> <span class="n">np</span><span class="o">.</span><span class="n">pi</span><span class="o">*</span><span class="n">e</span><span class="o">**</span><span class="mi">2</span><span class="o">/</span><span class="p">(</span><span class="n">me</span><span class="o">*</span><span class="n">c</span><span class="p">)</span><span class="o">*</span><span class="n">f</span><span class="o">*</span><span class="n">n2</span><span class="o">*</span><span class="n">phi</span>
+    <span class="k">return</span> <span class="n">kap</span><span class="o">*-</span><span class="n">np</span><span class="o">.</span><span class="n">expm1</span><span class="p">(</span><span class="o">-</span><span class="n">h</span><span class="o">*</span><span class="n">nu</span><span class="o">/</span><span class="p">(</span><span class="n">k</span><span class="o">*</span><span class="n">T</span><span class="p">))</span><span class="o">/</span><span class="n">rho</span>
+</pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c012"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<p>Toplam opasite $\kappa_\lambda=\kappa_\lambda^{\text{sürekli}}+\kappa_\lambda^{\text{çizgi}}$ ile Adım 7 tekrarlanır.</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c013">
+<div class="input">
+<div class="prompt input_prompt">In [6]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="n">lam</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="mf">3000.0</span><span class="p">,</span> <span class="mf">7000.0</span><span class="p">,</span> <span class="mf">0.1</span><span class="p">)</span>
+<span class="n">s</span><span class="p">,</span> <span class="n">sc</span> <span class="o">=</span> <span class="n">tayf</span><span class="p">(</span><span class="n">m</span><span class="p">,</span> <span class="n">lam</span><span class="p">),</span> <span class="n">tayf</span><span class="p">(</span><span class="n">m</span><span class="p">,</span> <span class="n">lam</span><span class="p">,</span> <span class="n">cizgiler</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+<span class="n">en</span> <span class="o">=</span> <span class="n">sc</span><span class="p">[</span><span class="s1">'F'</span><span class="p">]</span><span class="o">.</span><span class="n">max</span><span class="p">()</span>
+
+<span class="n">fig</span><span class="p">,</span> <span class="n">axes</span> <span class="o">=</span> <span class="n">plt</span><span class="o">.</span><span class="n">subplots</span><span class="p">(</span><span class="mi">2</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mi">12</span><span class="p">,</span> <span class="mf">7.5</span><span class="p">),</span> <span class="n">sharex</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">height_ratios</span><span class="o">=</span><span class="p">[</span><span class="mf">2.2</span><span class="p">,</span> <span class="mi">1</span><span class="p">])</span>
+<span class="n">axes</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">lam</span><span class="p">,</span> <span class="n">s</span><span class="p">[</span><span class="s1">'F'</span><span class="p">]</span><span class="o">/</span><span class="n">en</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="n">S1</span><span class="p">,</span> <span class="n">lw</span><span class="o">=</span><span class="mf">0.9</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="s1">'sürekli + Balmer çizgileri'</span><span class="p">)</span>
+<span class="n">axes</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">lam</span><span class="p">,</span> <span class="n">sc</span><span class="p">[</span><span class="s1">'F'</span><span class="p">]</span><span class="o">/</span><span class="n">en</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="n">S2</span><span class="p">,</span> <span class="n">lw</span><span class="o">=</span><span class="mf">1.6</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="s1">'yalnızca sürekli opasite'</span><span class="p">)</span>
+<span class="n">axes</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">lam</span><span class="p">[::</span><span class="mi">1000</span><span class="p">],</span> <span class="n">sc</span><span class="p">[</span><span class="s1">'F_EB'</span><span class="p">][::</span><span class="mi">1000</span><span class="p">]</span><span class="o">/</span><span class="n">en</span><span class="p">,</span> <span class="s1">'o'</span><span class="p">,</span> <span class="n">mfc</span><span class="o">=</span><span class="s1">'w'</span><span class="p">,</span> <span class="n">mec</span><span class="o">=</span><span class="n">S3</span><span class="p">,</span> <span class="n">mew</span><span class="o">=</span><span class="mf">1.5</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="s1">'Eddington–Barbier (sürekli)'</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">harf</span><span class="p">,</span> <span class="p">(</span><span class="n">lam0</span><span class="p">,</span> <span class="n">_</span><span class="p">,</span> <span class="n">_</span><span class="p">)</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">([</span><span class="s1">'α'</span><span class="p">,</span> <span class="s1">'β'</span><span class="p">,</span> <span class="s1">'γ'</span><span class="p">,</span> <span class="s1">'δ'</span><span class="p">,</span> <span class="s1">'ε'</span><span class="p">],</span> <span class="n">BALMER</span><span class="o">.</span><span class="n">values</span><span class="p">()):</span> <span class="n">axes</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">text</span><span class="p">(</span><span class="n">lam0</span><span class="p">,</span> <span class="mf">1.03</span><span class="p">,</span> <span class="s1">'H'</span> <span class="o">+</span> <span class="n">harf</span><span class="p">,</span> <span class="n">ha</span><span class="o">=</span><span class="s1">'center'</span><span class="p">)</span>
+<span class="n">axes</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">text</span><span class="p">(</span><span class="mi">3630</span><span class="p">,</span> <span class="mf">0.55</span><span class="p">,</span> <span class="s1">'Balmer</span><span class="se">\n</span><span class="s1">sıçraması'</span><span class="p">,</span> <span class="n">ha</span><span class="o">=</span><span class="s1">'right'</span><span class="p">);</span> <span class="n">axes</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="n">ylabel</span><span class="o">=</span><span class="sa">r</span><span class="s1">'$F_\lambda$ / en büyük'</span><span class="p">,</span> <span class="n">ylim</span><span class="o">=</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mf">1.12</span><span class="p">));</span> <span class="n">axes</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">legend</span><span class="p">(</span><span class="n">loc</span><span class="o">=</span><span class="s1">'lower right'</span><span class="p">)</span>
+<span class="n">axes</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">semilogy</span><span class="p">(</span><span class="n">lam</span><span class="p">,</span> <span class="n">s</span><span class="p">[</span><span class="s1">'tau_olusum'</span><span class="p">],</span> <span class="n">color</span><span class="o">=</span><span class="n">S1</span><span class="p">,</span> <span class="n">lw</span><span class="o">=</span><span class="mf">0.9</span><span class="p">);</span> <span class="n">axes</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">semilogy</span><span class="p">(</span><span class="n">lam</span><span class="p">,</span> <span class="n">sc</span><span class="p">[</span><span class="s1">'tau_olusum'</span><span class="p">],</span> <span class="n">color</span><span class="o">=</span><span class="n">S2</span><span class="p">,</span> <span class="n">lw</span><span class="o">=</span><span class="mf">1.6</span><span class="p">)</span>
+<span class="n">axes</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="n">xlabel</span><span class="o">=</span><span class="s1">'Dalgaboyu (Å)'</span><span class="p">,</span> <span class="n">ylabel</span><span class="o">=</span><span class="sa">r</span><span class="s1">'$\tau_R(\tau_\lambda=2/3)$'</span><span class="p">);</span> <span class="n">plt</span><span class="o">.</span><span class="n">tight_layout</span><span class="p">();</span> <span class="n">plt</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
+
+<span class="n">j</span> <span class="o">=</span> <span class="k">lambda</span> <span class="n">L</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">argmin</span><span class="p">(</span><span class="nb">abs</span><span class="p">(</span><span class="n">lam</span> <span class="o">-</span> <span class="n">L</span><span class="p">))</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Balmer sıçraması F(3660)/F(3630) = </span><span class="si">{</span><span class="n">sc</span><span class="p">[</span><span class="s1">'F'</span><span class="p">][</span><span class="n">j</span><span class="p">(</span><span class="mi">3660</span><span class="p">)]</span><span class="o">/</span><span class="n">sc</span><span class="p">[</span><span class="s1">'F'</span><span class="p">][</span><span class="n">j</span><span class="p">(</span><span class="mi">3630</span><span class="p">)]</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"oluşum derinliği: süreklilik (5000 Å) τ_R = </span><span class="si">{</span><span class="n">sc</span><span class="p">[</span><span class="s1">'tau_olusum'</span><span class="p">][</span><span class="n">j</span><span class="p">(</span><span class="mi">5000</span><span class="p">)]</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">,  Hα merkezi τ_R = </span><span class="si">{</span><span class="n">s</span><span class="p">[</span><span class="s1">'tau_olusum'</span><span class="p">][</span><span class="n">j</span><span class="p">(</span><span class="mf">6562.8</span><span class="p">)]</span><span class="si">:</span><span class="s2">.1e</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">L</span> <span class="ow">in</span> <span class="p">[</span><span class="mi">3630</span><span class="p">,</span> <span class="mi">3660</span><span class="p">,</span> <span class="mi">4000</span><span class="p">,</span> <span class="mi">5000</span><span class="p">,</span> <span class="mi">6000</span><span class="p">]:</span> <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Eddington–Barbier / tam çözüm, </span><span class="si">{</span><span class="n">L</span><span class="si">}</span><span class="s2"> Å: </span><span class="si">{</span><span class="n">sc</span><span class="p">[</span><span class="s1">'F_EB'</span><span class="p">][</span><span class="n">j</span><span class="p">(</span><span class="n">L</span><span class="p">)]</span><span class="o">/</span><span class="n">sc</span><span class="p">[</span><span class="s1">'F'</span><span class="p">][</span><span class="n">j</span><span class="p">(</span><span class="n">L</span><span class="p">)]</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="output_wrapper">
+<div class="output">
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_png output_subarea">
+<img alt="Şekil 1" src="../../../../assets/lessons/stellar-atmospheres/tr-model-to-spectrum-01.png" loading="lazy" data-fig="1"/>
+</div>
+</div>
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_subarea output_stream output_stdout output_text">
+<pre>Balmer sıçraması F(3660)/F(3630) = 1.22
+oluşum derinliği: süreklilik (5000 Å) τ_R = 0.58,  Hα merkezi τ_R = 3.4e-05
+Eddington–Barbier / tam çözüm, 3630 Å: 1.02
+Eddington–Barbier / tam çözüm, 3660 Å: 0.90
+Eddington–Barbier / tam çözüm, 4000 Å: 0.94
+Eddington–Barbier / tam çözüm, 5000 Å: 1.00
+Eddington–Barbier / tam çözüm, 6000 Å: 1.02
+</pre>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c014"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<p><strong>Şekil 1.</strong> Üst: Gri LTE modelimizden hesaplanan tayf ($T_{\rm eff}=5800$ K). Turuncu eğri yalnızca sürekli opasiteyle, mavi eğri Balmer çizgileri eklenerek hesaplanmıştır. Halkalar sürekli tayf için Eddington–Barbier tahminidir. Alt: Her dalgaboyunda ışınımın “geldiği” derinlik, yani $\tau_\lambda=2/3$'e karşılık gelen $\tau_R$. Çizgi merkezleri sürekliliğe göre çok daha yüksekte oluşur.</p>
+<p>Sonuç Şekil 1'de görülmektedir ve tayf oluşumu hakkında önceki derslerde öğrendiğimiz her şeyi bir arada gösterir:</p>
+<ul>
+<li><strong>Soğurma çizgileri neden karanlıktır?</strong> Alt panelde görüldüğü gibi sürekli ışınım $\tau_R\approx0.6$ civarından gelirken, H$\alpha$'nın merkezi $\tau_R\sim3\times10^{-5}$ civarında oluşur. Sıcaklık dışarıya doğru azaldığı için çizgi merkezinde daha soğuk bir katmanı görürüz ve akı düşüktür. (H$\alpha$ merkezinin ızgaramızın en üst sınırına bu kadar yakın oluşması, $\tau_0$ seçiminin önemini gösterir.)</li>
+<li><strong>Balmer sıçraması.</strong> 3646 Å'un mavi tarafında $n=2$ seviyesinden iyonlaşma mümkün hale gelir. Opasite artar, ışınım daha yüksek ve soğuk katmanlardan gelir ve akı düşer. Modelimizde Balmer sıçramasının büyüklüğü $F(3660)/F(3630)\approx1.2$'dir.</li>
+<li><strong>Eddington–Barbier yaklaşımı</strong>, sürekli tayfı çoğu dalgaboyunda birkaç yüzde, Balmer kenarı civarında ise yaklaşık %10 doğrulukla verir.</li>
+<li><strong>Çizgilerin genişliği.</strong> Yalnızca Doppler ve doğal genişleme kullandığımız için çizgilerimiz gerçek Balmer çizgilerinden çok daha dardır. Hidrojen çizgileri, yüklü parçacıkların elektrik alanının seviyeleri bozmasından kaynaklanan <em>Stark genişlemesi</em> yüzünden çok geniş kanatlara sahiptir. Stark genişlemesini kodumuzda modellemedik. Etkisini kabaca görmek için Lorentz genişliğini yapay olarak büyütebiliriz (Şekil 2).</li>
+</ul>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c015">
+<div class="input">
+<div class="prompt input_prompt">In [7]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="n">dar</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="mf">6540.0</span><span class="p">,</span> <span class="mf">6586.0</span><span class="p">,</span> <span class="mf">0.02</span><span class="p">)</span>
+<span class="n">sc</span> <span class="o">=</span> <span class="n">tayf</span><span class="p">(</span><span class="n">m</span><span class="p">,</span> <span class="n">dar</span><span class="p">,</span> <span class="n">cizgiler</span><span class="o">=</span><span class="kc">False</span><span class="p">)[</span><span class="s1">'F'</span><span class="p">]</span>
+<span class="k">for</span> <span class="n">carpan</span><span class="p">,</span> <span class="n">renk</span><span class="p">,</span> <span class="n">etiket</span> <span class="ow">in</span> <span class="p">[(</span><span class="mi">1</span><span class="p">,</span> <span class="n">S1</span><span class="p">,</span> <span class="s1">'Doppler + doğal sönüm'</span><span class="p">),</span> <span class="p">(</span><span class="mf">3e3</span><span class="p">,</span> <span class="n">S2</span><span class="p">,</span> <span class="s1">'Lorentz genişliği × 3000'</span><span class="p">)]:</span>
+    <span class="n">r</span> <span class="o">=</span> <span class="n">tayf</span><span class="p">(</span><span class="n">m</span><span class="p">,</span> <span class="n">dar</span><span class="p">,</span> <span class="n">sonum_carpani</span><span class="o">=</span><span class="n">carpan</span><span class="p">)[</span><span class="s1">'F'</span><span class="p">]</span><span class="o">/</span><span class="n">sc</span>
+    <span class="n">plt</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">dar</span><span class="p">,</span> <span class="n">r</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="n">renk</span><span class="p">,</span> <span class="n">lw</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">etiket</span><span class="si">}</span><span class="s1">:  W = </span><span class="si">{</span><span class="n">np</span><span class="o">.</span><span class="n">trapezoid</span><span class="p">(</span><span class="mi">1</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">r</span><span class="p">,</span><span class="w"> </span><span class="n">dar</span><span class="p">)</span><span class="si">:</span><span class="s1">.2f</span><span class="si">}</span><span class="s1"> Å'</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">ylim</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mf">1.05</span><span class="p">);</span> <span class="n">plt</span><span class="o">.</span><span class="n">xlabel</span><span class="p">(</span><span class="s1">'Dalgaboyu (Å)'</span><span class="p">);</span> <span class="n">plt</span><span class="o">.</span><span class="n">ylabel</span><span class="p">(</span><span class="sa">r</span><span class="s1">'$F_\lambda/F_{\lambda,c}$'</span><span class="p">);</span> <span class="n">plt</span><span class="o">.</span><span class="n">legend</span><span class="p">(</span><span class="n">loc</span><span class="o">=</span><span class="s1">'lower left'</span><span class="p">);</span> <span class="n">plt</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="output_wrapper">
+<div class="output">
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_png output_subarea">
+<img alt="Şekil 2" src="../../../../assets/lessons/stellar-atmospheres/tr-model-to-spectrum-02.png" loading="lazy" data-fig="2"/>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c016"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<p><strong>Şekil 2.</strong> H$\alpha$ çevresi. Mavi: Doppler ve doğal sönüm. Turuncu: Lorentz genişliği 3000 kat büyütülmüş, basınç genişlemesinin kaba bir temsili. Çizgi merkezinin derinliği değişmez; çünkü merkez optikçe çok kalındır ve derinliğini o yükseklikteki sıcaklık belirler. Ancak kanatlar genişler ve eşdeğer genişlik büyük ölçüde artar.</p>
+<h2 id="Balmer-%C3%A7izgileri-ve-s%C4%B1cakl%C4%B1k">Balmer çizgileri ve sıcaklık</h2><blockquote>
+<p><strong>Önce tahmin edin.</strong> Balmer çizgileri hangi sıcaklıktaki yıldızlarda en güçlüdür? Yıldız ısındıkça çizgiler hep güçlenir mi?</p>
+</blockquote>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c017">
+<div class="input">
+<div class="prompt input_prompt">In [8]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="n">yildizlar</span> <span class="o">=</span> <span class="p">[(</span><span class="mi">5000</span><span class="p">,</span> <span class="mf">4.5</span><span class="p">),</span> <span class="p">(</span><span class="mi">5800</span><span class="p">,</span> <span class="mf">4.44</span><span class="p">),</span> <span class="p">(</span><span class="mi">6500</span><span class="p">,</span> <span class="mf">4.3</span><span class="p">),</span> <span class="p">(</span><span class="mi">7500</span><span class="p">,</span> <span class="mf">4.2</span><span class="p">),</span> <span class="p">(</span><span class="mi">8500</span><span class="p">,</span> <span class="mf">4.1</span><span class="p">),</span> <span class="p">(</span><span class="mi">9500</span><span class="p">,</span> <span class="mf">4.0</span><span class="p">),</span> <span class="p">(</span><span class="mi">11000</span><span class="p">,</span> <span class="mf">4.0</span><span class="p">),</span> <span class="p">(</span><span class="mi">13000</span><span class="p">,</span> <span class="mf">4.0</span><span class="p">),</span> <span class="p">(</span><span class="mi">15000</span><span class="p">,</span> <span class="mf">4.0</span><span class="p">)]</span>
+<span class="n">renk</span> <span class="o">=</span> <span class="p">{</span><span class="mi">5800</span><span class="p">:</span> <span class="n">S1</span><span class="p">,</span> <span class="mi">7500</span><span class="p">:</span> <span class="n">S2</span><span class="p">,</span> <span class="mi">9500</span><span class="p">:</span> <span class="n">S3</span><span class="p">,</span> <span class="mi">13000</span><span class="p">:</span> <span class="n">S4</span><span class="p">}</span>
+<span class="n">hb</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="mf">4800.0</span><span class="p">,</span> <span class="mf">4925.0</span><span class="p">,</span> <span class="mf">0.08</span><span class="p">)</span>
+<span class="n">W1</span><span class="p">,</span> <span class="n">W2</span> <span class="o">=</span> <span class="p">[],</span> <span class="p">[]</span>
+<span class="n">fig</span><span class="p">,</span> <span class="n">axes</span> <span class="o">=</span> <span class="n">plt</span><span class="o">.</span><span class="n">subplots</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mi">14</span><span class="p">,</span> <span class="mf">4.8</span><span class="p">))</span>
+<span class="k">for</span> <span class="n">Te</span><span class="p">,</span> <span class="n">lg</span> <span class="ow">in</span> <span class="n">yildizlar</span><span class="p">:</span>                                           <span class="c1"># yaklaşık yarım dakika sürer</span>
+    <span class="n">mm</span> <span class="o">=</span> <span class="n">model_atmosfer</span><span class="p">(</span><span class="n">Te</span><span class="p">,</span> <span class="n">lg</span><span class="p">,</span> <span class="n">verbose</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+    <span class="n">sc</span> <span class="o">=</span> <span class="n">tayf</span><span class="p">(</span><span class="n">mm</span><span class="p">,</span> <span class="n">hb</span><span class="p">,</span> <span class="n">cizgiler</span><span class="o">=</span><span class="kc">False</span><span class="p">)[</span><span class="s1">'F'</span><span class="p">]</span>
+    <span class="n">r1</span><span class="p">,</span> <span class="n">r2</span> <span class="o">=</span> <span class="n">tayf</span><span class="p">(</span><span class="n">mm</span><span class="p">,</span> <span class="n">hb</span><span class="p">)[</span><span class="s1">'F'</span><span class="p">]</span><span class="o">/</span><span class="n">sc</span><span class="p">,</span> <span class="n">tayf</span><span class="p">(</span><span class="n">mm</span><span class="p">,</span> <span class="n">hb</span><span class="p">,</span> <span class="n">sonum_carpani</span><span class="o">=</span><span class="mf">3e3</span><span class="p">)[</span><span class="s1">'F'</span><span class="p">]</span><span class="o">/</span><span class="n">sc</span>
+    <span class="n">W1</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">trapezoid</span><span class="p">(</span><span class="mi">1</span> <span class="o">-</span> <span class="n">r1</span><span class="p">,</span> <span class="n">hb</span><span class="p">));</span> <span class="n">W2</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">trapezoid</span><span class="p">(</span><span class="mi">1</span> <span class="o">-</span> <span class="n">r2</span><span class="p">,</span> <span class="n">hb</span><span class="p">))</span>
+    <span class="k">if</span> <span class="n">Te</span> <span class="ow">in</span> <span class="n">renk</span><span class="p">:</span> <span class="n">axes</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">hb</span><span class="p">,</span> <span class="n">r2</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="n">renk</span><span class="p">[</span><span class="n">Te</span><span class="p">],</span> <span class="n">lw</span><span class="o">=</span><span class="mf">1.6</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">Te</span><span class="si">}</span><span class="s1"> K'</span><span class="p">)</span>
+<span class="n">axes</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="n">xlabel</span><span class="o">=</span><span class="s1">'Dalgaboyu (Å)'</span><span class="p">,</span> <span class="n">ylabel</span><span class="o">=</span><span class="sa">r</span><span class="s1">'$F_\lambda/F_{\lambda,c}$'</span><span class="p">,</span> <span class="n">ylim</span><span class="o">=</span><span class="p">(</span><span class="mf">0.3</span><span class="p">,</span> <span class="mf">1.03</span><span class="p">),</span> <span class="n">title</span><span class="o">=</span><span class="s1">'Hβ (Lorentz genişliği × 3000)'</span><span class="p">);</span> <span class="n">axes</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">legend</span><span class="p">(</span><span class="n">loc</span><span class="o">=</span><span class="s1">'lower left'</span><span class="p">)</span>
+<span class="n">Te</span> <span class="o">=</span> <span class="p">[</span><span class="n">t</span> <span class="k">for</span> <span class="n">t</span><span class="p">,</span> <span class="n">_</span> <span class="ow">in</span> <span class="n">yildizlar</span><span class="p">]</span>
+<span class="n">axes</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">semilogy</span><span class="p">(</span><span class="n">Te</span><span class="p">,</span> <span class="n">W2</span><span class="p">,</span> <span class="s1">'o-'</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="n">S2</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="s1">'Lorentz × 3000'</span><span class="p">);</span> <span class="n">axes</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">semilogy</span><span class="p">(</span><span class="n">Te</span><span class="p">,</span> <span class="n">W1</span><span class="p">,</span> <span class="s1">'o-'</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="n">S1</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="s1">'doğal sönüm'</span><span class="p">)</span>
+<span class="n">axes</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="n">xlabel</span><span class="o">=</span><span class="sa">r</span><span class="s1">'$T_{\rm eff}$ (K)'</span><span class="p">,</span> <span class="n">ylabel</span><span class="o">=</span><span class="sa">r</span><span class="s1">'$W_\lambda$(Hβ) (Å)'</span><span class="p">);</span> <span class="n">axes</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">legend</span><span class="p">();</span> <span class="n">plt</span><span class="o">.</span><span class="n">tight_layout</span><span class="p">();</span> <span class="n">plt</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
+<span class="k">for</span> <span class="n">t</span><span class="p">,</span> <span class="n">a</span><span class="p">,</span> <span class="n">b</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">Te</span><span class="p">,</span> <span class="n">W1</span><span class="p">,</span> <span class="n">W2</span><span class="p">):</span> <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">t</span><span class="si">:</span><span class="s2">6d</span><span class="si">}</span><span class="s2"> K   W = </span><span class="si">{</span><span class="n">a</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2"> Å   (× 3000: </span><span class="si">{</span><span class="n">b</span><span class="si">:</span><span class="s2">5.2f</span><span class="si">}</span><span class="s2"> Å)"</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="output_wrapper">
+<div class="output">
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_png output_subarea">
+<img alt="Şekil 3" src="../../../../assets/lessons/stellar-atmospheres/tr-model-to-spectrum-03.png" loading="lazy" data-fig="3"/>
+</div>
+</div>
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_subarea output_stream output_stdout output_text">
+<pre>  5000 K   W = 0.27 Å   (× 3000:  1.11 Å)
+  5800 K   W = 0.45 Å   (× 3000:  3.56 Å)
+  6500 K   W = 0.54 Å   (× 3000:  7.63 Å)
+  7500 K   W = 0.68 Å   (× 3000: 15.85 Å)
+  8500 K   W = 0.78 Å   (× 3000: 22.20 Å)
+  9500 K   W = 0.77 Å   (× 3000: 22.06 Å)
+ 11000 K   W = 0.64 Å   (× 3000: 16.22 Å)
+ 13000 K   W = 0.49 Å   (× 3000: 10.42 Å)
+ 15000 K   W = 0.38 Å   (× 3000:  6.99 Å)
+</pre>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c018"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<p><strong>Şekil 3.</strong> Sol: Farklı etkin sıcaklıklar için H$\beta$ profili (Lorentz genişliği 3000 kat büyütülmüş). Sağ: H$\beta$ eşdeğer genişliğinin etkin sıcaklıkla değişimi. Her iki durumda da tepe 8500–9500 K civarındadır.</p>
+<p>Aynı kodu farklı etkin sıcaklıklar için çalıştırarak Balmer çizgilerinin sıcaklıkla nasıl değiştiğini görebiliriz (Şekil 3). H$\beta$'nın eşdeğer genişliği yaklaşık 8500–9500 K'de, yani A tayf türü yıldızlarda, en büyük değerine ulaşır. Bunun nedenini Saha ve Boltzmann denklemlerinden biliyoruz. Daha soğuk yıldızlarda $n=2$ seviyesini uyaracak kadar enerji yoktur. Daha sıcak yıldızlarda ise hidrojenin büyük kısmı iyonlaşmıştır. Burada dikkat edilmesi gereken bir nokta daha vardır: çizgi derinliği değil, <em>eşdeğer genişlik</em> sıcaklığa duyarlıdır. Doymuş bir çizginin merkez derinliği yalnızca en üst katmanların sıcaklığına bağlıdır; fazladan soğurucu atom çizgiyi derinleştirmez, kanatlarını genişletir. Lorentz genişliğini büyüttüğümüzde elde ettiğimiz eşdeğer genişlikler ($T_{\rm eff}=5800$ K için $\approx3.6$ Å, 9500 K için $\approx22$ Å) gözlenen değerlerle aynı mertebededir. Ancak bunun bir uyumlama olduğunu, fiziksel bir Stark hesabı olmadığını unutmayalım.</p>
+<h2 id="Modelimizin-s%C4%B1n%C4%B1rlar%C4%B1-ve-bir-sonraki-ad%C4%B1mlar">Modelimizin sınırları ve bir sonraki adımlar</h2><p>Kurduğumuz model, gerçek bir model atmosferin bütün temel parçalarını içerir. Ancak her parçası bilinçli olarak basitleştirilmiştir. Profesyonel kodlara doğru giden yol, bu basitleştirmeleri birer birer kaldırmaktır:</p>
+<ol>
+<li><strong>Sıcaklık düzeltmesi.</strong> Gri $T(\tau)$ yerine, akı korunumunu her katmanda sağlayan gri olmayan bir sıcaklık yapısı (Unsöld–Lucy düzeltmesi).</li>
+<li><strong>Konveksiyon.</strong> <em>Model Atmosfer Kurmak</em> dersinde gördüğümüz yoğunluk terslenmesi, Schwarzschild kriterinin sağlanmadığını gösterir. Karışım uzunluğu kuramı ile konvektif akı eklenmelidir.</li>
+<li><strong>Daha fazla opasite.</strong> He, C, N, O, Mg, Si, Fe gibi elementlerin bağlı–serbest kenarları, Rayleigh saçılması, moleküller (soğuk yıldızlar), milyonlarca metal çizgisi (çizgi örtmesi, ODF ya da opasite örneklemesi).</li>
+<li><strong>Çizgi genişlemesi.</strong> Hidrojen için Stark, metaller için van der Waals genişlemesi.</li>
+<li><strong>Saçılmanın doğru ele alınması.</strong> Elektron saçılmasını gerçek soğurma gibi sayıyoruz; oysa saçılmada $S_\nu=B_\nu$ değildir ($S_\nu$ içinde $J_\nu$ terimi bulunur).</li>
+<li><strong>LTE dışı (NLTE) etkiler.</strong> Seviye nüfuslarının istatistiksel denge denklemlerinden hesaplanması. Bu, özellikle güçlü çizgilerin merkezleri ve sıcak yıldızlar için önemlidir.</li>
+</ol>
+<h2 id="%C3%96zet">Özet</h2><ul>
+<li>Atmosferin yapısını $\bar\kappa_R$ ile, tayfını $\kappa_\lambda$ ile hesapladık. Her dalgaboyunun kendi optik derinliği vardır.</li>
+<li>Çıkan akıyı kabaca $\tau_\lambda=2/3$ derinliğindeki sıcaklık belirler (Eddington–Barbier). Opasitenin büyük olduğu dalgaboylarında daha yüksek ve soğuk katmanları görürüz; soğurma çizgileri ve Balmer sıçraması böyle oluşur.</li>
+<li>Balmer çizgilerinin eşdeğer genişliği 8500–9500 K civarında en büyüktür: Boltzmann uyarılması ile Saha iyonlaşması burada dengelenir.</li>
+<li>Toplam akıdaki %4'lük fazlalık, gri sıcaklık yapısı ile gri olmayan opasiteyi birlikte kullanmamızın sonucudur.</li>
+</ul>
+<h2 id="Al%C4%B1%C5%9Ft%C4%B1rmalar">Alıştırmalar</h2><ol>
+<li>$\log g$'yi 4.44'ten 2.5'e (dev yıldız) düşürünüz. Balmer sıçramasının büyüklüğü neden değişir? (İpucu: $\tau_R=1$'deki elektron yoğunluğuna ve H$^-$ opasitesine bakın.)</li>
+<li>Derinlik ızgarasının üst sınırını $\tau_0=10^{-7}$ yapınız. H$\alpha$ çizgi merkezi nasıl değişir? Bu, gri atmosferin yüzey sıcaklığı $T(0)=0.841\,T_{\rm eff}$ ile ilgili ne söyler?</li>
+<li>(İleri) Adım 7'deki akı hatasını kullanarak basit bir Unsöld–Lucy sıcaklık düzeltmesi yazınız ve toplam akının $\sigma T_{\rm eff}^4$'e yakınsadığını gösteriniz.</li>
+</ol>
+<h2 id="Kaynaklar">Kaynaklar</h2><ul>
+<li>D. F. Gray, <em>The Observation and Analysis of Stellar Photospheres</em>, 3. baskı (2005), 8. bölüm (H$^-$ opasite uyumlamaları)</li>
+<li>D. Mihalas, <em>Stellar Atmospheres</em> (1978)</li>
+<li>G. B. Rybicki &amp; A. P. Lightman, <em>Radiative Processes in Astrophysics</em> (1979), 1.8 ve 5. bölümler</li>
+<li>B. W. Carroll &amp; D. A. Ostlie, <em>An Introduction to Modern Astrophysics</em> (2007), 9. bölüm</li>
+<li>R. Rutten, <em>Radiative Transfer in Stellar Atmospheres</em> (ders notları)</li>
+</ul>
+</div>
+</div>
+</div>
+
+</article><div id="article-nav" class="article-nav"></div></main><div id="site-footer"></div>
+<script src="../../../../assets/catalog.js"></script><script src="../../../../assets/site.js"></script>
+<script>window.MathJax={tex:{inlineMath:[["$","$"]],displayMath:[["$$","$$"]]}};</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js" async></script></body></html>

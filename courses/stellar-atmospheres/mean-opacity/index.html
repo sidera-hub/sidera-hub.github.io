@@ -1,0 +1,689 @@
+<!doctype html>
+<!-- Bu sayfayı tools/build_stellar_atmospheres.py üretir; elle değiştirmeyin. / Generated file; do not edit by hand. -->
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#101c30">
+<meta name="description" content="Derive and compare the Planck and Rosseland means, and see where Kramers&#x27; law comes from."><title>Mean Opacity | SIDERA</title>
+<link rel="canonical" href="https://sidera-hub.github.io/courses/stellar-atmospheres/mean-opacity/"><link rel="alternate" hreflang="tr" href="https://sidera-hub.github.io/tr/courses/stellar-atmospheres/mean-opacity/">
+<link rel="icon" href="../../../assets/favicon.png" type="image/png"><link rel="stylesheet" href="../../../assets/style.css"><link rel="stylesheet" href="../../../assets/notebook.css"></head>
+<body data-lang="en" data-root="../../../" data-page="article" data-course="stellar-atmospheres" data-lesson="mean-opacity" data-path="courses/stellar-atmospheres/mean-opacity/">
+<a class="skip" href="#main">Skip to content</a><div id="site-header"></div>
+<main id="main" class="wrap article-page" tabindex="-1">
+<article class="article notebook">
+<p class="eyebrow">Stellar Atmospheres</p>
+<div class="buttons lesson-actions"><a class="btn primary" href="https://colab.research.google.com/github/sidera-hub/sidera-hub.github.io/blob/main/materials/stellar-atmospheres/en/01_Mean_Opacity.ipynb" target="_blank" rel="noopener">Open in Colab</a><a class="btn" href="../../../materials/stellar-atmospheres/en/01_Mean_Opacity.ipynb" download>Download notebook (.ipynb)</a><a class="btn" href="../../../materials/stellar-atmospheres/kod/simple_model_atmosphere.py" download>simple_model_atmosphere.py</a><a class="btn" href="https://github.com/sidera-hub/sidera-hub.github.io/blob/main/materials/stellar-atmospheres/en/01_Mean_Opacity.ipynb" target="_blank" rel="noopener">View on GitHub</a></div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c001"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h1 id="Mean-Opacity">Mean Opacity</h1><p><strong>Stellar Atmospheres</strong> · Dr. N. Filiz Ak, Erciyes University</p>
+<p><strong>The question of this lesson:</strong> <em>The opacity changes by factors of thousands with frequency. How can we compute the structure of a star with a single value of the opacity?</em></p>
+<p>The <em>simple model atmosphere</em> application consists of three lessons. In this one we derive the mean absorption coefficients, the Planck and Rosseland means, and compare them numerically. In <em>Building a Model Atmosphere</em> we will use the Rosseland mean to compute the structure of an atmosphere, and in <em>From Model to Spectrum</em> we will obtain the spectrum of that atmosphere.</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th>Section</th>
+<th>What you will gain</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Why a mean?</td>
+<td>Seeing where a single coefficient is needed</td>
+</tr>
+<tr>
+<td>Planck mean</td>
+<td>Computing where energy is absorbed and emitted</td>
+</tr>
+<tr>
+<td>Rosseland mean</td>
+<td>Deriving the mean opacity from radiative diffusion</td>
+</tr>
+<tr>
+<td>Kramers' law</td>
+<td>Understanding the origin of $\bar\kappa\propto\rho T^{-7/2}$</td>
+</tr>
+<tr>
+<td>Which mean, where?</td>
+<td>Telling apart the layers where each mean is valid</td>
+</tr>
+</tbody>
+</table></div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c002"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<nav class="toc" aria-label="In this lesson"><strong>In this lesson</strong><ol><li><a href="#Preparation">Preparation</a></li><li><a href="#How-does-the-monochromatic-opacity-change-with-frequency?">How does the monochromatic opacity change with frequency?</a></li><li><a href="#Why-do-we-need-a-mean-coefficient?">Why do we need a mean coefficient?</a></li><li><a href="#Adding-opacities-at-a-single-frequency">Adding opacities at a single frequency</a></li><li><a href="#The-general-framework-of-averaging">The general framework of averaging</a></li><li><a href="#The-Planck-mean">The Planck mean</a></li><li><a href="#The-Rosseland-mean">The Rosseland mean</a></li><li><a href="#A-numerical-example:-how-do-the-Planck-and-Rosseland-means-see-a-line?">A numerical example: how do the Planck and Rosseland means see a line?</a></li><li><a href="#Kramers'-opacity-law">Kramers' opacity law</a></li><li><a href="#Which-mean,-where?">Which mean, where?</a></li><li><a href="#Line-absorption-and-the-means">Line absorption and the means</a></li><li><a href="#Summary">Summary</a></li><li><a href="#Exercises">Exercises</a></li><li><a href="#References">References</a></li></ol></nav><h2 id="Preparation">Preparation</h2><p>This cell finds the code of the lesson and sets the plot style. Run it once, first. Only NumPy, SciPy and Matplotlib are needed; there is no data file.</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c003">
+<div class="input">
+<div class="prompt input_prompt">In [1]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="c1"># Code of the lesson: if the file is not on your computer, it is downloaded once from the SIDERA site</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">sys</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">urllib.request</span><span class="w"> </span><span class="kn">import</span> <span class="n">urlretrieve</span>
+
+<span class="n">CODE</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="s1">'../kod'</span><span class="p">)</span> <span class="k">if</span> <span class="n">Path</span><span class="p">(</span><span class="s1">'../kod'</span><span class="p">)</span><span class="o">.</span><span class="n">exists</span><span class="p">()</span> <span class="k">else</span> <span class="n">Path</span><span class="p">(</span><span class="s1">'.'</span><span class="p">)</span>
+<span class="n">fname</span> <span class="o">=</span> <span class="s1">'simple_model_atmosphere.py'</span>
+<span class="k">if</span> <span class="ow">not</span> <span class="p">(</span><span class="n">CODE</span> <span class="o">/</span> <span class="n">fname</span><span class="p">)</span><span class="o">.</span><span class="n">exists</span><span class="p">():</span>
+    <span class="n">urlretrieve</span><span class="p">(</span><span class="s1">'https://sidera-hub.github.io/materials/stellar-atmospheres/kod/'</span> <span class="o">+</span> <span class="n">fname</span><span class="p">,</span> <span class="n">CODE</span> <span class="o">/</span> <span class="n">fname</span><span class="p">)</span>
+<span class="n">sys</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">insert</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="nb">str</span><span class="p">(</span><span class="n">CODE</span><span class="p">))</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">matplotlib.pyplot</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">plt</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">scipy.optimize</span><span class="w"> </span><span class="kn">import</span> <span class="n">brentq</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">simple_model_atmosphere</span><span class="w"> </span><span class="kn">import</span> <span class="o">*</span>
+
+<span class="n">plt</span><span class="o">.</span><span class="n">rcParams</span><span class="o">.</span><span class="n">update</span><span class="p">({</span><span class="s1">'figure.figsize'</span><span class="p">:</span> <span class="p">(</span><span class="mf">8.5</span><span class="p">,</span> <span class="mf">4.6</span><span class="p">),</span> <span class="s1">'axes.grid'</span><span class="p">:</span> <span class="kc">True</span><span class="p">,</span> <span class="s1">'grid.alpha'</span><span class="p">:</span> <span class="mf">0.3</span><span class="p">,</span> <span class="s1">'font.size'</span><span class="p">:</span> <span class="mi">11</span><span class="p">,</span>
+                     <span class="s1">'axes.spines.top'</span><span class="p">:</span> <span class="kc">False</span><span class="p">,</span> <span class="s1">'axes.spines.right'</span><span class="p">:</span> <span class="kc">False</span><span class="p">,</span> <span class="s1">'legend.frameon'</span><span class="p">:</span> <span class="kc">False</span><span class="p">})</span>
+<span class="n">S1</span><span class="p">,</span> <span class="n">S2</span><span class="p">,</span> <span class="n">S3</span><span class="p">,</span> <span class="n">S4</span><span class="p">,</span> <span class="n">S5</span> <span class="o">=</span> <span class="s1">'#257de0'</span><span class="p">,</span> <span class="s1">'#f47230'</span><span class="p">,</span> <span class="s1">'#00b894'</span><span class="p">,</span> <span class="s1">'#f2a600'</span><span class="p">,</span> <span class="s1">'#ee7fac'</span>
+</pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c004"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h2 id="How-does-the-monochromatic-opacity-change-with-frequency?">How does the monochromatic opacity change with frequency?</h2><p>Let us recall the processes that make stellar matter opaque: Thomson scattering, free–free absorption (bremsstrahlung), and bound–free and bound–bound transitions. The cross-section of each depends on frequency in a different way. Thomson scattering is independent of frequency; free–free and bound–free absorption vary roughly as $\nu^{-3}$; bound–free absorption jumps suddenly at the ionisation edges; and bound–bound absorption takes very large values, but only in very narrow frequency intervals (the lines).</p>
+<p>When all these processes are considered together, we see that $\kappa_\nu$ changes by several orders of magnitude with frequency, even at a single temperature and pressure. Figure 1 shows the monochromatic absorption coefficient and its components in the photosphere of a Sun-like star, near $\tau \approx 1$. We will return to this figure several times during the lesson.</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c005">
+<div class="input">
+<div class="prompt input_prompt">In [2]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="n">T1</span><span class="p">,</span> <span class="n">P1</span> <span class="o">=</span> <span class="mi">6206</span><span class="p">,</span> <span class="mf">1.606e5</span>                               <span class="c1"># the τ_R ≈ 1 layer of a Sun-like model (K, dyn/cm²)</span>
+<span class="n">lam</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">logspace</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">log10</span><span class="p">(</span><span class="mi">800</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">log10</span><span class="p">(</span><span class="mf">2.5e4</span><span class="p">),</span> <span class="mi">4000</span><span class="p">)</span>          <span class="c1"># Å</span>
+<span class="n">comp</span><span class="p">,</span> <span class="n">rho</span> <span class="o">=</span> <span class="n">opacity_components</span><span class="p">(</span><span class="n">c</span><span class="o">/</span><span class="p">(</span><span class="n">lam</span><span class="o">*</span><span class="mf">1e-8</span><span class="p">),</span> <span class="n">T1</span><span class="p">,</span> <span class="n">P1</span><span class="p">)</span>
+<span class="n">kR</span><span class="p">,</span> <span class="n">kP</span> <span class="o">=</span> <span class="n">rosseland</span><span class="p">(</span><span class="n">T1</span><span class="p">,</span> <span class="n">P1</span><span class="p">),</span> <span class="n">planck_mean</span><span class="p">(</span><span class="n">T1</span><span class="p">,</span> <span class="n">P1</span><span class="p">)</span>
+
+<span class="n">names</span> <span class="o">=</span> <span class="p">[(</span><span class="s1">'Hm_bf'</span><span class="p">,</span> <span class="s1">'H$^-$ bound–free'</span><span class="p">,</span> <span class="n">S1</span><span class="p">),</span> <span class="p">(</span><span class="s1">'Hm_ff'</span><span class="p">,</span> <span class="s1">'H$^-$ free–free'</span><span class="p">,</span> <span class="n">S2</span><span class="p">),</span> <span class="p">(</span><span class="s1">'HI_bf'</span><span class="p">,</span> <span class="s1">'H I bound–free'</span><span class="p">,</span> <span class="n">S3</span><span class="p">),</span>
+         <span class="p">(</span><span class="s1">'HI_ff'</span><span class="p">,</span> <span class="s1">'H I free–free'</span><span class="p">,</span> <span class="n">S4</span><span class="p">),</span> <span class="p">(</span><span class="s1">'es'</span><span class="p">,</span> <span class="s1">'electron scattering'</span><span class="p">,</span> <span class="n">S5</span><span class="p">)]</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">figure</span><span class="p">(</span><span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mi">9</span><span class="p">,</span> <span class="mi">5</span><span class="p">))</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">loglog</span><span class="p">(</span><span class="n">lam</span><span class="p">,</span> <span class="nb">sum</span><span class="p">(</span><span class="n">comp</span><span class="o">.</span><span class="n">values</span><span class="p">()),</span> <span class="s1">'k'</span><span class="p">,</span> <span class="n">lw</span><span class="o">=</span><span class="mf">2.4</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="s1">'total'</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">label</span><span class="p">,</span> <span class="n">color</span> <span class="ow">in</span> <span class="n">names</span><span class="p">:</span>
+    <span class="n">plt</span><span class="o">.</span><span class="n">loglog</span><span class="p">(</span><span class="n">lam</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">comp</span><span class="p">[</span><span class="n">name</span><span class="p">]</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">,</span> <span class="n">comp</span><span class="p">[</span><span class="n">name</span><span class="p">],</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span><span class="p">),</span> <span class="n">color</span><span class="o">=</span><span class="n">color</span><span class="p">,</span> <span class="n">lw</span><span class="o">=</span><span class="mf">1.5</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="n">label</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">axhline</span><span class="p">(</span><span class="n">kR</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="s1">'0.4'</span><span class="p">,</span> <span class="n">ls</span><span class="o">=</span><span class="s1">'--'</span><span class="p">,</span> <span class="n">lw</span><span class="o">=</span><span class="mf">1.2</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="sa">r</span><span class="s1">'$\bar\kappa_R$'</span><span class="p">);</span> <span class="n">plt</span><span class="o">.</span><span class="n">axhline</span><span class="p">(</span><span class="n">kP</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="s1">'0.4'</span><span class="p">,</span> <span class="n">ls</span><span class="o">=</span><span class="s1">':'</span><span class="p">,</span> <span class="n">lw</span><span class="o">=</span><span class="mf">1.2</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="sa">r</span><span class="s1">'$\bar\kappa_P$'</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">ylim</span><span class="p">(</span><span class="mf">1e-6</span><span class="p">,</span> <span class="mf">1e4</span><span class="p">);</span> <span class="n">plt</span><span class="o">.</span><span class="n">xlabel</span><span class="p">(</span><span class="s1">'Wavelength (Å)'</span><span class="p">);</span> <span class="n">plt</span><span class="o">.</span><span class="n">ylabel</span><span class="p">(</span><span class="sa">r</span><span class="s1">'$\kappa_\lambda$ (cm$^2$ g$^{-1}$)'</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">legend</span><span class="p">(</span><span class="n">fontsize</span><span class="o">=</span><span class="mi">9</span><span class="p">,</span> <span class="n">ncol</span><span class="o">=</span><span class="mi">2</span><span class="p">);</span> <span class="n">plt</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"κ_R = </span><span class="si">{</span><span class="n">kR</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">,  κ_P = </span><span class="si">{</span><span class="n">kP</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2"> cm²/g"</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="output_wrapper">
+<div class="output">
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_png output_subarea">
+<img alt="Figure 1" src="../../../assets/lessons/stellar-atmospheres/en-mean-opacity-01.png" loading="lazy" data-fig="1"/>
+</div>
+</div>
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_subarea output_stream output_stdout output_text">
+<pre>κ_R = 0.55,  κ_P = 0.75 cm²/g
+</pre>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c006"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<p><strong>Figure 1.</strong> Monochromatic opacity and its components in the $\tau_R\approx1$ layer of a Sun-like atmosphere ($T_{\rm eff}=5800$ K, $\log g=4.44$). In the visible, bound–free absorption by the H$^-$ ion dominates; at $\lambda \gtrsim 1.6\,\mu$m free–free absorption by H$^-$ takes over. The saw-teeth in the H I bound–free curve are the Lyman (912 Å), Balmer (3646 Å) and Paschen (8204 Å) edges. The horizontal dashed and dotted lines are the Rosseland and Planck means computed for the same layer. We will write the functions that compute these curves step by step in <em>Building a Model Atmosphere</em>; here we use them ready-made.</p>
+<h2 id="Why-do-we-need-a-mean-coefficient?">Why do we need a mean coefficient?</h2><p>Let us recall the radiative transfer equation (RTE):</p>
+<p>$$
+\mu \frac{dI_\nu}{d\tau_\nu} = I_\nu - S_\nu ,
+\qquad d\tau_\nu = -\kappa_\nu \rho \, dz . \tag{1}
+$$</p>
+<p>Here $\mu=\cos\theta$, and $z$ is the height, which increases towards the outside of the star. The equation is written separately for each frequency, because the optical depth $\tau_\nu$ depends on frequency through $\kappa_\nu$. In the Eddington approximations we overcame this difficulty by assuming a <em>grey atmosphere</em>: we took $\kappa_\nu$ to be independent of frequency, $\kappa_\nu=\bar\kappa$, and obtained the temperature structure</p>
+<p>$$
+T^4(\tau) = \tfrac{3}{4}\,T_{\rm eff}^4 \left(\tau + \tfrac{2}{3}\right)
+$$</p>
+<p>Figure 1 makes it clear that this assumption has little to do with reality. We must therefore ask: <strong>What should the $\bar\kappa$ of the grey atmosphere be?</strong></p>
+<p>This is not only an academic question. We need a mean absorption coefficient for at least three reasons:</p>
+<ol>
+<li><p><strong>The mechanical structure of the atmosphere.</strong> When we write the equation of hydrostatic equilibrium in terms of optical depth, we obtain</p>
+<p>$$
+\frac{dP}{dz} = -\rho g
+\quad\Longrightarrow\quad
+\frac{dP}{d\tau} = \frac{g}{\bar\kappa} \tag{2}
+$$</p>
+<p>A single value of $\bar\kappa$ is needed to find how the pressure increases with depth.</p>
+</li>
+<li><p><strong>Stellar interiors.</strong> In the interior of a star, energy is carried by radiative diffusion, and the radiative flux is tied to the temperature gradient:</p>
+<p>$$
+F_{\rm rad} = -\frac{4acT^3}{3\bar\kappa\rho}\,\frac{dT}{dr}. \tag{3}
+$$</p>
+<p>This equation too contains a single $\bar\kappa$. Stellar evolution codes read this value from tables such as OPAL or OP, as a function of $T$ and $\rho$.</p>
+</li>
+<li><p><strong>Computing cost.</strong> A realistic model atmosphere has tens of thousands to millions of frequency points, hundreds of layers and tens of iterations. Instead of solving the RTE at every frequency in every iteration, it is far more efficient to build the structure first with a mean coefficient and to do the full frequency-dependent solution only where it is needed.</p>
+</li>
+</ol>
+<p>There is, however, no single "correct" way of taking a mean. <strong>How we take the mean is decided by the question we want to answer.</strong> In this lesson we ask two basic questions:</p>
+<ul>
+<li>How much radiation does the matter in a unit mass <em>absorb</em> or <em>emit</em>? (The question of energy exchange.)</li>
+<li>How <em>easily</em> is radiative energy <em>carried</em> between layers? (The question of energy transport.)</li>
+</ul>
+<p>The answer to the first question is the <em>Planck mean</em>, and the answer to the second is the <em>Rosseland mean</em>.</p>
+<blockquote>
+<p><strong>An analogy: resistors in series and in parallel</strong></p>
+<p>In electric circuits, resistors in series add up, and the largest resistance sets the current. For resistors in parallel, the <em>inverses</em> of the resistances add up, and the current flows through the branch with the smallest resistance. Opacity is a kind of "resistance to radiation".</p>
+<ul>
+<li><strong>At a single frequency</strong> a photon meets all the processes that act at that frequency. It interacts first with the one that has the largest opacity. The opacities add up directly, like resistors in series.</li>
+<li><strong>Different frequencies are like channels in parallel.</strong> Energy escapes easily at the frequencies where the opacity is low, that is, through the "windows". This is why the inverse of the opacity is averaged in the transport question (harmonic mean).</li>
+</ul>
+<p>Imagine a sphere with mirrors on the inside and a few small holes in it. If we put a lamp at its centre, the light is reflected again and again in the directions without a hole, and finally escapes through the holes. How much light the sphere lets out is set by the size of the holes, not by the thickness of the walls.</p>
+</blockquote>
+<h2 id="Adding-opacities-at-a-single-frequency">Adding opacities at a single frequency</h2><p>At a given frequency $\nu$ the total opacity is the sum of the contributions of all processes that act at that frequency:</p>
+<p>$$
+\kappa_\nu =
+\underbrace{\Big[\kappa_\nu^{\rm bb} + \kappa_\nu^{\rm bf} + \kappa_\nu^{\rm ff}
++ \kappa_\nu^{\rm H^-}\Big]\left(1-e^{-h\nu/kT}\right)}_{\text{true absorption}}
+\;+\; \underbrace{\sigma_\nu^{\rm es} + \sigma_\nu^{\rm R}}_{\text{scattering}} . \tag{4}
+$$</p>
+<p>The factor $(1-e^{-h\nu/kT})$ in the true absorption terms is the correction for <em>stimulated emission</em>. In LTE, stimulated emission gives back some of the absorbed photons in the same direction, so the net absorption is slightly lower. The correction is negligible at high frequencies, where $h\nu\gg kT$, and important in the infrared and radio, where $h\nu\lesssim kT$. It is not applied to the scattering terms (electron scattering $\sigma^{\rm es}$ and Rayleigh scattering $\sigma^{\rm R}$), because there the photon is not destroyed but only changes direction.</p>
+<blockquote>
+<p>Stimulated emission: an incoming photon forces an excited atom to emit a second photon with the same frequency and direction. The process behaves like absorption with the opposite sign.</p>
+</blockquote>
+<p>Equation (4) is a sum because every process that the photon can meet at a given frequency shortens its mean free path:</p>
+<p>$$
+\ell_\nu = \frac{1}{\kappa_\nu\rho} = \frac{1}{\rho\sum_i \kappa_{\nu,i}} .
+$$</p>
+<p>The opacity is the sum of the cross-sections per unit mass: $\kappa_\nu = \rho^{-1}\sum_j n_j\,\sigma_{\nu,j}$. An important point: what decides the importance of a process is its <em>opacity</em>, not its cross-section. In a fully ionised gas the bound–free opacity is zero however large the bound–free cross-section may be, because no bound electrons are left.</p>
+<h2 id="The-general-framework-of-averaging">The general framework of averaging</h2><p>There are two basic ways to average a function $\kappa_\nu$. After choosing a weight function $w_\nu$, we take either the <em>arithmetic (direct)</em> mean,</p>
+<p>$$
+\langle\kappa\rangle_{\rm a} = \frac{\int_0^\infty \kappa_\nu\, w_\nu\, d\nu}{\int_0^\infty w_\nu\, d\nu}, \tag{5}
+$$</p>
+<p>or the <em>harmonic</em> mean,</p>
+<p>$$
+\frac{1}{\langle\kappa\rangle_{\rm h}} = \frac{\int_0^\infty \kappa_\nu^{-1}\, w_\nu\, d\nu}{\int_0^\infty w_\nu\, d\nu}, \tag{6}
+$$</p>
+<p>The arithmetic mean is sensitive to large values of $\kappa_\nu$, the harmonic mean to small ones. Which weight and which kind of mean to choose depends on which physical quantity we want the mean to give <em>correctly</em>. The table below summarises the means in common use. In a grey atmosphere ($\kappa_\nu=\kappa$) all of them are equal to each other and to $\kappa$. How much they differ is therefore also a measure of how far the atmosphere is from grey.</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th><strong>Mean</strong></th>
+<th><strong>Weight $w_\nu$</strong></th>
+<th><strong>Kind</strong></th>
+<th><strong>Quantity it gives correctly</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Planck $\bar\kappa_P$</td>
+<td>$B_\nu(T)$</td>
+<td>arithmetic</td>
+<td>Total energy emitted by a unit mass (LTE)</td>
+</tr>
+<tr>
+<td>Absorption $\bar\kappa_J$</td>
+<td>$J_\nu$</td>
+<td>arithmetic</td>
+<td>Total energy absorbed by a unit mass</td>
+</tr>
+<tr>
+<td>Flux $\bar\kappa_F$</td>
+<td>$F_\nu$</td>
+<td>arithmetic</td>
+<td>Force of radiation pressure, $g_{\rm rad}=\bar\kappa_F F/c$</td>
+</tr>
+<tr>
+<td>Rosseland $\bar\kappa_R$</td>
+<td>$\partial B_\nu/\partial T$</td>
+<td>harmonic</td>
+<td>Total radiative flux in the diffusion limit</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="The-Planck-mean">The Planck mean</h2><p>Let us begin with the first question: how much radiation does a gas in LTE emit per unit mass and unit time? In LTE the emission coefficient is $j_\nu = \kappa_\nu B_\nu(T)$ (Kirchhoff's law), so the total emission over all directions and frequencies is</p>
+<p>$$
+\mathcal{E} = 4\pi\int_0^\infty \kappa_\nu B_\nu(T)\, d\nu
+\qquad [\mathrm{erg\,s^{-1}\,g^{-1}}] \tag{7}
+$$</p>
+<p>If we want to write this with a single coefficient, as $\mathcal{E}=4\pi\bar\kappa_P B(T)$, and recall that $B(T)=\int B_\nu d\nu = \sigma T^4/\pi$, we obtain</p>
+<p>$$
+\boxed{\;
+\bar\kappa_P = \frac{\int_0^\infty \kappa_\nu B_\nu(T)\, d\nu}{\int_0^\infty B_\nu(T)\, d\nu}
+= \frac{\pi}{\sigma T^4}\int_0^\infty \kappa_\nu B_\nu(T)\, d\nu
+\;} \tag{8}
+$$</p>
+<p>The total power emitted by a unit mass is then $\mathcal{E}=4\bar\kappa_P\sigma T^4$. The Planck mean is an <strong>arithmetic</strong> mean, and its weight is the Planck function itself. Therefore:</p>
+<ul>
+<li>The frequencies where $\kappa_\nu$ is large (strong lines, just beyond the ionisation edges) contribute most to $\bar\kappa_P$. Even a narrow but strong line can increase $\bar\kappa_P$ noticeably.</li>
+<li>Opacities add linearly: $\bar\kappa_P(\kappa_1+\kappa_2) = \bar\kappa_P(\kappa_1)+\bar\kappa_P(\kappa_2)$.</li>
+<li>Where the medium is optically thin, for example in the upper layers of the atmosphere, in stellar winds and in coronae, it represents the energy exchange between matter and radiation correctly.</li>
+</ul>
+<blockquote>
+<p>Planck mean: arithmetic mean weighted by $B_\nu$. "Where is energy absorbed and emitted?"</p>
+</blockquote>
+<p>The condition of radiative equilibrium also shows why the Planck mean is meaningful in the upper layers. In radiative equilibrium a unit mass absorbs as much energy as it emits:</p>
+<p>$$
+\int_0^\infty \kappa_\nu J_\nu\, d\nu = \int_0^\infty \kappa_\nu B_\nu\, d\nu
+\quad\Longrightarrow\quad
+\bar\kappa_J\, J = \bar\kappa_P\, B . \tag{9}
+$$</p>
+<p>In deep layers $J_\nu\approx B_\nu$, and the equality holds by itself. Near the surface $J_\nu$ is no longer equal to $B_\nu$, and the local temperature is set by the ratio $\bar\kappa_J/\bar\kappa_P$: $T^4 = (\pi/\sigma)(\bar\kappa_J/\bar\kappa_P)\,J$. In a grey atmosphere the ratio is 1 and gives the Eddington solution. In a non-grey atmosphere with $\bar\kappa_P &gt; \bar\kappa_J$, matter emits more efficiently than it absorbs, and the upper layers become cooler than in the grey solution. This is how the cooling of the surface by spectral lines can be understood.</p>
+<h2 id="The-Rosseland-mean">The Rosseland mean</h2><p>Now the second question: how easily is radiative energy carried in the deep layers? To answer it, consider the deep layers of the atmosphere or the interior of the star. These regions have two important properties:</p>
+<ol>
+<li>The medium is optically very thick ($\tau_\nu\gg1$). The mean free path of a photon, $\ell_\nu=1/(\kappa_\nu\rho)$, is much smaller than the length over which the temperature changes noticeably: $\ell_\nu\,|dT/dz| \ll T$.</li>
+<li>LTE holds, $S_\nu=B_\nu(T)$, and the radiation field is almost isotropic.</li>
+</ol>
+<p>A photon is absorbed and re-emitted many times within a region of almost constant temperature. Energy is carried from hot to cool regions by a very slow leakage, that is, by <em>diffusion</em>. Let us derive the Rosseland mean from this physical picture.</p>
+<p><strong>Step 1: Expanding the intensity.</strong> With $S_\nu=B_\nu$ we can write the RTE (Equation 1) as</p>
+<p>$$
+I_\nu = B_\nu + \mu\,\frac{dI_\nu}{d\tau_\nu}
+$$</p>
+<p>In deep layers the difference between $I_\nu$ and $B_\nu$ is very small, so we may replace $I_\nu$ by $B_\nu$ in the derivative on the right. This is a first-order approximation:</p>
+<p>$$
+I_\nu(\tau_\nu,\mu) \approx B_\nu(T) + \mu\,\frac{dB_\nu}{d\tau_\nu}. \tag{10}
+$$</p>
+<p>The expression tells us that the radiation field consists of isotropic blackbody radiation plus a small anisotropy proportional to $\mu$. It is this small anisotropy that carries the energy.</p>
+<p><strong>Step 2: Monochromatic flux.</strong> We use the definition of the flux. The isotropic term $B_\nu$ does not contribute, because $\int_{-1}^{1}\mu\, d\mu=0$:</p>
+<p>$$
+F_\nu = 2\pi\int_{-1}^{1} I_\nu\,\mu\, d\mu
+= 2\pi\,\frac{dB_\nu}{d\tau_\nu}\int_{-1}^{1}\mu^2\, d\mu
+= \frac{4\pi}{3}\,\frac{dB_\nu}{d\tau_\nu}. \tag{11}
+$$</p>
+<p><strong>Step 3: Going to geometrical depth.</strong> Since $d\tau_\nu=-\kappa_\nu\rho\,dz$ and $B_\nu$ depends only on temperature, we can write $dB_\nu/dz = (\partial B_\nu/\partial T)(dT/dz)$:</p>
+<p>$$
+F_\nu = -\frac{4\pi}{3\rho}\,\frac{1}{\kappa_\nu}\,\frac{\partial B_\nu}{\partial T}\,\frac{dT}{dz}. \tag{12}
+$$</p>
+<p>The physical meaning is clear: the flux carried at a given frequency is proportional to $1/\kappa_\nu$, that is, to the mean free path at that frequency. Where the opacity is small, a photon travels further and carries more energy.</p>
+<p><strong>Step 4: Total flux and the definition of the Rosseland mean.</strong> Summing over all frequencies:</p>
+<p>$$
+F = \int_0^\infty F_\nu\,d\nu
+= -\frac{4\pi}{3\rho}\,\frac{dT}{dz}\int_0^\infty \frac{1}{\kappa_\nu}\,\frac{\partial B_\nu}{\partial T}\,d\nu . \tag{13}
+$$</p>
+<p>We want to write this total flux in the same form as the flux <em>in a grey medium</em>,</p>
+<p>$$
+F = -\frac{4\pi}{3\rho\,\bar\kappa_R}\,\frac{dT}{dz}\int_0^\infty \frac{\partial B_\nu}{\partial T}\,d\nu ,
+$$</p>
+<p>For the two expressions to be equal we need</p>
+<p>$$
+\boxed{\;
+\frac{1}{\bar\kappa_R} =
+\frac{\displaystyle\int_0^\infty \frac{1}{\kappa_\nu}\,\frac{\partial B_\nu}{\partial T}\,d\nu}
+{\displaystyle\int_0^\infty \frac{\partial B_\nu}{\partial T}\,d\nu}
+\;} \tag{14}
+$$</p>
+<p>This is the <strong>Rosseland mean absorption coefficient</strong>. Since</p>
+<p>$$
+\frac{\partial B_\nu}{\partial T} = \frac{2h^2\nu^4}{c^2 k T^2}\,\frac{e^{h\nu/kT}}{\left(e^{h\nu/kT}-1\right)^2},
+\qquad
+\int_0^\infty \frac{\partial B_\nu}{\partial T}\,d\nu = \frac{d}{dT}\left(\frac{\sigma T^4}{\pi}\right) = \frac{4\sigma T^3}{\pi} \tag{15}
+$$</p>
+<p>the total flux becomes</p>
+<p>$$
+F = -\frac{16\sigma T^3}{3\bar\kappa_R\rho}\,\frac{dT}{dz} = -\frac{4acT^3}{3\bar\kappa_R\rho}\,\frac{dT}{dz} \tag{16}
+$$</p>
+<p>where $a=4\sigma/c$ is the radiation constant. This is the equation of radiative diffusion that we gave in Equation (3), and it is the reason why the opacity used in stellar interiors is the Rosseland mean.</p>
+<blockquote>
+<p>Rosseland mean: harmonic mean weighted by $\partial B_\nu/\partial T$. "Where does energy escape?"</p>
+</blockquote>
+<p><strong>Properties of the Rosseland mean.</strong></p>
+<ul>
+<li><strong>It is a harmonic mean.</strong> Because $1/\kappa_\nu$ is averaged, the frequencies where the opacity is <em>small</em>, the windows, dominate the mean. Narrow, strong lines contribute very little: the energy goes around the lines.</li>
+<li><strong>Its weight function is shifted to higher frequencies.</strong> In terms of the dimensionless variable $x=h\nu/kT$, the Planck weight is $x^3/(e^x-1)$ and the Rosseland weight is $x^4e^x/(e^x-1)^2$. As Figure 2 shows, the Planck weight peaks at $x\approx2.82$ and the Rosseland weight at $x\approx3.83$. The energy carried by diffusion is carried at the frequencies where $B_\nu$ changes most rapidly with temperature.</li>
+<li><strong>Opacities do not add in the Rosseland mean.</strong> In general $\bar\kappa_R(\kappa_1+\kappa_2) \geq \bar\kappa_R(\kappa_1)+\bar\kappa_R(\kappa_2)$. A window that is open when one process acts alone can be closed by a second one. In Figure 1, bound–free absorption by H$^-$ ends at $1.64\,\mu$m, but exactly there the free–free absorption by H$^-$ rises. This is why opacity tables are computed from the total $\kappa_\nu$ and not separately for each process.</li>
+<li><strong>It is valid in the diffusion regime</strong> ($\tau\gtrsim$ a few). In layers near the surface the radiation field is clearly anisotropic, and Equation (10) no longer holds.</li>
+</ul>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c007">
+<div class="input">
+<div class="prompt input_prompt">In [3]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="n">x</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">linspace</span><span class="p">(</span><span class="mf">0.01</span><span class="p">,</span> <span class="mi">14</span><span class="p">,</span> <span class="mi">2000</span><span class="p">)</span>
+<span class="n">wP</span> <span class="o">=</span> <span class="n">x</span><span class="o">**</span><span class="mi">3</span><span class="o">/</span><span class="n">np</span><span class="o">.</span><span class="n">expm1</span><span class="p">(</span><span class="n">x</span><span class="p">);</span>                 <span class="n">wP</span> <span class="o">/=</span> <span class="n">np</span><span class="o">.</span><span class="n">trapezoid</span><span class="p">(</span><span class="n">wP</span><span class="p">,</span> <span class="n">x</span><span class="p">)</span>
+<span class="n">wR</span> <span class="o">=</span> <span class="n">x</span><span class="o">**</span><span class="mi">4</span><span class="o">*</span><span class="n">np</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="n">x</span><span class="p">)</span><span class="o">/</span><span class="n">np</span><span class="o">.</span><span class="n">expm1</span><span class="p">(</span><span class="n">x</span><span class="p">)</span><span class="o">**</span><span class="mi">2</span><span class="p">;</span>    <span class="n">wR</span> <span class="o">/=</span> <span class="n">np</span><span class="o">.</span><span class="n">trapezoid</span><span class="p">(</span><span class="n">wR</span><span class="p">,</span> <span class="n">x</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">w</span><span class="p">,</span> <span class="n">color</span><span class="p">,</span> <span class="n">label</span> <span class="ow">in</span> <span class="p">[(</span><span class="n">wP</span><span class="p">,</span> <span class="n">S1</span><span class="p">,</span> <span class="sa">r</span><span class="s1">'Planck weight  $B_\nu$'</span><span class="p">),</span> <span class="p">(</span><span class="n">wR</span><span class="p">,</span> <span class="n">S2</span><span class="p">,</span> <span class="sa">r</span><span class="s1">'Rosseland weight  $\partial B_\nu/\partial T$'</span><span class="p">)]:</span>
+    <span class="n">peak</span> <span class="o">=</span> <span class="n">x</span><span class="p">[</span><span class="n">w</span><span class="o">.</span><span class="n">argmax</span><span class="p">()]</span>
+    <span class="n">plt</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">w</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="n">color</span><span class="p">,</span> <span class="n">lw</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">label</span><span class="si">}</span><span class="s1">,  peak x ≈ </span><span class="si">{</span><span class="n">peak</span><span class="si">:</span><span class="s1">.2f</span><span class="si">}</span><span class="s1">'</span><span class="p">);</span> <span class="n">plt</span><span class="o">.</span><span class="n">axvline</span><span class="p">(</span><span class="n">peak</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="n">color</span><span class="p">,</span> <span class="n">ls</span><span class="o">=</span><span class="s1">'--'</span><span class="p">,</span> <span class="n">lw</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">xlabel</span><span class="p">(</span><span class="sa">r</span><span class="s1">'$x = h\nu/kT$'</span><span class="p">);</span> <span class="n">plt</span><span class="o">.</span><span class="n">ylabel</span><span class="p">(</span><span class="s1">'normalised weight'</span><span class="p">);</span> <span class="n">plt</span><span class="o">.</span><span class="n">legend</span><span class="p">();</span> <span class="n">plt</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="output_wrapper">
+<div class="output">
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_png output_subarea">
+<img alt="Figure 2" src="../../../assets/lessons/stellar-atmospheres/en-mean-opacity-02.png" loading="lazy" data-fig="2"/>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c008"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<p><strong>Figure 2.</strong> The Planck ($B_\nu$) and Rosseland ($\partial B_\nu/\partial T$) weight functions in terms of $x=h\nu/kT$, normalised to unit area. The Rosseland weight is shifted to higher frequencies.</p>
+<blockquote>
+<p><strong>The Rosseland mean and the grey atmosphere</strong></p>
+<p>If the $\tau$ of the grey atmosphere is chosen as the Rosseland optical depth $\tau_R=\int\bar\kappa_R\rho\,dz$, the Eddington temperature structure $T^4=\tfrac34 T_{\rm eff}^4(\tau_R+\tfrac23)$ gives exactly the right flux in the deep layers. Indeed, writing Equation (16) with $d\tau_R=-\bar\kappa_R\rho\,dz$ gives $F=(16\sigma T^3/3)\,dT/d\tau_R = (4\sigma/3)\,dT^4/d\tau_R$. For a constant flux the solution is $T^4 = \tfrac34 T_{\rm eff}^4\,\tau_R + \text{constant}$. This is why model atmospheres usually use $\tau_R$ as the depth variable.</p>
+</blockquote>
+<h2 id="A-numerical-example:-how-do-the-Planck-and-Rosseland-means-see-a-line?">A numerical example: how do the Planck and Rosseland means see a line?</h2><p>A simple example shows the difference between the two means best. Consider a continuum whose opacity is $\kappa_c=1$ everywhere (in arbitrary units). On top of it we add a strong line that covers only a fraction $f=0.01$ of the frequency range but has an opacity of $\kappa_\ell=100$:</p>
+<p>$$
+\kappa_\nu =
+\begin{cases}
+100, &amp; \text{inside the line},\\
+1, &amp; \text{at all other frequencies}.
+\end{cases}
+$$</p>
+<blockquote>
+<p><strong>Predict first.</strong> By what factor does this line, which covers only 1% of the frequencies, increase the Planck and the Rosseland means?</p>
+</blockquote>
+<p>To keep the calculation simple, let us assume that the weight function is about the same in the line and in the continuum. Then:</p>
+<p>$$
+\begin{aligned}
+\bar\kappa_P &amp;\approx (1-f)\,\kappa_c + f\,\kappa_\ell = 0.99\times1 + 0.01\times100 = 1.99,\\[2pt]
+\frac{1}{\bar\kappa_R} &amp;\approx \frac{1-f}{\kappa_c} + \frac{f}{\kappa_\ell} = 0.99 + 0.0001 = 0.9901
+\quad\Longrightarrow\quad \bar\kappa_R \approx 1.01 .
+\end{aligned} \tag{17}
+$$</p>
+<p>The line, which covers only 1% of the frequencies, almost doubles the Planck mean. The Rosseland mean hardly notices it; the energy escapes easily through the other 99%.</p>
+<p>Figure 3 repeats the calculation for different values of the fraction covered by lines. Even when the lines cover half of the frequency range, $\bar\kappa_R\approx 2$. The Rosseland mean rises quickly only when the lines cover the continuum almost completely, as $f\to1$. This situation, in which a very large number of metal lines overlap, is called <em>line blanketing</em>, and it is important in metal-rich stars.</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c009">
+<div class="input">
+<div class="prompt input_prompt">In [4]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="k">def</span><span class="w"> </span><span class="nf">box</span><span class="p">(</span><span class="n">f</span><span class="p">,</span> <span class="n">kc</span><span class="o">=</span><span class="mf">1.0</span><span class="p">,</span> <span class="n">kl</span><span class="o">=</span><span class="mf">100.0</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Planck and Rosseland means for a line that covers a fraction f of the frequencies"""</span>
+    <span class="k">return</span> <span class="p">(</span><span class="mi">1</span> <span class="o">-</span> <span class="n">f</span><span class="p">)</span><span class="o">*</span><span class="n">kc</span> <span class="o">+</span> <span class="n">f</span><span class="o">*</span><span class="n">kl</span><span class="p">,</span> <span class="mi">1</span><span class="o">/</span><span class="p">((</span><span class="mi">1</span> <span class="o">-</span> <span class="n">f</span><span class="p">)</span><span class="o">/</span><span class="n">kc</span> <span class="o">+</span> <span class="n">f</span><span class="o">/</span><span class="n">kl</span><span class="p">)</span>
+
+<span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="p">[</span><span class="mf">0.01</span><span class="p">,</span> <span class="mf">0.1</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">,</span> <span class="mf">0.9</span><span class="p">,</span> <span class="mf">0.99</span><span class="p">]:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"f = </span><span class="si">{:4.2f}</span><span class="s2">   κ_P = </span><span class="si">{:6.2f}</span><span class="s2">   κ_R = </span><span class="si">{:6.2f}</span><span class="s2">"</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="n">f</span><span class="p">,</span> <span class="o">*</span><span class="n">box</span><span class="p">(</span><span class="n">f</span><span class="p">)))</span>
+
+<span class="n">f</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">logspace</span><span class="p">(</span><span class="o">-</span><span class="mi">3</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">log10</span><span class="p">(</span><span class="mf">0.999</span><span class="p">),</span> <span class="mi">400</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">loglog</span><span class="p">(</span><span class="n">f</span><span class="p">,</span> <span class="n">box</span><span class="p">(</span><span class="n">f</span><span class="p">)[</span><span class="mi">0</span><span class="p">],</span> <span class="n">color</span><span class="o">=</span><span class="n">S1</span><span class="p">,</span> <span class="n">lw</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="sa">r</span><span class="s1">'$\bar\kappa_P$ (arithmetic)'</span><span class="p">);</span> <span class="n">plt</span><span class="o">.</span><span class="n">loglog</span><span class="p">(</span><span class="n">f</span><span class="p">,</span> <span class="n">box</span><span class="p">(</span><span class="n">f</span><span class="p">)[</span><span class="mi">1</span><span class="p">],</span> <span class="n">color</span><span class="o">=</span><span class="n">S2</span><span class="p">,</span> <span class="n">lw</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="sa">r</span><span class="s1">'$\bar\kappa_R$ (harmonic)'</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="mf">0.01</span><span class="p">,</span> <span class="n">box</span><span class="p">(</span><span class="mf">0.01</span><span class="p">)[</span><span class="mi">0</span><span class="p">],</span> <span class="s1">'o'</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="n">S1</span><span class="p">,</span> <span class="n">ms</span><span class="o">=</span><span class="mi">8</span><span class="p">,</span> <span class="n">mec</span><span class="o">=</span><span class="s1">'w'</span><span class="p">);</span> <span class="n">plt</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="mf">0.01</span><span class="p">,</span> <span class="n">box</span><span class="p">(</span><span class="mf">0.01</span><span class="p">)[</span><span class="mi">1</span><span class="p">],</span> <span class="s1">'o'</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="n">S2</span><span class="p">,</span> <span class="n">ms</span><span class="o">=</span><span class="mi">8</span><span class="p">,</span> <span class="n">mec</span><span class="o">=</span><span class="s1">'w'</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">axhline</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="s1">'0.5'</span><span class="p">,</span> <span class="n">ls</span><span class="o">=</span><span class="s1">':'</span><span class="p">);</span> <span class="n">plt</span><span class="o">.</span><span class="n">axhline</span><span class="p">(</span><span class="mi">100</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="s1">'0.5'</span><span class="p">,</span> <span class="n">ls</span><span class="o">=</span><span class="s1">':'</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">xlabel</span><span class="p">(</span><span class="s1">'fraction of frequencies covered by lines  $f$'</span><span class="p">);</span> <span class="n">plt</span><span class="o">.</span><span class="n">ylabel</span><span class="p">(</span><span class="s1">'mean opacity'</span><span class="p">);</span> <span class="n">plt</span><span class="o">.</span><span class="n">legend</span><span class="p">();</span> <span class="n">plt</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="output_wrapper">
+<div class="output">
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_subarea output_stream output_stdout output_text">
+<pre>f = 0.01   κ_P =   1.99   κ_R =   1.01
+f = 0.10   κ_P =  10.90   κ_R =   1.11
+f = 0.50   κ_P =  50.50   κ_R =   1.98
+f = 0.90   κ_P =  90.10   κ_R =   9.17
+f = 0.99   κ_P =  99.01   κ_R =  50.25
+</pre>
+</div>
+</div>
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_png output_subarea">
+<img alt="Figure 3" src="../../../assets/lessons/stellar-atmospheres/en-mean-opacity-03.png" loading="lazy" data-fig="3"/>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c010"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<p><strong>Figure 3.</strong> The Planck and Rosseland means for lines of opacity 100 on a continuum of opacity 1, as a function of the fraction of frequencies covered by the lines. The points show the case $f=0.01$ computed in the text.</p>
+<p>We can make the same comparison for a realistic opacity. For the $\tau_R\approx1$ layer shown in Figure 1 ($T\approx6200$ K, $P\approx1.6\times10^5$ dyn cm$^{-2}$), with the continuum opacity alone, we find $\bar\kappa_R\approx0.55$ and $\bar\kappa_P\approx0.75$ cm$^2$ g$^{-1}$. The two means are close to each other because the continuum opacity is relatively smooth. The difference grows when lines are added. Let us test this by adding only the five Balmer lines of hydrogen:</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c011">
+<div class="input">
+<div class="prompt input_prompt">In [5]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="c1"># Frequency grid, made denser around the lines</span>
+<span class="n">extra</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">concatenate</span><span class="p">([</span><span class="o">-</span><span class="n">np</span><span class="o">.</span><span class="n">logspace</span><span class="p">(</span><span class="o">-</span><span class="mi">3</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">400</span><span class="p">),</span> <span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">np</span><span class="o">.</span><span class="n">logspace</span><span class="p">(</span><span class="o">-</span><span class="mi">3</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">400</span><span class="p">)])</span>       <span class="c1"># Å</span>
+<span class="n">nu</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">unique</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">concatenate</span><span class="p">([</span><span class="n">NU_GRID</span><span class="p">]</span> <span class="o">+</span> <span class="p">[</span><span class="n">c</span><span class="o">/</span><span class="p">((</span><span class="n">lam0</span> <span class="o">+</span> <span class="n">extra</span><span class="p">)</span><span class="o">*</span><span class="mf">1e-8</span><span class="p">)</span> <span class="k">for</span> <span class="n">lam0</span><span class="p">,</span> <span class="n">_</span><span class="p">,</span> <span class="n">_</span> <span class="ow">in</span> <span class="n">BALMER</span><span class="o">.</span><span class="n">values</span><span class="p">()]))</span>
+
+<span class="n">ne</span><span class="p">,</span> <span class="n">nHI</span><span class="p">,</span> <span class="n">nHII</span><span class="p">,</span> <span class="n">rho</span> <span class="o">=</span> <span class="n">gas_state</span><span class="p">(</span><span class="n">P1</span><span class="p">,</span> <span class="n">T1</span><span class="p">)</span>
+<span class="n">cont</span> <span class="o">=</span> <span class="n">kappa_nu</span><span class="p">(</span><span class="n">nu</span><span class="p">,</span> <span class="n">T1</span><span class="p">,</span> <span class="n">P1</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span>
+<span class="n">line</span> <span class="o">=</span> <span class="n">kappa_balmer</span><span class="p">(</span><span class="n">nu</span><span class="p">,</span> <span class="n">T1</span><span class="p">,</span> <span class="n">nHI</span><span class="p">,</span> <span class="n">rho</span><span class="p">)</span>
+<span class="n">B</span><span class="p">,</span> <span class="n">dB</span> <span class="o">=</span> <span class="n">planck_nu</span><span class="p">(</span><span class="n">nu</span><span class="p">,</span> <span class="n">T1</span><span class="p">),</span> <span class="n">dBdT_nu</span><span class="p">(</span><span class="n">nu</span><span class="p">,</span> <span class="n">T1</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">label</span><span class="p">,</span> <span class="n">kap</span> <span class="ow">in</span> <span class="p">[(</span><span class="s1">'continuum only'</span><span class="p">,</span> <span class="n">cont</span><span class="p">),</span> <span class="p">(</span><span class="s1">'continuum + Balmer lines'</span><span class="p">,</span> <span class="n">cont</span> <span class="o">+</span> <span class="n">line</span><span class="p">)]:</span>
+    <span class="n">kP</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">trapezoid</span><span class="p">(</span><span class="n">kap</span><span class="o">*</span><span class="n">B</span><span class="p">,</span> <span class="n">nu</span><span class="p">)</span><span class="o">/</span><span class="n">np</span><span class="o">.</span><span class="n">trapezoid</span><span class="p">(</span><span class="n">B</span><span class="p">,</span> <span class="n">nu</span><span class="p">)</span>
+    <span class="n">kR</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">trapezoid</span><span class="p">(</span><span class="n">dB</span><span class="p">,</span> <span class="n">nu</span><span class="p">)</span><span class="o">/</span><span class="n">np</span><span class="o">.</span><span class="n">trapezoid</span><span class="p">(</span><span class="n">dB</span><span class="o">/</span><span class="n">kap</span><span class="p">,</span> <span class="n">nu</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">label</span><span class="si">:</span><span class="s2">28s</span><span class="si">}</span><span class="s2"> κ_P = </span><span class="si">{</span><span class="n">kP</span><span class="si">:</span><span class="s2">.4f</span><span class="si">}</span><span class="s2">   κ_R = </span><span class="si">{</span><span class="n">kR</span><span class="si">:</span><span class="s2">.4f</span><span class="si">}</span><span class="s2">  cm²/g"</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="output_wrapper">
+<div class="output">
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_subarea output_stream output_stdout output_text">
+<pre>continuum only               κ_P = 0.7523   κ_R = 0.5459  cm²/g
+continuum + Balmer lines     κ_P = 1.0423   κ_R = 0.5463  cm²/g
+</pre>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c012"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<p>Five lines increased the Planck mean by about 40%, while the Rosseland mean changed by only about one part in a thousand. The behaviour we saw in the box example also holds for a real opacity. We can summarise the difference between the two means as follows:</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th><strong>Mean</strong></th>
+<th><strong>The question it asks</strong></th>
+<th><strong>Dominant frequencies</strong></th>
+<th><strong>Effect of lines</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Planck</td>
+<td>Where is energy absorbed/emitted?</td>
+<td>Where $\kappa_\nu$ is large</td>
+<td>Strong</td>
+</tr>
+<tr>
+<td>Rosseland</td>
+<td>Where does energy escape?</td>
+<td>Where $\kappa_\nu$ is small</td>
+<td>Weak (strong if there is no window)</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="Kramers'-opacity-law">Kramers' opacity law</h2><p>The most instructive application of the Rosseland mean is <em>Kramers' law</em>, which appears where free–free and bound–free absorption dominate. In 1923 Hendrik Kramers computed the opacity of these processes with classical electrodynamics and showed that the mean opacity follows a simple power law.</p>
+<p><strong>Monochromatic free–free opacity.</strong> The free–free cross-section is averaged over the electron velocities with a Maxwell distribution. The monochromatic free–free opacity per unit mass then has the form</p>
+<p>$$
+\kappa_\nu^{\rm ff} \propto Z^2\,\frac{n_e n_i}{\rho}\,T^{-1/2}\,\nu^{-3}\left(1-e^{-h\nu/kT}\right). \tag{18}
+$$</p>
+<p>In a fully ionised gas $n_e\propto\rho$ and $n_i\propto\rho$, so $n_e n_i/\rho\propto\rho$. We can therefore write</p>
+<p>$$
+\kappa_\nu^{\rm ff} = K\,\rho\,T^{-1/2}\,\nu^{-3}\left(1-e^{-h\nu/kT}\right) \tag{19}
+$$</p>
+<p>where $K$ is a constant that depends on the composition ($Z^2$, $X$) and the Gaunt factor.</p>
+<p><strong>Rosseland mean.</strong> We use the dimensionless variable $x=h\nu/kT$, so $\nu=(kT/h)\,x$. Then</p>
+<p>$$
+\kappa_\nu^{\rm ff} = K\rho\left(\frac{h}{k}\right)^3 T^{-7/2}\;x^{-3}\left(1-e^{-x}\right).
+$$</p>
+<p>Note that the factor $T^{-1/2}$ combines with the $T^{-3}$ in $\nu^{-3}=(kT/h)^{-3}x^{-3}$ to give $T^{-7/2}$. Since $\partial B_\nu/\partial T\, d\nu \propto x^4e^x/(e^x-1)^2\,dx$, $T$ and $\rho$ come out of the integral in Equation (14):</p>
+<p>$$
+\frac{1}{\bar\kappa_R} = \frac{T^{7/2}}{K\rho\,(h/k)^3}\;
+\frac{\displaystyle\int_0^\infty \frac{x^3}{1-e^{-x}}\,\frac{x^4e^x}{(e^x-1)^2}\,dx}
+{\displaystyle\int_0^\infty \frac{x^4e^x}{(e^x-1)^2}\,dx}
+= \frac{T^{7/2}}{K\rho\,(h/k)^3}\;\frac{5104.7}{25.976}. \tag{20}
+$$</p>
+<p>The integral in the denominator is exactly $4\pi^4/15$; the one in the numerator is computed numerically. The result is</p>
+<p>$$
+\boxed{\;\bar\kappa_R \simeq 5.1\times10^{-3}\;K\left(\frac{h}{k}\right)^3\rho\,T^{-7/2}
+\;\propto\;\rho\,T^{-7/2}\;} \tag{21}
+$$</p>
+<p>If we do the same calculation for the Planck mean, the integral is easy because $(1-e^{-x})/(e^x-1)=e^{-x}$: $\bar\kappa_P = (15/\pi^4)\,K(h/k)^3\rho\,T^{-7/2}$. The two means have the same dependence $\rho\,T^{-7/2}$, but $\bar\kappa_P/\bar\kappa_R\approx30$. The reason is that the opacity, which grows as $\nu^{-3}$, becomes very large at low frequencies, and the Planck mean is sensitive to that region. The Rosseland mean looks at the high-frequency window, where the opacity is small.</p>
+<blockquote>
+<p>Kramers' law: $\bar\kappa\propto\rho\,T^{-7/2}$. It holds for the mean opacity; the frequency dependence of the monochromatic opacity is $\nu^{-3}$.</p>
+</blockquote>
+<p>Let us compute the integrals numerically and check these coefficients:</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c013">
+<div class="input">
+<div class="prompt input_prompt">In [6]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="n">x</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">linspace</span><span class="p">(</span><span class="mf">1e-6</span><span class="p">,</span> <span class="mi">80</span><span class="p">,</span> <span class="mi">400_001</span><span class="p">)</span>
+<span class="n">weight</span> <span class="o">=</span> <span class="n">x</span><span class="o">**</span><span class="mi">4</span><span class="o">*</span><span class="n">np</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="o">-</span><span class="n">x</span><span class="p">)</span><span class="o">/</span><span class="p">(</span><span class="mi">1</span> <span class="o">-</span> <span class="n">np</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="o">-</span><span class="n">x</span><span class="p">))</span><span class="o">**</span><span class="mi">2</span>                     <span class="c1"># x⁴eˣ/(eˣ−1)², in a form that does not overflow</span>
+<span class="n">numerator</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">trapezoid</span><span class="p">(</span><span class="n">weight</span><span class="o">*</span><span class="n">x</span><span class="o">**</span><span class="mi">3</span><span class="o">/</span><span class="p">(</span><span class="mi">1</span> <span class="o">-</span> <span class="n">np</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="o">-</span><span class="n">x</span><span class="p">)),</span> <span class="n">x</span><span class="p">)</span>
+<span class="n">denominator</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">trapezoid</span><span class="p">(</span><span class="n">weight</span><span class="p">,</span> <span class="n">x</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"numerator = </span><span class="si">{</span><span class="n">numerator</span><span class="si">:</span><span class="s2">.1f</span><span class="si">}</span><span class="s2">,  denominator = </span><span class="si">{</span><span class="n">denominator</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2">  (4π⁴/15 = </span><span class="si">{</span><span class="mi">4</span><span class="o">*</span><span class="n">np</span><span class="o">.</span><span class="n">pi</span><span class="o">**</span><span class="mi">4</span><span class="o">/</span><span class="mi">15</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2">)"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"κ_R coefficient = </span><span class="si">{</span><span class="n">denominator</span><span class="o">/</span><span class="n">numerator</span><span class="si">:</span><span class="s2">.2e</span><span class="si">}</span><span class="s2">,  κ_P coefficient = </span><span class="si">{</span><span class="mi">15</span><span class="o">/</span><span class="n">np</span><span class="o">.</span><span class="n">pi</span><span class="o">**</span><span class="mi">4</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2">,  κ_P/κ_R = </span><span class="si">{</span><span class="mi">15</span><span class="o">/</span><span class="n">np</span><span class="o">.</span><span class="n">pi</span><span class="o">**</span><span class="mi">4</span><span class="o">*</span><span class="n">numerator</span><span class="o">/</span><span class="n">denominator</span><span class="si">:</span><span class="s2">.0f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="output_wrapper">
+<div class="output">
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_subarea output_stream output_stdout output_text">
+<pre>numerator = 5104.7,  denominator = 25.976  (4π⁴/15 = 25.976)
+κ_R coefficient = 5.09e-03,  κ_P coefficient = 0.154,  κ_P/κ_R = 30
+</pre>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c014"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<p><strong>The bound–free contribution.</strong> The bound–free cross-section also decreases as $\nu^{-3}$ above the ionisation edge, so the same derivation gives $\bar\kappa\propto\rho\,T^{-7/2}$ for the bound–free opacity as well. Approximate expressions commonly used in textbooks (in cgs units, $\rm cm^2\,g^{-1}$) are:</p>
+<p>$$
+\begin{aligned}
+\bar\kappa_{\rm bf} &amp;\approx 4.34\times10^{25}\,\frac{g_{\rm bf}}{t}\,Z(1+X)\,\rho\,T^{-7/2},\\
+\bar\kappa_{\rm ff} &amp;\approx 3.68\times10^{22}\,g_{\rm ff}\,(1-Z)(1+X)\,\rho\,T^{-7/2},\\
+\bar\kappa_{\rm es} &amp;\approx 0.2\,(1+X),\\
+\bar\kappa_{\rm H^-} &amp;\approx 2.5\times10^{-31}\left(\frac{Z}{0.02}\right)\rho^{1/2}\,T^{9}.
+\end{aligned} \tag{22}
+$$</p>
+<p>The last expression is valid only for $3000\lesssim T\lesssim6000$ K and $10^{-10}\lesssim\rho\lesssim10^{-5}$ g cm$^{-3}$. Here $X$ and $Z$ are the mass fractions of hydrogen and of heavy elements, the $g$'s are Gaunt factors, and $t$ is a correction called the "guillotine factor", typically between 1 and 100. The bound–free coefficient is about a thousand times larger than the free–free one; but the bound–free expression is multiplied by the heavy-element fraction $Z$, the free–free one by $(1-Z)$, and the former is also divided by the guillotine factor. For the solar composition ($Z\approx0.02$) the two contributions are therefore much closer to each other. Note that electron scattering does not depend on $\rho$ or $T$, while the H$^-$ opacity is extremely sensitive to temperature.</p>
+<blockquote>
+<p><strong>Do not confuse the monochromatic and the mean opacity</strong></p>
+<p>$\kappa_\nu\propto\rho\,T^{-1/2}\nu^{-3}$ is a monochromatic opacity; it depends on frequency. $\bar\kappa\propto\rho\,T^{-7/2}$ is the Rosseland (or Planck) mean of that opacity and contains no frequency. The extra factor $T^{-3}$ comes from the scaling of frequency with $kT/h$: as the temperature rises, the radiation field shifts to high frequencies, where the opacity is small. Writing $T^{-7/2}$ in the monochromatic expression and then adding $\nu^{-3}$ as well means counting the temperature dependence twice.</p>
+</blockquote>
+<p>Figure 4 shows the Rosseland mean computed with our opacity code at constant density, for a gas that contains only hydrogen, helium and a representative metal. At low temperatures the opacity rises very steeply with temperature because of the H$^-$ ion. Around $T\sim10^4$ K, as hydrogen becomes ionised, the opacity reaches a peak. At higher temperatures it falls in a way similar to Kramers' law. This <em>hydrogen opacity peak</em> is one of the main reasons for the convection zone that begins just below the photosphere of the Sun: when the opacity becomes too large, radiation cannot carry the energy fast enough, and convection takes over. (Our code does not include the bound–free absorption of helium and metals, so the region $T\gtrsim2\times10^4$ K is correct only qualitatively.)</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c015">
+<div class="input">
+<div class="prompt input_prompt">In [7]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="k">def</span><span class="w"> </span><span class="nf">find_P</span><span class="p">(</span><span class="n">density</span><span class="p">,</span> <span class="n">T</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Gas pressure for a given density and temperature"""</span>
+    <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="n">brentq</span><span class="p">(</span><span class="k">lambda</span> <span class="n">lnP</span><span class="p">:</span> <span class="n">gas_state</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="n">lnP</span><span class="p">),</span> <span class="n">T</span><span class="p">)[</span><span class="mi">3</span><span class="p">]</span><span class="o">/</span><span class="n">density</span> <span class="o">-</span> <span class="mi">1</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="mf">1e-8</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="mf">1e14</span><span class="p">)))</span>
+
+<span class="n">Ts</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">logspace</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">log10</span><span class="p">(</span><span class="mi">3500</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">log10</span><span class="p">(</span><span class="mf">4e4</span><span class="p">),</span> <span class="mi">50</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">p</span><span class="p">,</span> <span class="n">color</span> <span class="ow">in</span> <span class="p">[(</span><span class="o">-</span><span class="mi">10</span><span class="p">,</span> <span class="n">S1</span><span class="p">),</span> <span class="p">(</span><span class="o">-</span><span class="mi">8</span><span class="p">,</span> <span class="n">S2</span><span class="p">),</span> <span class="p">(</span><span class="o">-</span><span class="mi">6</span><span class="p">,</span> <span class="n">S3</span><span class="p">)]:</span>
+    <span class="n">plt</span><span class="o">.</span><span class="n">loglog</span><span class="p">(</span><span class="n">Ts</span><span class="p">,</span> <span class="p">[</span><span class="n">rosseland</span><span class="p">(</span><span class="n">T</span><span class="p">,</span> <span class="n">find_P</span><span class="p">(</span><span class="mf">10.0</span><span class="o">**</span><span class="n">p</span><span class="p">,</span> <span class="n">T</span><span class="p">))</span> <span class="k">for</span> <span class="n">T</span> <span class="ow">in</span> <span class="n">Ts</span><span class="p">],</span> <span class="n">color</span><span class="o">=</span><span class="n">color</span><span class="p">,</span> <span class="n">lw</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="sa">fr</span><span class="s1">'$\rho=10^</span><span class="se">{{</span><span class="si">{</span><span class="n">p</span><span class="si">}</span><span class="se">}}</span><span class="s1">$ g cm$^</span><span class="se">{{</span><span class="s1">-3</span><span class="se">}}</span><span class="s1">$'</span><span class="p">)</span>
+<span class="n">T</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mf">3.8e3</span><span class="p">,</span> <span class="mf">6e3</span><span class="p">]);</span>   <span class="n">plt</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">T</span><span class="p">,</span> <span class="mf">3e-4</span><span class="o">*</span><span class="p">(</span><span class="n">T</span><span class="o">/</span><span class="mf">3.8e3</span><span class="p">)</span><span class="o">**</span><span class="mi">9</span><span class="p">,</span> <span class="s1">'k--'</span><span class="p">,</span> <span class="n">lw</span><span class="o">=</span><span class="mf">1.2</span><span class="p">);</span>     <span class="n">plt</span><span class="o">.</span><span class="n">text</span><span class="p">(</span><span class="mf">4e3</span><span class="p">,</span> <span class="mf">3e-2</span><span class="p">,</span> <span class="sa">r</span><span class="s1">'$\propto T^</span><span class="si">{9}</span><span class="s1">$'</span><span class="p">)</span>
+<span class="n">T</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mf">1.6e4</span><span class="p">,</span> <span class="mf">3.8e4</span><span class="p">]);</span> <span class="n">plt</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">T</span><span class="p">,</span> <span class="mf">3e3</span><span class="o">*</span><span class="p">(</span><span class="n">T</span><span class="o">/</span><span class="mf">1.6e4</span><span class="p">)</span><span class="o">**-</span><span class="mf">3.5</span><span class="p">,</span> <span class="s1">'k--'</span><span class="p">,</span> <span class="n">lw</span><span class="o">=</span><span class="mf">1.2</span><span class="p">);</span>  <span class="n">plt</span><span class="o">.</span><span class="n">text</span><span class="p">(</span><span class="mf">2.6e4</span><span class="p">,</span> <span class="mf">9e2</span><span class="p">,</span> <span class="sa">r</span><span class="s1">'$\propto T^{-7/2}$'</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">ylim</span><span class="p">(</span><span class="mf">1e-5</span><span class="p">,</span> <span class="mf">1e5</span><span class="p">);</span> <span class="n">plt</span><span class="o">.</span><span class="n">xlabel</span><span class="p">(</span><span class="s1">'T (K)'</span><span class="p">);</span> <span class="n">plt</span><span class="o">.</span><span class="n">ylabel</span><span class="p">(</span><span class="sa">r</span><span class="s1">'$\bar\kappa_R$ (cm$^2$ g$^{-1}$)'</span><span class="p">);</span> <span class="n">plt</span><span class="o">.</span><span class="n">legend</span><span class="p">(</span><span class="n">loc</span><span class="o">=</span><span class="s1">'lower right'</span><span class="p">);</span> <span class="n">plt</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="output_wrapper">
+<div class="output">
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_png output_subarea">
+<img alt="Figure 4" src="../../../assets/lessons/stellar-atmospheres/en-mean-opacity-04.png" loading="lazy" data-fig="4"/>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c016"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<p><strong>Figure 4.</strong> The Rosseland mean opacity as a function of temperature for three densities (H$^-$, H I bound–free and free–free, electron scattering). The dashed lines show the slopes $T^{9}$ of the H$^-$ regime and $T^{-7/2}$ of the Kramers regime.</p>
+<p><strong>Worked example.</strong> <em>Suppose that the opacity of stellar matter is set by free–free and bound–free processes, and that the monochromatic opacity is $\kappa_\nu=\kappa_0\,\rho\,T^{-1/2}\,\nu^{-3}$ (we neglect stimulated emission). (a) Derive how the Rosseland mean opacity depends on $\rho$ and $T$. (b) Compare the result with Kramers' law.</em></p>
+<p><em>Solution.</em> (a) Writing $\nu=(kT/h)x$ in $1/\kappa_\nu = \kappa_0^{-1}\rho^{-1}T^{1/2}\nu^3$ gives</p>
+<p>$$
+\frac{1}{\kappa_\nu}=\frac{1}{\kappa_0}\,\rho^{-1}T^{1/2}\left(\frac{kT}{h}\right)^3x^3
+=\frac{(k/h)^3}{\kappa_0}\,\rho^{-1}T^{7/2}x^3
+$$</p>
+<p>Inserting this into Equation (14), we obtain</p>
+<p>$$
+\frac{1}{\bar\kappa_R}=\frac{(k/h)^3}{\kappa_0}\,\rho^{-1}T^{7/2}\;
+\frac{\int_0^\infty x^7e^x(e^x-1)^{-2}dx}{\int_0^\infty x^4e^x(e^x-1)^{-2}dx}
+$$</p>
+<p>The ratio of the integrals is just a number: the numerator is $7!\,\zeta(7)\approx5082$ and the denominator is $4\pi^4/15\approx26.0$, so the ratio is $\approx196$. Hence $\bar\kappa_R\propto\rho\,T^{-7/2}$. (b) This is exactly Kramers' law. In the diffusion limit, complicated atomic processes turn into a simple macroscopic power law. The opacity increases with density (there are more absorbers) and decreases with temperature (the radiation field shifts to high frequencies, where the opacity is low, and ionisation reduces the number of bound electrons).</p>
+<h2 id="Which-mean,-where?">Which mean, where?</h2><p>Going from the outside of a stellar atmosphere inwards, the regions where the means are valid are ordered as follows:</p>
+<ul>
+<li><strong>Deep layers ($\tau\gg1$).</strong> The radiation field is isotropic, LTE holds and the diffusion approximation is correct. The Rosseland mean is used, and the grey solution works well here.</li>
+<li><strong>Photosphere ($\tau\sim1$).</strong> The radiation field becomes anisotropic and the diffusion approximation breaks down. The Rosseland mean gradually loses its meaning. Real model atmosphere codes solve frequency-dependent radiative transfer here. To do so for millions of lines they use <em>opacity distribution functions</em> (ODFs: the values of $\kappa_\nu$ in each frequency interval are sorted by size and represented statistically) or <em>opacity sampling</em> (a clever choice of frequency points).</li>
+<li><strong>Upper layers ($\tau\ll1$).</strong> The energy balance is set by the Planck and absorption means (Equation 9). For the spectrum itself no mean is enough; the whole of $\kappa_\nu$ is needed.</li>
+</ul>
+<p>As a rule of thumb, the Rosseland mean is reliable as long as the radiation behaves like diffusion. This corresponds roughly to regions with $\tau_R$ above a few to ten. The flux mean $\bar\kappa_F$ gives the force of radiation pressure correctly and plays a critical role in the line-driven winds of hot stars. But computing it requires $F_\nu$ to be known, so it can be used only iteratively.</p>
+<h2 id="Line-absorption-and-the-means">Line absorption and the means</h2><p>The radiation flowing from the interior of the star towards the atmosphere is an approximately continuous function of wavelength. The interior is optically thick, matter and radiation are in local thermodynamic equilibrium, and the temperature changes very little over a mean free path. Under these conditions the radiation is very close to that of a blackbody. Further out, matter becomes optically thin, the temperature changes noticeably over a mean free path, and the radiation field is no longer isotropic. Atoms and molecules that make bound–bound transitions are more effective at low temperatures. Radiation coming from the lower layers is strongly absorbed in certain narrow frequency intervals. In such an interval the opacity of the line is much larger than that of the continuum.</p>
+<p>For a single line, the monochromatic bound–bound opacity is</p>
+<p>$$
+\kappa_\nu^{\rm bb} = \frac{\pi e^2}{m_e c}\,f_{ij}\,\frac{n_i}{\rho}\,\phi(\nu)
+\left(1-e^{-h\nu/kT}\right) \tag{23}
+$$</p>
+<p>Here $f_{ij}$ is the oscillator strength, $n_i$ the number density of atoms in the lower level (from the Saha and Boltzmann equations) and $\phi(\nu)$ the line profile normalised to unit area. The profile is a Voigt function: a combination of Doppler broadening by thermal motions (Gaussian) with natural and pressure broadening (Lorentzian).</p>
+<p>As we saw in the numerical example, single lines affect the Rosseland mean very little. The effect of lines on stellar structure appears when they are very numerous and their wings overlap:</p>
+<ul>
+<li><strong>Line blanketing increases the Rosseland opacity.</strong> Especially in the ultraviolet, thousands of metal lines close the windows. $\bar\kappa_R$ increases with the metal abundance.</li>
+<li><strong>Backwarming.</strong> Although lines block part of the flux in the ultraviolet, the total flux must stay equal to $\sigma T_{\rm eff}^4$. The energy therefore has to leave at other frequencies; the deep layers heat up and the continuum flux in the visible increases. The upper layers, in contrast, cool.</li>
+</ul>
+<p>In short, the Rosseland mean reflects not the physics of individual lines but how much of the continuum they cover. To compute spectral lines we need the frequency-dependent $\kappa_\nu$, not a mean. This is exactly what we will do in <em>Building a Model Atmosphere</em> and <em>From Model to Spectrum</em>: we will build the structure of the atmosphere with the Rosseland mean and compute the spectrum with $\kappa_\nu$.</p>
+<h2 id="Summary">Summary</h2><ul>
+<li>$\kappa_\nu$ changes by several orders of magnitude with frequency, while the structure equations (hydrostatic equilibrium, radiative diffusion) need a single $\bar\kappa$.</li>
+<li>At a single frequency opacities add up. Between frequencies, the physical question decides the kind of mean.</li>
+<li>Planck mean (weighted by $B_\nu$, arithmetic): energy exchange; optically thin medium; sensitive to large $\kappa_\nu$ and to lines.</li>
+<li>Rosseland mean (weighted by $\partial B_\nu/\partial T$, harmonic): energy transport by diffusion; optically thick medium; sensitive to windows, insensitive to narrow lines.</li>
+<li>For free–free and bound–free absorption the Rosseland mean gives Kramers' law: $\bar\kappa\propto\rho\,T^{-7/2}$.</li>
+</ul>
+<h2 id="Exercises">Exercises</h2><ol>
+<li>Show analytically that the Planck weight peaks at $x\approx2.82$ and the Rosseland weight at $x\approx3.83$. (Hint: set the derivative to zero and solve the resulting transcendental equation by iteration.)</li>
+<li>In the box-line example, assume that the weight function is twice as large in the line as in the continuum, and compute $\bar\kappa_P$ and $\bar\kappa_R$ again.</li>
+<li>Show numerically that $\bar\kappa_R\neq\bar\kappa_{\rm es}+\bar\kappa_{\rm K}$ in a medium with both electron scattering and Kramers opacity, taking the monochromatic opacity as $\kappa_\nu = \kappa_{\rm es} + K\rho T^{-1/2}\nu^{-3}$.</li>
+</ol>
+<h2 id="References">References</h2><ul>
+<li>D. F. Gray, <em>The Observation and Analysis of Stellar Photospheres</em>, 3rd ed. (2005), ch. 8 (fits for the H$^-$ opacity)</li>
+<li>D. Mihalas, <em>Stellar Atmospheres</em> (1978)</li>
+<li>G. B. Rybicki &amp; A. P. Lightman, <em>Radiative Processes in Astrophysics</em> (1979), sections 1.8 and ch. 5</li>
+<li>B. W. Carroll &amp; D. A. Ostlie, <em>An Introduction to Modern Astrophysics</em> (2007), ch. 9</li>
+<li>R. Rutten, <em>Radiative Transfer in Stellar Atmospheres</em> (lecture notes)</li>
+</ul>
+</div>
+</div>
+</div>
+
+</article><div id="article-nav" class="article-nav"></div></main><div id="site-footer"></div>
+<script src="../../../assets/catalog.js"></script><script src="../../../assets/site.js"></script>
+<script>window.MathJax={tex:{inlineMath:[["$","$"]],displayMath:[["$$","$$"]]}};</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js" async></script></body></html>

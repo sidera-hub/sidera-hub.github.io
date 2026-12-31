@@ -23,6 +23,7 @@ supporting students and researchers from diverse academic backgrounds.
 ## Courses and Learning Materials
 
 - Astrostatistics
+- Stellar Atmospheres
 - Bayesian Inference and MCMC
 - Time Series Analysis in Astronomy
 - Machine Learning in Astronomy

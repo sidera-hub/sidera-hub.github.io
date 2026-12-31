@@ -1,0 +1,454 @@
+<!doctype html>
+<!-- Bu sayfayı tools/build_stellar_atmospheres.py üretir; elle değiştirmeyin. / Generated file; do not edit by hand. -->
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#101c30">
+<meta name="description" content="Compute the spectrum of the model atmosphere and see how the Balmer jump and the Balmer lines form."><title>From Model to Spectrum | SIDERA</title>
+<link rel="canonical" href="https://sidera-hub.github.io/courses/stellar-atmospheres/model-to-spectrum/"><link rel="alternate" hreflang="tr" href="https://sidera-hub.github.io/tr/courses/stellar-atmospheres/model-to-spectrum/">
+<link rel="icon" href="../../../assets/favicon.png" type="image/png"><link rel="stylesheet" href="../../../assets/style.css"><link rel="stylesheet" href="../../../assets/notebook.css"></head>
+<body data-lang="en" data-root="../../../" data-page="article" data-course="stellar-atmospheres" data-lesson="model-to-spectrum" data-path="courses/stellar-atmospheres/model-to-spectrum/">
+<a class="skip" href="#main">Skip to content</a><div id="site-header"></div>
+<main id="main" class="wrap article-page" tabindex="-1">
+<article class="article notebook">
+<p class="eyebrow">Stellar Atmospheres</p>
+<div class="buttons lesson-actions"><a class="btn primary" href="https://colab.research.google.com/github/sidera-hub/sidera-hub.github.io/blob/main/materials/stellar-atmospheres/en/03_Model_to_Spectrum.ipynb" target="_blank" rel="noopener">Open in Colab</a><a class="btn" href="../../../materials/stellar-atmospheres/en/03_Model_to_Spectrum.ipynb" download>Download notebook (.ipynb)</a><a class="btn" href="../../../materials/stellar-atmospheres/kod/simple_model_atmosphere.py" download>simple_model_atmosphere.py</a><a class="btn" href="https://github.com/sidera-hub/sidera-hub.github.io/blob/main/materials/stellar-atmospheres/en/03_Model_to_Spectrum.ipynb" target="_blank" rel="noopener">View on GitHub</a></div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c001"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h1 id="From-Model-to-Spectrum">From Model to Spectrum</h1><p><strong>Stellar Atmospheres</strong> · Dr. N. Filiz Ak, Erciyes University</p>
+<p><strong>The question of this lesson:</strong> <em>What spectrum leaves an atmosphere whose structure we know, and which layers of the atmosphere does that spectrum show us?</em></p>
+<p>In <em>Building a Model Atmosphere</em> we computed, in six steps, how temperature, pressure and opacity change with depth in the atmosphere of a Sun-like star. Two steps remain: we will first compute the continuous spectrum and then add the Balmer lines of hydrogen.</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th>Section</th>
+<th>What you will gain</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Step 7: Formal solution</td>
+<td>Computing the emergent flux from the structure of the atmosphere</td>
+</tr>
+<tr>
+<td>Flux test</td>
+<td>Checking the internal consistency of the model</td>
+</tr>
+<tr>
+<td>Step 8: Balmer lines</td>
+<td>Seeing why the lines and the Balmer jump form</td>
+</tr>
+<tr>
+<td>Temperature</td>
+<td>Explaining why Balmer lines are strongest in A-type stars</td>
+</tr>
+<tr>
+<td>Limits of the model</td>
+<td>Knowing what professional codes add</td>
+</tr>
+</tbody>
+</table></div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c002"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<nav class="toc" aria-label="In this lesson"><strong>In this lesson</strong><ol><li><a href="#Preparation">Preparation</a></li><li><a href="#Step-7:-Computing-the-spectrum-%E2%80%94-the-formal-solution">Step 7: Computing the spectrum — the formal solution</a></li><li><a href="#Step-8:-Adding-the-Balmer-lines">Step 8: Adding the Balmer lines</a></li><li><a href="#Balmer-lines-and-temperature">Balmer lines and temperature</a></li><li><a href="#The-limits-of-our-model-and-the-next-steps">The limits of our model and the next steps</a></li><li><a href="#Summary">Summary</a></li><li><a href="#Exercises">Exercises</a></li><li><a href="#References">References</a></li></ol></nav><h2 id="Preparation">Preparation</h2><p>This cell finds the code of the lesson and sets the plot style. Run it once, first. Only NumPy, SciPy and Matplotlib are needed; there is no data file.</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c003">
+<div class="input">
+<div class="prompt input_prompt">In [1]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="c1"># Code of the lesson: if the file is not on your computer, it is downloaded once from the SIDERA site</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">sys</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">urllib.request</span><span class="w"> </span><span class="kn">import</span> <span class="n">urlretrieve</span>
+
+<span class="n">CODE</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="s1">'../kod'</span><span class="p">)</span> <span class="k">if</span> <span class="n">Path</span><span class="p">(</span><span class="s1">'../kod'</span><span class="p">)</span><span class="o">.</span><span class="n">exists</span><span class="p">()</span> <span class="k">else</span> <span class="n">Path</span><span class="p">(</span><span class="s1">'.'</span><span class="p">)</span>
+<span class="n">fname</span> <span class="o">=</span> <span class="s1">'simple_model_atmosphere.py'</span>
+<span class="k">if</span> <span class="ow">not</span> <span class="p">(</span><span class="n">CODE</span> <span class="o">/</span> <span class="n">fname</span><span class="p">)</span><span class="o">.</span><span class="n">exists</span><span class="p">():</span>
+    <span class="n">urlretrieve</span><span class="p">(</span><span class="s1">'https://sidera-hub.github.io/materials/stellar-atmospheres/kod/'</span> <span class="o">+</span> <span class="n">fname</span><span class="p">,</span> <span class="n">CODE</span> <span class="o">/</span> <span class="n">fname</span><span class="p">)</span>
+<span class="n">sys</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">insert</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="nb">str</span><span class="p">(</span><span class="n">CODE</span><span class="p">))</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">matplotlib.pyplot</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">plt</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">scipy.integrate</span><span class="w"> </span><span class="kn">import</span> <span class="n">cumulative_trapezoid</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">scipy.special</span><span class="w"> </span><span class="kn">import</span> <span class="n">expn</span><span class="p">,</span> <span class="n">voigt_profile</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">simple_model_atmosphere</span><span class="w"> </span><span class="kn">import</span> <span class="n">model_atmosphere</span><span class="p">,</span> <span class="n">kappa_nu</span><span class="p">,</span> <span class="n">planck_nu</span><span class="p">,</span> <span class="n">c</span><span class="p">,</span> <span class="n">h</span><span class="p">,</span> <span class="n">k</span><span class="p">,</span> <span class="n">me</span><span class="p">,</span> <span class="n">mH</span><span class="p">,</span> <span class="n">e</span><span class="p">,</span> <span class="n">eV</span><span class="p">,</span> <span class="n">sigSB</span>
+
+<span class="n">plt</span><span class="o">.</span><span class="n">rcParams</span><span class="o">.</span><span class="n">update</span><span class="p">({</span><span class="s1">'figure.figsize'</span><span class="p">:</span> <span class="p">(</span><span class="mf">8.5</span><span class="p">,</span> <span class="mf">4.6</span><span class="p">),</span> <span class="s1">'axes.grid'</span><span class="p">:</span> <span class="kc">True</span><span class="p">,</span> <span class="s1">'grid.alpha'</span><span class="p">:</span> <span class="mf">0.3</span><span class="p">,</span> <span class="s1">'font.size'</span><span class="p">:</span> <span class="mi">11</span><span class="p">,</span>
+                     <span class="s1">'axes.spines.top'</span><span class="p">:</span> <span class="kc">False</span><span class="p">,</span> <span class="s1">'axes.spines.right'</span><span class="p">:</span> <span class="kc">False</span><span class="p">,</span> <span class="s1">'legend.frameon'</span><span class="p">:</span> <span class="kc">False</span><span class="p">})</span>
+<span class="n">S1</span><span class="p">,</span> <span class="n">S2</span><span class="p">,</span> <span class="n">S3</span><span class="p">,</span> <span class="n">S4</span><span class="p">,</span> <span class="n">S5</span> <span class="o">=</span> <span class="s1">'#257de0'</span><span class="p">,</span> <span class="s1">'#f47230'</span><span class="p">,</span> <span class="s1">'#00b894'</span><span class="p">,</span> <span class="s1">'#f2a600'</span><span class="p">,</span> <span class="s1">'#ee7fac'</span>
+</pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c004"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<p>Let us compute again the model that we built in the previous steps:</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c005">
+<div class="input">
+<div class="prompt input_prompt">In [2]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="n">m</span> <span class="o">=</span> <span class="n">model_atmosphere</span><span class="p">(</span><span class="mi">5800</span><span class="p">,</span> <span class="mf">4.44</span><span class="p">,</span> <span class="n">verbose</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">m</span><span class="p">[</span><span class="s1">'history'</span><span class="p">])</span><span class="si">}</span><span class="s2"> iterations,  at τ_R = 1 T = </span><span class="si">{</span><span class="n">np</span><span class="o">.</span><span class="n">interp</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="n">m</span><span class="p">[</span><span class="s1">'tau'</span><span class="p">],</span><span class="w"> </span><span class="n">m</span><span class="p">[</span><span class="s1">'T'</span><span class="p">])</span><span class="si">:</span><span class="s2">.0f</span><span class="si">}</span><span class="s2"> K,  P = </span><span class="si">{</span><span class="n">np</span><span class="o">.</span><span class="n">interp</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="n">m</span><span class="p">[</span><span class="s1">'tau'</span><span class="p">],</span><span class="w"> </span><span class="n">m</span><span class="p">[</span><span class="s1">'P'</span><span class="p">])</span><span class="si">:</span><span class="s2">.2e</span><span class="si">}</span><span class="s2"> dyn/cm²"</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="output_wrapper">
+<div class="output">
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_subarea output_stream output_stdout output_text">
+<pre>16 iterations,  at τ_R = 1 T = 6131 K,  P = 1.56e+05 dyn/cm²
+</pre>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c006"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h2 id="Step-7:-Computing-the-spectrum-%E2%80%94-the-formal-solution">Step 7: Computing the spectrum — the formal solution</h2><p>Now that the structure of the atmosphere is known, we can solve the radiative transfer equation (RTE) at every wavelength. We first set up the optical depth scale of each wavelength:</p>
+<p>$$
+\tau_\lambda(\tau_R) = \int_0^{\tau_R} \frac{\kappa_\lambda}{\bar\kappa_R}\,d\tau_R' . \tag{1}
+$$</p>
+<p>At wavelengths where $\kappa_\lambda/\bar\kappa_R&gt;1$ (for example at the centre of a line), $\tau_\lambda=1$ corresponds to higher, cooler layers. In LTE $S_\lambda=B_\lambda(T)$, so the formal solution of the RTE gives the flux leaving the surface as</p>
+<p>$$
+F_\lambda(0) = 2\pi\int_0^\infty B_\lambda\big[T(\tau_\lambda)\big]\,E_2(\tau_\lambda)\,d\tau_\lambda \tag{2}
+$$</p>
+<p>Here $E_2$ is the second exponential integral. The kernel $E_2(\tau)$ tells how much of the radiation from a given depth can reach the surface. The largest contribution to this integral comes from around $\tau_\lambda\sim2/3$. This is the essence of the Eddington–Barbier approximation:</p>
+<p>$$
+F_\lambda(0) \approx \pi\,B_\lambda\big[T(\tau_\lambda=2/3)\big]. \tag{3}
+$$</p>
+<blockquote>
+<p>Exponential integral: $E_n(x)=\int_1^\infty e^{-xt}\,t^{-n}\,dt$. $E_2(0)=1$, and $E_2(x)\approx e^{-x}/x$ as $x$ grows.</p>
+</blockquote>
+<p>In the code we take the mean of $S_\lambda$ in each layer and integrate $E_2$ analytically: $\int E_2\,d\tau=-E_3$. The result then stays correct at line centres too, where $\tau_\lambda$ changes a great deal from one layer to the next.</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c007">
+<div class="input">
+<div class="prompt input_prompt">In [3]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="k">def</span><span class="w"> </span><span class="nf">spectrum</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">lam_A</span><span class="p">,</span> <span class="n">lines</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">broadening</span><span class="o">=</span><span class="mf">1.0</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Flux leaving the model (erg/s/cm²/cm), its Eddington-Barbier estimate and the depth where it forms."""</span>
+    <span class="n">nu</span> <span class="o">=</span> <span class="n">c</span><span class="o">/</span><span class="p">(</span><span class="n">lam_A</span><span class="o">*</span><span class="mf">1e-8</span><span class="p">)</span>
+    <span class="n">tau</span><span class="p">,</span> <span class="n">T</span><span class="p">,</span> <span class="n">P</span> <span class="o">=</span> <span class="n">model</span><span class="p">[</span><span class="s2">"tau"</span><span class="p">],</span> <span class="n">model</span><span class="p">[</span><span class="s2">"T"</span><span class="p">],</span> <span class="n">model</span><span class="p">[</span><span class="s2">"P"</span><span class="p">]</span>
+    <span class="n">ratio</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">empty</span><span class="p">((</span><span class="nb">len</span><span class="p">(</span><span class="n">tau</span><span class="p">),</span> <span class="nb">len</span><span class="p">(</span><span class="n">nu</span><span class="p">)))</span>               <span class="c1"># kappa_lambda / kappa_R</span>
+    <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">tau</span><span class="p">)):</span>
+        <span class="n">kap</span><span class="p">,</span> <span class="n">rho</span> <span class="o">=</span> <span class="n">kappa_nu</span><span class="p">(</span><span class="n">nu</span><span class="p">,</span> <span class="n">T</span><span class="p">[</span><span class="n">i</span><span class="p">],</span> <span class="n">P</span><span class="p">[</span><span class="n">i</span><span class="p">])</span>
+        <span class="k">if</span> <span class="n">lines</span><span class="p">:</span>                                   <span class="c1"># kappa_balmer: Step 8</span>
+            <span class="n">kap</span> <span class="o">=</span> <span class="n">kap</span> <span class="o">+</span> <span class="n">kappa_balmer</span><span class="p">(</span><span class="n">nu</span><span class="p">,</span> <span class="n">T</span><span class="p">[</span><span class="n">i</span><span class="p">],</span> <span class="n">model</span><span class="p">[</span><span class="s2">"nHI"</span><span class="p">][</span><span class="n">i</span><span class="p">],</span> <span class="n">rho</span><span class="p">,</span> <span class="n">broadening</span><span class="o">=</span><span class="n">broadening</span><span class="p">)</span>
+        <span class="n">ratio</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">=</span> <span class="n">kap</span><span class="o">/</span><span class="n">model</span><span class="p">[</span><span class="s2">"kR"</span><span class="p">][</span><span class="n">i</span><span class="p">]</span>
+    <span class="c1"># tau_lambda(tau_R) = int (kappa_lambda/kappa_R) dtau_R</span>
+    <span class="n">tau_l</span> <span class="o">=</span> <span class="n">ratio</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">*</span><span class="n">tau</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">+</span> <span class="n">cumulative_trapezoid</span><span class="p">(</span><span class="n">ratio</span><span class="p">,</span> <span class="n">tau</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">initial</span><span class="o">=</span><span class="mf">0.0</span><span class="p">)</span>
+    <span class="n">S</span> <span class="o">=</span> <span class="n">planck_nu</span><span class="p">(</span><span class="n">nu</span><span class="p">[</span><span class="kc">None</span><span class="p">,</span> <span class="p">:],</span> <span class="n">T</span><span class="p">[:,</span> <span class="kc">None</span><span class="p">])</span>             <span class="c1"># LTE: S = B</span>
+    <span class="c1"># F = 2 pi int S E2(tau) dtau; since int E2 dtau = -E3, the contribution of each layer is exact</span>
+    <span class="n">E3</span> <span class="o">=</span> <span class="n">expn</span><span class="p">(</span><span class="mi">3</span><span class="p">,</span> <span class="n">tau_l</span><span class="p">)</span>
+    <span class="n">F</span> <span class="o">=</span> <span class="mi">2</span><span class="o">*</span><span class="n">np</span><span class="o">.</span><span class="n">pi</span><span class="o">*</span><span class="p">(</span><span class="n">S</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">*</span><span class="p">(</span><span class="mf">0.5</span> <span class="o">-</span> <span class="n">E3</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span>                    <span class="c1"># the thin layer at the top</span>
+                 <span class="o">+</span> <span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="mf">0.5</span><span class="o">*</span><span class="p">(</span><span class="n">S</span><span class="p">[</span><span class="mi">1</span><span class="p">:]</span> <span class="o">+</span> <span class="n">S</span><span class="p">[:</span><span class="o">-</span><span class="mi">1</span><span class="p">])</span><span class="o">*</span><span class="p">(</span><span class="n">E3</span><span class="p">[:</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="o">-</span> <span class="n">E3</span><span class="p">[</span><span class="mi">1</span><span class="p">:]),</span> <span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+                 <span class="o">+</span> <span class="n">S</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span><span class="o">*</span><span class="n">E3</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">])</span>                       <span class="c1"># below the grid</span>
+    <span class="c1"># Eddington-Barbier: F ~ pi B(tau_lambda = 2/3)</span>
+    <span class="n">F_EB</span><span class="p">,</span> <span class="n">tau_form</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">empty</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">nu</span><span class="p">)),</span> <span class="n">np</span><span class="o">.</span><span class="n">empty</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">nu</span><span class="p">))</span>
+    <span class="k">for</span> <span class="n">j</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">nu</span><span class="p">)):</span>
+        <span class="n">lt</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="n">tau_l</span><span class="p">[:,</span> <span class="n">j</span><span class="p">])</span>
+        <span class="n">F_EB</span><span class="p">[</span><span class="n">j</span><span class="p">]</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">pi</span><span class="o">*</span><span class="n">np</span><span class="o">.</span><span class="n">interp</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="mi">2</span><span class="o">/</span><span class="mi">3</span><span class="p">),</span> <span class="n">lt</span><span class="p">,</span> <span class="n">S</span><span class="p">[:,</span> <span class="n">j</span><span class="p">])</span>
+        <span class="n">tau_form</span><span class="p">[</span><span class="n">j</span><span class="p">]</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">interp</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="mi">2</span><span class="o">/</span><span class="mi">3</span><span class="p">),</span> <span class="n">lt</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="n">tau</span><span class="p">)))</span>
+    <span class="n">donus</span> <span class="o">=</span> <span class="n">c</span><span class="o">/</span><span class="p">(</span><span class="n">lam_A</span><span class="o">*</span><span class="mf">1e-8</span><span class="p">)</span><span class="o">**</span><span class="mi">2</span>                          <span class="c1"># F_nu -&gt; F_lambda</span>
+    <span class="k">return</span> <span class="nb">dict</span><span class="p">(</span><span class="n">lam</span><span class="o">=</span><span class="n">lam_A</span><span class="p">,</span> <span class="n">F</span><span class="o">=</span><span class="n">F</span><span class="o">*</span><span class="n">donus</span><span class="p">,</span> <span class="n">F_EB</span><span class="o">=</span><span class="n">F_EB</span><span class="o">*</span><span class="n">donus</span><span class="p">,</span> <span class="n">tau_form</span><span class="o">=</span><span class="n">tau_form</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c008"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h3 id="A-consistency-test:-is-the-flux-conserved?">A consistency test: is the flux conserved?</h3><p>If our model really represents a star with $T_{\rm eff}=5800$ K, the flux summed over all wavelengths must be $\sigma T_{\rm eff}^4$. When we integrate the continuous spectrum from 900 Å to 20 $\mu$m, we find $\int F_\lambda d\lambda/\sigma T_{\rm eff}^4\approx1.04$; the total flux is about 4% too high:</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c009">
+<div class="input">
+<div class="prompt input_prompt">In [4]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="n">broad</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">logspace</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">log10</span><span class="p">(</span><span class="mi">900</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">log10</span><span class="p">(</span><span class="mf">2e5</span><span class="p">),</span> <span class="mi">4000</span><span class="p">)</span>            <span class="c1"># Å</span>
+<span class="n">s</span> <span class="o">=</span> <span class="n">spectrum</span><span class="p">(</span><span class="n">m</span><span class="p">,</span> <span class="n">broad</span><span class="p">,</span> <span class="n">lines</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"∫F dλ / σT_eff⁴ = </span><span class="si">{</span><span class="n">np</span><span class="o">.</span><span class="n">trapezoid</span><span class="p">(</span><span class="n">s</span><span class="p">[</span><span class="s1">'F'</span><span class="p">],</span><span class="w"> </span><span class="n">broad</span><span class="o">*</span><span class="mf">1e-8</span><span class="p">)</span><span class="o">/</span><span class="p">(</span><span class="n">sigSB</span><span class="o">*</span><span class="n">m</span><span class="p">[</span><span class="s1">'Teff'</span><span class="p">]</span><span class="o">**</span><span class="mi">4</span><span class="p">)</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="output_wrapper">
+<div class="output">
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_subarea output_stream output_stdout output_text">
+<pre>∫F dλ / σT_eff⁴ = 1.043
+</pre>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c010"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<p>This is not a coding error but a physical inconsistency. We solved the temperature structure for a grey opacity, but carried the radiation with a non-grey one. In a non-grey atmosphere, radiative equilibrium, $\int\kappa_\nu J_\nu\,d\nu=\int\kappa_\nu B_\nu\,d\nu$, is not satisfied exactly in every layer. At this point real model atmosphere codes apply a <em>temperature correction</em> (for example the Unsöld–Lucy method): they look at the flux error, update $T(\tau)$ and run Steps 3–7 again. In this way the atmosphere is no longer grey.</p>
+<h2 id="Step-8:-Adding-the-Balmer-lines">Step 8: Adding the Balmer lines</h2><p>In the last step we add the Balmer lines of hydrogen (H$\alpha$, H$\beta$, H$\gamma$, H$\delta$ and H$\epsilon$) to the continuum opacity. Balmer lines start from the level $n=2$. The population of this level is set by the Saha equation (the amount of neutral hydrogen) and the Boltzmann equation (excitation) together:</p>
+<p>$$
+n_2 = n_{\rm HI}\,\frac{g_2}{U_{\rm HI}}\,e^{-10.2\,{\rm eV}/kT},\qquad g_2=8,\ U_{\rm HI}\approx2. \tag{4}
+$$</p>
+<p>The line opacity is computed from</p>
+<p>$$
+\kappa_\nu^{\rm bb} = \frac{\pi e^2}{m_e c}\,f_{ij}\,\frac{n_i}{\rho}\,\phi(\nu)\left(1-e^{-h\nu/kT}\right)
+$$</p>
+<p>For the profile we use a Voigt function. The width of its Gaussian part comes from the thermal velocity and the microturbulent velocity ($\xi=2$ km s$^{-1}$):</p>
+<p>$$
+\Delta\nu_D = \frac{\nu_0}{c}\sqrt{\frac{2kT}{m_{\rm H}}+\xi^2}. \tag{5}
+$$</p>
+<p>The width of the Lorentzian part comes only from natural (radiative) damping.</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c011">
+<div class="input">
+<div class="prompt input_prompt">In [5]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="n">BALMER</span> <span class="o">=</span> <span class="p">{</span>   <span class="c1"># lambda (A, air), oscillator strength f, radiative damping Gamma (s^-1)</span>
+    <span class="s2">"Halpha"</span><span class="p">:</span>   <span class="p">(</span><span class="mf">6562.80</span><span class="p">,</span> <span class="mf">0.6407</span><span class="p">,</span> <span class="mf">4.4e7</span><span class="p">),</span>
+    <span class="s2">"Hbeta"</span><span class="p">:</span>    <span class="p">(</span><span class="mf">4861.33</span><span class="p">,</span> <span class="mf">0.1193</span><span class="p">,</span> <span class="mf">4.4e7</span><span class="p">),</span>
+    <span class="s2">"Hgamma"</span><span class="p">:</span>   <span class="p">(</span><span class="mf">4340.47</span><span class="p">,</span> <span class="mf">0.04467</span><span class="p">,</span> <span class="mf">4.4e7</span><span class="p">),</span>
+    <span class="s2">"Hdelta"</span><span class="p">:</span>   <span class="p">(</span><span class="mf">4101.74</span><span class="p">,</span> <span class="mf">0.02209</span><span class="p">,</span> <span class="mf">4.4e7</span><span class="p">),</span>
+    <span class="s2">"Hepsilon"</span><span class="p">:</span> <span class="p">(</span><span class="mf">3970.07</span><span class="p">,</span> <span class="mf">0.01270</span><span class="p">,</span> <span class="mf">4.4e7</span><span class="p">),</span>
+<span class="p">}</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">kappa_balmer</span><span class="p">(</span><span class="n">nu</span><span class="p">,</span> <span class="n">T</span><span class="p">,</span> <span class="n">nHI</span><span class="p">,</span> <span class="n">rho</span><span class="p">,</span> <span class="n">xi</span><span class="o">=</span><span class="mf">2.0e5</span><span class="p">,</span> <span class="n">broadening</span><span class="o">=</span><span class="mf">1.0</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Total opacity of the Balmer lines (cm^2/g); Voigt profile. xi: microturbulence (cm/s).</span>
+<span class="sd">    broadening: increases the Lorentz width, to imitate Stark broadening roughly."""</span>
+    <span class="n">n2</span> <span class="o">=</span> <span class="n">nHI</span><span class="o">*</span><span class="mf">8.0</span><span class="o">/</span><span class="mf">2.0</span><span class="o">*</span><span class="n">np</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="o">-</span><span class="mf">10.2</span><span class="o">*</span><span class="n">eV</span><span class="o">/</span><span class="p">(</span><span class="n">k</span><span class="o">*</span><span class="n">T</span><span class="p">))</span>            <span class="c1"># Saha + Boltzmann: g2 = 8, U = 2</span>
+    <span class="n">kap</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros_like</span><span class="p">(</span><span class="n">nu</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">lam0</span><span class="p">,</span> <span class="n">f</span><span class="p">,</span> <span class="n">Gam</span> <span class="ow">in</span> <span class="n">BALMER</span><span class="o">.</span><span class="n">values</span><span class="p">():</span>
+        <span class="n">nu0</span> <span class="o">=</span> <span class="n">c</span><span class="o">/</span><span class="p">(</span><span class="n">lam0</span><span class="o">*</span><span class="mf">1e-8</span><span class="p">)</span>
+        <span class="n">dnuD</span> <span class="o">=</span> <span class="n">nu0</span><span class="o">/</span><span class="n">c</span><span class="o">*</span><span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="mi">2</span><span class="o">*</span><span class="n">k</span><span class="o">*</span><span class="n">T</span><span class="o">/</span><span class="n">mH</span> <span class="o">+</span> <span class="n">xi</span><span class="o">**</span><span class="mi">2</span><span class="p">)</span>         <span class="c1"># Doppler width</span>
+        <span class="n">phi</span> <span class="o">=</span> <span class="n">voigt_profile</span><span class="p">(</span><span class="n">nu</span> <span class="o">-</span> <span class="n">nu0</span><span class="p">,</span> <span class="n">dnuD</span><span class="o">/</span><span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="mi">2</span><span class="p">),</span> <span class="n">broadening</span><span class="o">*</span><span class="n">Gam</span><span class="o">/</span><span class="p">(</span><span class="mi">4</span><span class="o">*</span><span class="n">np</span><span class="o">.</span><span class="n">pi</span><span class="p">))</span>   <span class="c1"># area 1</span>
+        <span class="n">kap</span> <span class="o">+=</span> <span class="n">np</span><span class="o">.</span><span class="n">pi</span><span class="o">*</span><span class="n">e</span><span class="o">**</span><span class="mi">2</span><span class="o">/</span><span class="p">(</span><span class="n">me</span><span class="o">*</span><span class="n">c</span><span class="p">)</span><span class="o">*</span><span class="n">f</span><span class="o">*</span><span class="n">n2</span><span class="o">*</span><span class="n">phi</span>
+    <span class="k">return</span> <span class="n">kap</span><span class="o">*-</span><span class="n">np</span><span class="o">.</span><span class="n">expm1</span><span class="p">(</span><span class="o">-</span><span class="n">h</span><span class="o">*</span><span class="n">nu</span><span class="o">/</span><span class="p">(</span><span class="n">k</span><span class="o">*</span><span class="n">T</span><span class="p">))</span><span class="o">/</span><span class="n">rho</span>
+</pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c012"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<p>We repeat Step 7 with the total opacity $\kappa_\lambda=\kappa_\lambda^{\text{continuum}}+\kappa_\lambda^{\text{line}}$.</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c013">
+<div class="input">
+<div class="prompt input_prompt">In [6]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="n">lam</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="mf">3000.0</span><span class="p">,</span> <span class="mf">7000.0</span><span class="p">,</span> <span class="mf">0.1</span><span class="p">)</span>
+<span class="n">s</span><span class="p">,</span> <span class="n">sc</span> <span class="o">=</span> <span class="n">spectrum</span><span class="p">(</span><span class="n">m</span><span class="p">,</span> <span class="n">lam</span><span class="p">),</span> <span class="n">spectrum</span><span class="p">(</span><span class="n">m</span><span class="p">,</span> <span class="n">lam</span><span class="p">,</span> <span class="n">lines</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+<span class="n">top</span> <span class="o">=</span> <span class="n">sc</span><span class="p">[</span><span class="s1">'F'</span><span class="p">]</span><span class="o">.</span><span class="n">max</span><span class="p">()</span>
+
+<span class="n">fig</span><span class="p">,</span> <span class="n">axes</span> <span class="o">=</span> <span class="n">plt</span><span class="o">.</span><span class="n">subplots</span><span class="p">(</span><span class="mi">2</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mi">12</span><span class="p">,</span> <span class="mf">7.5</span><span class="p">),</span> <span class="n">sharex</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">height_ratios</span><span class="o">=</span><span class="p">[</span><span class="mf">2.2</span><span class="p">,</span> <span class="mi">1</span><span class="p">])</span>
+<span class="n">axes</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">lam</span><span class="p">,</span> <span class="n">s</span><span class="p">[</span><span class="s1">'F'</span><span class="p">]</span><span class="o">/</span><span class="n">top</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="n">S1</span><span class="p">,</span> <span class="n">lw</span><span class="o">=</span><span class="mf">0.9</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="s1">'continuum + Balmer lines'</span><span class="p">)</span>
+<span class="n">axes</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">lam</span><span class="p">,</span> <span class="n">sc</span><span class="p">[</span><span class="s1">'F'</span><span class="p">]</span><span class="o">/</span><span class="n">top</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="n">S2</span><span class="p">,</span> <span class="n">lw</span><span class="o">=</span><span class="mf">1.6</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="s1">'continuum opacity only'</span><span class="p">)</span>
+<span class="n">axes</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">lam</span><span class="p">[::</span><span class="mi">1000</span><span class="p">],</span> <span class="n">sc</span><span class="p">[</span><span class="s1">'F_EB'</span><span class="p">][::</span><span class="mi">1000</span><span class="p">]</span><span class="o">/</span><span class="n">top</span><span class="p">,</span> <span class="s1">'o'</span><span class="p">,</span> <span class="n">mfc</span><span class="o">=</span><span class="s1">'w'</span><span class="p">,</span> <span class="n">mec</span><span class="o">=</span><span class="n">S3</span><span class="p">,</span> <span class="n">mew</span><span class="o">=</span><span class="mf">1.5</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="s1">'Eddington–Barbier (continuum)'</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">letter</span><span class="p">,</span> <span class="p">(</span><span class="n">lam0</span><span class="p">,</span> <span class="n">_</span><span class="p">,</span> <span class="n">_</span><span class="p">)</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">([</span><span class="s1">'α'</span><span class="p">,</span> <span class="s1">'β'</span><span class="p">,</span> <span class="s1">'γ'</span><span class="p">,</span> <span class="s1">'δ'</span><span class="p">,</span> <span class="s1">'ε'</span><span class="p">],</span> <span class="n">BALMER</span><span class="o">.</span><span class="n">values</span><span class="p">()):</span> <span class="n">axes</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">text</span><span class="p">(</span><span class="n">lam0</span><span class="p">,</span> <span class="mf">1.03</span><span class="p">,</span> <span class="s1">'H'</span> <span class="o">+</span> <span class="n">letter</span><span class="p">,</span> <span class="n">ha</span><span class="o">=</span><span class="s1">'center'</span><span class="p">)</span>
+<span class="n">axes</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">text</span><span class="p">(</span><span class="mi">3630</span><span class="p">,</span> <span class="mf">0.55</span><span class="p">,</span> <span class="s1">'Balmer</span><span class="se">\n</span><span class="s1">jump'</span><span class="p">,</span> <span class="n">ha</span><span class="o">=</span><span class="s1">'right'</span><span class="p">);</span> <span class="n">axes</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="n">ylabel</span><span class="o">=</span><span class="sa">r</span><span class="s1">'$F_\lambda$ / maximum'</span><span class="p">,</span> <span class="n">ylim</span><span class="o">=</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mf">1.12</span><span class="p">));</span> <span class="n">axes</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">legend</span><span class="p">(</span><span class="n">loc</span><span class="o">=</span><span class="s1">'lower right'</span><span class="p">)</span>
+<span class="n">axes</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">semilogy</span><span class="p">(</span><span class="n">lam</span><span class="p">,</span> <span class="n">s</span><span class="p">[</span><span class="s1">'tau_form'</span><span class="p">],</span> <span class="n">color</span><span class="o">=</span><span class="n">S1</span><span class="p">,</span> <span class="n">lw</span><span class="o">=</span><span class="mf">0.9</span><span class="p">);</span> <span class="n">axes</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">semilogy</span><span class="p">(</span><span class="n">lam</span><span class="p">,</span> <span class="n">sc</span><span class="p">[</span><span class="s1">'tau_form'</span><span class="p">],</span> <span class="n">color</span><span class="o">=</span><span class="n">S2</span><span class="p">,</span> <span class="n">lw</span><span class="o">=</span><span class="mf">1.6</span><span class="p">)</span>
+<span class="n">axes</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="n">xlabel</span><span class="o">=</span><span class="s1">'Wavelength (Å)'</span><span class="p">,</span> <span class="n">ylabel</span><span class="o">=</span><span class="sa">r</span><span class="s1">'$\tau_R(\tau_\lambda=2/3)$'</span><span class="p">);</span> <span class="n">plt</span><span class="o">.</span><span class="n">tight_layout</span><span class="p">();</span> <span class="n">plt</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
+
+<span class="n">j</span> <span class="o">=</span> <span class="k">lambda</span> <span class="n">L</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">argmin</span><span class="p">(</span><span class="nb">abs</span><span class="p">(</span><span class="n">lam</span> <span class="o">-</span> <span class="n">L</span><span class="p">))</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Balmer jump F(3660)/F(3630) = </span><span class="si">{</span><span class="n">sc</span><span class="p">[</span><span class="s1">'F'</span><span class="p">][</span><span class="n">j</span><span class="p">(</span><span class="mi">3660</span><span class="p">)]</span><span class="o">/</span><span class="n">sc</span><span class="p">[</span><span class="s1">'F'</span><span class="p">][</span><span class="n">j</span><span class="p">(</span><span class="mi">3630</span><span class="p">)]</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"depth of formation: continuum (5000 Å) τ_R = </span><span class="si">{</span><span class="n">sc</span><span class="p">[</span><span class="s1">'tau_form'</span><span class="p">][</span><span class="n">j</span><span class="p">(</span><span class="mi">5000</span><span class="p">)]</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">,  Hα centre τ_R = </span><span class="si">{</span><span class="n">s</span><span class="p">[</span><span class="s1">'tau_form'</span><span class="p">][</span><span class="n">j</span><span class="p">(</span><span class="mf">6562.8</span><span class="p">)]</span><span class="si">:</span><span class="s2">.1e</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">L</span> <span class="ow">in</span> <span class="p">[</span><span class="mi">3630</span><span class="p">,</span> <span class="mi">3660</span><span class="p">,</span> <span class="mi">4000</span><span class="p">,</span> <span class="mi">5000</span><span class="p">,</span> <span class="mi">6000</span><span class="p">]:</span> <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Eddington–Barbier / full solution, </span><span class="si">{</span><span class="n">L</span><span class="si">}</span><span class="s2"> Å: </span><span class="si">{</span><span class="n">sc</span><span class="p">[</span><span class="s1">'F_EB'</span><span class="p">][</span><span class="n">j</span><span class="p">(</span><span class="n">L</span><span class="p">)]</span><span class="o">/</span><span class="n">sc</span><span class="p">[</span><span class="s1">'F'</span><span class="p">][</span><span class="n">j</span><span class="p">(</span><span class="n">L</span><span class="p">)]</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="output_wrapper">
+<div class="output">
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_png output_subarea">
+<img alt="Figure 1" src="../../../assets/lessons/stellar-atmospheres/en-model-to-spectrum-01.png" loading="lazy" data-fig="1"/>
+</div>
+</div>
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_subarea output_stream output_stdout output_text">
+<pre>Balmer jump F(3660)/F(3630) = 1.22
+depth of formation: continuum (5000 Å) τ_R = 0.58,  Hα centre τ_R = 3.4e-05
+Eddington–Barbier / full solution, 3630 Å: 1.02
+Eddington–Barbier / full solution, 3660 Å: 0.90
+Eddington–Barbier / full solution, 4000 Å: 0.94
+Eddington–Barbier / full solution, 5000 Å: 1.00
+Eddington–Barbier / full solution, 6000 Å: 1.02
+</pre>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c014"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<p><strong>Figure 1.</strong> Top: the spectrum computed from our grey LTE model ($T_{\rm eff}=5800$ K). The orange curve was computed with the continuum opacity only, the blue curve with the Balmer lines added. The circles are the Eddington–Barbier estimates for the continuum. Bottom: the depth from which the radiation at each wavelength "comes", that is, the $\tau_R$ that corresponds to $\tau_\lambda=2/3$. Line centres form much higher than the continuum.</p>
+<p>The result is shown in Figure 1, and it brings together everything we have learned about the formation of spectra:</p>
+<ul>
+<li><strong>Why are absorption lines dark?</strong> As the bottom panel shows, the continuum comes from around $\tau_R\approx0.6$, while the centre of H$\alpha$ forms around $\tau_R\sim3\times10^{-5}$. Because the temperature decreases outwards, at the line centre we see a cooler layer, and the flux is low. (That the centre of H$\alpha$ forms so close to the top of our grid shows how important the choice of $\tau_0$ is.)</li>
+<li><strong>Balmer jump.</strong> On the blue side of 3646 Å, ionisation from the level $n=2$ becomes possible. The opacity increases, the radiation comes from higher and cooler layers, and the flux drops. In our model the size of the Balmer jump is $F(3660)/F(3630)\approx1.2$.</li>
+<li><strong>The Eddington–Barbier approximation</strong> gives the continuum to within a few per cent at most wavelengths, and to about 10% near the Balmer edge.</li>
+<li><strong>Line widths.</strong> Because we used only Doppler and natural broadening, our lines are much narrower than real Balmer lines. Hydrogen lines have very broad wings because of <em>Stark broadening</em>: the electric field of charged particles disturbs the levels. We did not model Stark broadening in our code. To see its effect roughly, we can increase the Lorentz width artificially (Figure 2).</li>
+</ul>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c015">
+<div class="input">
+<div class="prompt input_prompt">In [7]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="n">narrow</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="mf">6540.0</span><span class="p">,</span> <span class="mf">6586.0</span><span class="p">,</span> <span class="mf">0.02</span><span class="p">)</span>
+<span class="n">sc</span> <span class="o">=</span> <span class="n">spectrum</span><span class="p">(</span><span class="n">m</span><span class="p">,</span> <span class="n">narrow</span><span class="p">,</span> <span class="n">lines</span><span class="o">=</span><span class="kc">False</span><span class="p">)[</span><span class="s1">'F'</span><span class="p">]</span>
+<span class="k">for</span> <span class="n">factor</span><span class="p">,</span> <span class="n">color</span><span class="p">,</span> <span class="n">label</span> <span class="ow">in</span> <span class="p">[(</span><span class="mi">1</span><span class="p">,</span> <span class="n">S1</span><span class="p">,</span> <span class="s1">'Doppler + natural broadening'</span><span class="p">),</span> <span class="p">(</span><span class="mf">3e3</span><span class="p">,</span> <span class="n">S2</span><span class="p">,</span> <span class="s1">'Lorentz width × 3000'</span><span class="p">)]:</span>
+    <span class="n">r</span> <span class="o">=</span> <span class="n">spectrum</span><span class="p">(</span><span class="n">m</span><span class="p">,</span> <span class="n">narrow</span><span class="p">,</span> <span class="n">broadening</span><span class="o">=</span><span class="n">factor</span><span class="p">)[</span><span class="s1">'F'</span><span class="p">]</span><span class="o">/</span><span class="n">sc</span>
+    <span class="n">plt</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">narrow</span><span class="p">,</span> <span class="n">r</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="n">color</span><span class="p">,</span> <span class="n">lw</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">label</span><span class="si">}</span><span class="s1">:  W = </span><span class="si">{</span><span class="n">np</span><span class="o">.</span><span class="n">trapezoid</span><span class="p">(</span><span class="mi">1</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">r</span><span class="p">,</span><span class="w"> </span><span class="n">narrow</span><span class="p">)</span><span class="si">:</span><span class="s1">.2f</span><span class="si">}</span><span class="s1"> Å'</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">ylim</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mf">1.05</span><span class="p">);</span> <span class="n">plt</span><span class="o">.</span><span class="n">xlabel</span><span class="p">(</span><span class="s1">'Wavelength (Å)'</span><span class="p">);</span> <span class="n">plt</span><span class="o">.</span><span class="n">ylabel</span><span class="p">(</span><span class="sa">r</span><span class="s1">'$F_\lambda/F_{\lambda,c}$'</span><span class="p">);</span> <span class="n">plt</span><span class="o">.</span><span class="n">legend</span><span class="p">(</span><span class="n">loc</span><span class="o">=</span><span class="s1">'lower left'</span><span class="p">);</span> <span class="n">plt</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="output_wrapper">
+<div class="output">
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_png output_subarea">
+<img alt="Figure 2" src="../../../assets/lessons/stellar-atmospheres/en-model-to-spectrum-02.png" loading="lazy" data-fig="2"/>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c016"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<p><strong>Figure 2.</strong> The region around H$\alpha$. Blue: Doppler and natural broadening. Orange: Lorentz width increased by a factor of 3000, a rough representation of pressure broadening. The depth of the line centre does not change, because the centre is optically very thick and its depth is set by the temperature at that height. The wings, however, become broader, and the equivalent width increases greatly.</p>
+<h2 id="Balmer-lines-and-temperature">Balmer lines and temperature</h2><blockquote>
+<p><strong>Predict first.</strong> At what stellar temperature are the Balmer lines strongest? Do the lines keep getting stronger as the star gets hotter?</p>
+</blockquote>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c017">
+<div class="input">
+<div class="prompt input_prompt">In [8]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="n">stars</span> <span class="o">=</span> <span class="p">[(</span><span class="mi">5000</span><span class="p">,</span> <span class="mf">4.5</span><span class="p">),</span> <span class="p">(</span><span class="mi">5800</span><span class="p">,</span> <span class="mf">4.44</span><span class="p">),</span> <span class="p">(</span><span class="mi">6500</span><span class="p">,</span> <span class="mf">4.3</span><span class="p">),</span> <span class="p">(</span><span class="mi">7500</span><span class="p">,</span> <span class="mf">4.2</span><span class="p">),</span> <span class="p">(</span><span class="mi">8500</span><span class="p">,</span> <span class="mf">4.1</span><span class="p">),</span> <span class="p">(</span><span class="mi">9500</span><span class="p">,</span> <span class="mf">4.0</span><span class="p">),</span> <span class="p">(</span><span class="mi">11000</span><span class="p">,</span> <span class="mf">4.0</span><span class="p">),</span> <span class="p">(</span><span class="mi">13000</span><span class="p">,</span> <span class="mf">4.0</span><span class="p">),</span> <span class="p">(</span><span class="mi">15000</span><span class="p">,</span> <span class="mf">4.0</span><span class="p">)]</span>
+<span class="n">color</span> <span class="o">=</span> <span class="p">{</span><span class="mi">5800</span><span class="p">:</span> <span class="n">S1</span><span class="p">,</span> <span class="mi">7500</span><span class="p">:</span> <span class="n">S2</span><span class="p">,</span> <span class="mi">9500</span><span class="p">:</span> <span class="n">S3</span><span class="p">,</span> <span class="mi">13000</span><span class="p">:</span> <span class="n">S4</span><span class="p">}</span>
+<span class="n">hb</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="mf">4800.0</span><span class="p">,</span> <span class="mf">4925.0</span><span class="p">,</span> <span class="mf">0.08</span><span class="p">)</span>
+<span class="n">W1</span><span class="p">,</span> <span class="n">W2</span> <span class="o">=</span> <span class="p">[],</span> <span class="p">[]</span>
+<span class="n">fig</span><span class="p">,</span> <span class="n">axes</span> <span class="o">=</span> <span class="n">plt</span><span class="o">.</span><span class="n">subplots</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mi">14</span><span class="p">,</span> <span class="mf">4.8</span><span class="p">))</span>
+<span class="k">for</span> <span class="n">Te</span><span class="p">,</span> <span class="n">lg</span> <span class="ow">in</span> <span class="n">stars</span><span class="p">:</span>                                           <span class="c1"># takes about half a minute</span>
+    <span class="n">mm</span> <span class="o">=</span> <span class="n">model_atmosphere</span><span class="p">(</span><span class="n">Te</span><span class="p">,</span> <span class="n">lg</span><span class="p">,</span> <span class="n">verbose</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+    <span class="n">sc</span> <span class="o">=</span> <span class="n">spectrum</span><span class="p">(</span><span class="n">mm</span><span class="p">,</span> <span class="n">hb</span><span class="p">,</span> <span class="n">lines</span><span class="o">=</span><span class="kc">False</span><span class="p">)[</span><span class="s1">'F'</span><span class="p">]</span>
+    <span class="n">r1</span><span class="p">,</span> <span class="n">r2</span> <span class="o">=</span> <span class="n">spectrum</span><span class="p">(</span><span class="n">mm</span><span class="p">,</span> <span class="n">hb</span><span class="p">)[</span><span class="s1">'F'</span><span class="p">]</span><span class="o">/</span><span class="n">sc</span><span class="p">,</span> <span class="n">spectrum</span><span class="p">(</span><span class="n">mm</span><span class="p">,</span> <span class="n">hb</span><span class="p">,</span> <span class="n">broadening</span><span class="o">=</span><span class="mf">3e3</span><span class="p">)[</span><span class="s1">'F'</span><span class="p">]</span><span class="o">/</span><span class="n">sc</span>
+    <span class="n">W1</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">trapezoid</span><span class="p">(</span><span class="mi">1</span> <span class="o">-</span> <span class="n">r1</span><span class="p">,</span> <span class="n">hb</span><span class="p">));</span> <span class="n">W2</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">trapezoid</span><span class="p">(</span><span class="mi">1</span> <span class="o">-</span> <span class="n">r2</span><span class="p">,</span> <span class="n">hb</span><span class="p">))</span>
+    <span class="k">if</span> <span class="n">Te</span> <span class="ow">in</span> <span class="n">color</span><span class="p">:</span> <span class="n">axes</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">hb</span><span class="p">,</span> <span class="n">r2</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="n">color</span><span class="p">[</span><span class="n">Te</span><span class="p">],</span> <span class="n">lw</span><span class="o">=</span><span class="mf">1.6</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">Te</span><span class="si">}</span><span class="s1"> K'</span><span class="p">)</span>
+<span class="n">axes</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="n">xlabel</span><span class="o">=</span><span class="s1">'Wavelength (Å)'</span><span class="p">,</span> <span class="n">ylabel</span><span class="o">=</span><span class="sa">r</span><span class="s1">'$F_\lambda/F_{\lambda,c}$'</span><span class="p">,</span> <span class="n">ylim</span><span class="o">=</span><span class="p">(</span><span class="mf">0.3</span><span class="p">,</span> <span class="mf">1.03</span><span class="p">),</span> <span class="n">title</span><span class="o">=</span><span class="s1">'Hβ (Lorentz width × 3000)'</span><span class="p">);</span> <span class="n">axes</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">legend</span><span class="p">(</span><span class="n">loc</span><span class="o">=</span><span class="s1">'lower left'</span><span class="p">)</span>
+<span class="n">Te</span> <span class="o">=</span> <span class="p">[</span><span class="n">t</span> <span class="k">for</span> <span class="n">t</span><span class="p">,</span> <span class="n">_</span> <span class="ow">in</span> <span class="n">stars</span><span class="p">]</span>
+<span class="n">axes</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">semilogy</span><span class="p">(</span><span class="n">Te</span><span class="p">,</span> <span class="n">W2</span><span class="p">,</span> <span class="s1">'o-'</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="n">S2</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="s1">'Lorentz × 3000'</span><span class="p">);</span> <span class="n">axes</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">semilogy</span><span class="p">(</span><span class="n">Te</span><span class="p">,</span> <span class="n">W1</span><span class="p">,</span> <span class="s1">'o-'</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="n">S1</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="s1">'natural broadening'</span><span class="p">)</span>
+<span class="n">axes</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="n">xlabel</span><span class="o">=</span><span class="sa">r</span><span class="s1">'$T_{\rm eff}$ (K)'</span><span class="p">,</span> <span class="n">ylabel</span><span class="o">=</span><span class="sa">r</span><span class="s1">'$W_\lambda$(Hβ) (Å)'</span><span class="p">);</span> <span class="n">axes</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">legend</span><span class="p">();</span> <span class="n">plt</span><span class="o">.</span><span class="n">tight_layout</span><span class="p">();</span> <span class="n">plt</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
+<span class="k">for</span> <span class="n">t</span><span class="p">,</span> <span class="n">a</span><span class="p">,</span> <span class="n">b</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">Te</span><span class="p">,</span> <span class="n">W1</span><span class="p">,</span> <span class="n">W2</span><span class="p">):</span> <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">t</span><span class="si">:</span><span class="s2">6d</span><span class="si">}</span><span class="s2"> K   W = </span><span class="si">{</span><span class="n">a</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2"> Å   (× 3000: </span><span class="si">{</span><span class="n">b</span><span class="si">:</span><span class="s2">5.2f</span><span class="si">}</span><span class="s2"> Å)"</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="output_wrapper">
+<div class="output">
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_png output_subarea">
+<img alt="Figure 3" src="../../../assets/lessons/stellar-atmospheres/en-model-to-spectrum-03.png" loading="lazy" data-fig="3"/>
+</div>
+</div>
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_subarea output_stream output_stdout output_text">
+<pre>  5000 K   W = 0.27 Å   (× 3000:  1.11 Å)
+  5800 K   W = 0.45 Å   (× 3000:  3.56 Å)
+  6500 K   W = 0.54 Å   (× 3000:  7.63 Å)
+  7500 K   W = 0.68 Å   (× 3000: 15.85 Å)
+  8500 K   W = 0.78 Å   (× 3000: 22.20 Å)
+  9500 K   W = 0.77 Å   (× 3000: 22.06 Å)
+ 11000 K   W = 0.64 Å   (× 3000: 16.22 Å)
+ 13000 K   W = 0.49 Å   (× 3000: 10.42 Å)
+ 15000 K   W = 0.38 Å   (× 3000:  6.99 Å)
+</pre>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c018"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<p><strong>Figure 3.</strong> Left: the H$\beta$ profile for different effective temperatures (Lorentz width increased by a factor of 3000). Right: the equivalent width of H$\beta$ as a function of effective temperature. In both cases the peak is around 8500–9500 K.</p>
+<p>By running the same code for different effective temperatures we can see how the Balmer lines change with temperature (Figure 3). The equivalent width of H$\beta$ reaches its largest value at about 8500–9500 K, that is, in stars of spectral type A. We know the reason from the Saha and Boltzmann equations. In cooler stars there is not enough energy to excite the level $n=2$. In hotter stars most of the hydrogen is ionised. There is one more point to note: it is the <em>equivalent width</em>, not the depth of the line, that is sensitive to temperature. The central depth of a saturated line depends only on the temperature of the uppermost layers; additional absorbing atoms do not make the line deeper but broaden its wings. The equivalent widths we obtain with the increased Lorentz width ($\approx3.6$ Å for $T_{\rm eff}=5800$ K, $\approx22$ Å for 9500 K) are of the same order as observed values. But remember that this is a tuned value, not a physical calculation of Stark broadening.</p>
+<h2 id="The-limits-of-our-model-and-the-next-steps">The limits of our model and the next steps</h2><p>Our model contains all the basic parts of a real model atmosphere, but each part has been simplified on purpose. The way to professional codes is to remove these simplifications one by one:</p>
+<ol>
+<li><strong>Temperature correction.</strong> Instead of the grey $T(\tau)$, a non-grey temperature structure that conserves the flux in every layer (Unsöld–Lucy correction).</li>
+<li><strong>Convection.</strong> The density inversion that we saw in <em>Building a Model Atmosphere</em> shows that the Schwarzschild criterion is not satisfied. A convective flux must be added with mixing-length theory.</li>
+<li><strong>More opacity.</strong> Bound–free edges of elements such as He, C, N, O, Mg, Si and Fe, Rayleigh scattering, molecules (cool stars), millions of metal lines (line blanketing, ODFs or opacity sampling).</li>
+<li><strong>Line broadening.</strong> Stark broadening for hydrogen, van der Waals broadening for metals.</li>
+<li><strong>Correct treatment of scattering.</strong> We count electron scattering as true absorption, but for scattering $S_\nu\neq B_\nu$ ($S_\nu$ contains a term in $J_\nu$).</li>
+<li><strong>Departures from LTE (NLTE).</strong> Level populations computed from the equations of statistical equilibrium. This is important especially for the centres of strong lines and for hot stars.</li>
+</ol>
+<h2 id="Summary">Summary</h2><ul>
+<li>We computed the structure of the atmosphere with $\bar\kappa_R$ and its spectrum with $\kappa_\lambda$. Every wavelength has its own optical depth.</li>
+<li>The emergent flux is set roughly by the temperature at the depth $\tau_\lambda=2/3$ (Eddington–Barbier). Where the opacity is large we see higher and cooler layers; this is how absorption lines and the Balmer jump form.</li>
+<li>The equivalent width of the Balmer lines is largest around 8500–9500 K, where Boltzmann excitation and Saha ionisation balance each other.</li>
+<li>The 4% excess in the total flux is the result of using a grey temperature structure together with a non-grey opacity.</li>
+</ul>
+<h2 id="Exercises">Exercises</h2><ol>
+<li>Lower $\log g$ from 4.44 to 2.5 (a giant star). Why does the size of the Balmer jump change? (Hint: look at the electron density at $\tau_R=1$ and at the H$^-$ opacity.)</li>
+<li>Set the upper boundary of the depth grid to $\tau_0=10^{-7}$. How does the centre of H$\alpha$ change? What does this say about the surface temperature of the grey atmosphere, $T(0)=0.841\,T_{\rm eff}$?</li>
+<li>(Advanced) Using the flux error of Step 7, write a simple Unsöld–Lucy temperature correction and show that the total flux converges to $\sigma T_{\rm eff}^4$.</li>
+</ol>
+<h2 id="References">References</h2><ul>
+<li>D. F. Gray, <em>The Observation and Analysis of Stellar Photospheres</em>, 3rd ed. (2005), ch. 8 (fits for the H$^-$ opacity)</li>
+<li>D. Mihalas, <em>Stellar Atmospheres</em> (1978)</li>
+<li>G. B. Rybicki &amp; A. P. Lightman, <em>Radiative Processes in Astrophysics</em> (1979), sections 1.8 and ch. 5</li>
+<li>B. W. Carroll &amp; D. A. Ostlie, <em>An Introduction to Modern Astrophysics</em> (2007), ch. 9</li>
+<li>R. Rutten, <em>Radiative Transfer in Stellar Atmospheres</em> (lecture notes)</li>
+</ul>
+</div>
+</div>
+</div>
+
+</article><div id="article-nav" class="article-nav"></div></main><div id="site-footer"></div>
+<script src="../../../assets/catalog.js"></script><script src="../../../assets/site.js"></script>
+<script>window.MathJax={tex:{inlineMath:[["$","$"]],displayMath:[["$$","$$"]]}};</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js" async></script></body></html>

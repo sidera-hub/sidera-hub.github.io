@@ -1,0 +1,827 @@
+<!doctype html>
+<!-- Bu sayfayı tools/build_stellar_atmospheres.py üretir; elle değiştirmeyin. / Generated file; do not edit by hand. -->
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#101c30">
+<meta name="description" content="Güneş benzeri bir yıldızın atmosferinde sıcaklık, basınç, yoğunluk ve opasiteyi altı adımda hesaplayın."><title>Model Atmosfer Kurmak | SIDERA</title>
+<link rel="canonical" href="https://sidera-hub.github.io/tr/courses/stellar-atmospheres/model-atmosphere/"><link rel="alternate" hreflang="en" href="https://sidera-hub.github.io/courses/stellar-atmospheres/model-atmosphere/">
+<link rel="icon" href="../../../../assets/favicon.png" type="image/png"><link rel="stylesheet" href="../../../../assets/style.css"><link rel="stylesheet" href="../../../../assets/notebook.css"></head>
+<body data-lang="tr" data-root="../../../../" data-page="article" data-course="stellar-atmospheres" data-lesson="model-atmosphere" data-path="courses/stellar-atmospheres/model-atmosphere/">
+<a class="skip" href="#main">İçeriğe geç</a><div id="site-header"></div>
+<main id="main" class="wrap article-page" tabindex="-1">
+<article class="article notebook">
+<p class="eyebrow">Yıldız Atmosferleri</p>
+<div class="buttons lesson-actions"><a class="btn primary" href="https://colab.research.google.com/github/sidera-hub/sidera-hub.github.io/blob/main/materials/stellar-atmospheres/tr/02_Model_Atmosfer.ipynb" target="_blank" rel="noopener">Colab'da aç</a><a class="btn" href="../../../../materials/stellar-atmospheres/tr/02_Model_Atmosfer.ipynb" download>Defteri indir (.ipynb)</a><a class="btn" href="../../../../materials/stellar-atmospheres/kod/basit_model_atmosfer.py" download>basit_model_atmosfer.py</a><a class="btn" href="../../../../materials/stellar-atmospheres/ortalama_opasite_model_atmosfer.pdf" target="_blank" rel="noopener">Ders notu (PDF)</a><a class="btn" href="https://github.com/sidera-hub/sidera-hub.github.io/blob/main/materials/stellar-atmospheres/tr/02_Model_Atmosfer.ipynb" target="_blank" rel="noopener">GitHub'da gör</a></div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c001"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h1 id="Model-Atmosfer-Kurmak">Model Atmosfer Kurmak</h1><p><strong>Yıldız Atmosferleri</strong> · Dr. N. Filiz Ak, Erciyes Üniversitesi</p>
+<p><strong>Dersin sorusu:</strong> <em>Yalnızca etkin sıcaklığını ve yüzey çekim ivmesini bildiğimiz bir yıldızın atmosferinde sıcaklık, basınç ve yoğunluk derinlikle nasıl değişir?</em></p>
+<p>Şimdiye kadar öğrendiklerimizi bir araya getirerek basit bir model atmosfer kuracağız ve ondan teorik bir tayf elde edeceğiz. Amacımız profesyonel model atmosfer kodlarıyla (ATLAS, MARCS, PHOENIX, TLUSTY) yarışmak değil, bu kodların içinde <em>ne olup bittiğini</em> anlamaktır. Her adımda hangi fiziksel denklemi çözdüğümüzü ve bunu bilgisayarda nasıl yaptığımızı yan yana göreceğiz. Kodun tamamını sayfanın üstündeki düğmeyle <code>basit_model_atmosfer.py</code> adıyla da indirebilirsiniz.</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th>Adım</th>
+<th>Ne hesaplıyoruz?</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1. Derinlik ızgarası</td>
+<td>$\tau_R$ katmanları</td>
+</tr>
+<tr>
+<td>2. Sıcaklık yapısı</td>
+<td>$T(\tau_R)$, gri Eddington çözümü</td>
+</tr>
+<tr>
+<td>3. Hal denklemi ve iyonlaşma</td>
+<td>$n_e$, $n_{\rm HI}$, $n_{\rm HII}$, $\rho$</td>
+</tr>
+<tr>
+<td>4. Tekrenkli opasite</td>
+<td>$\kappa_\nu$, beş kaynak</td>
+</tr>
+<tr>
+<td>5. Rosseland ortalaması</td>
+<td>$\bar\kappa_R$</td>
+</tr>
+<tr>
+<td>6. Hidrostatik denge ve iterasyon</td>
+<td>$P(\tau_R)$</td>
+</tr>
+</tbody>
+</table></div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c002"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<nav class="toc" aria-label="Bu derste"><strong>Bu derste</strong><ol><li><a href="#Model-atmosfer-nedir?">Model atmosfer nedir?</a></li><li><a href="#Varsay%C4%B1mlar">Varsayımlar</a></li><li><a href="#Haz%C4%B1rl%C4%B1k">Hazırlık</a></li><li><a href="#Ad%C4%B1m-1:-Derinlik-%C4%B1zgaras%C4%B1">Adım 1: Derinlik ızgarası</a></li><li><a href="#Ad%C4%B1m-2:-S%C4%B1cakl%C4%B1k-yap%C4%B1s%C4%B1">Adım 2: Sıcaklık yapısı</a></li><li><a href="#Ad%C4%B1m-3:-Hal-denklemi-ve-iyonla%C5%9Fma">Adım 3: Hal denklemi ve iyonlaşma</a></li><li><a href="#Ad%C4%B1m-4:-Tekrenkli-opasite">Adım 4: Tekrenkli opasite</a></li><li><a href="#Ad%C4%B1m-5:-Rosseland-ortalamas%C4%B1">Adım 5: Rosseland ortalaması</a></li><li><a href="#Ad%C4%B1m-6:-Hidrostatik-denge-ve-iterasyon">Adım 6: Hidrostatik denge ve iterasyon</a></li><li><a href="#%C3%96zet">Özet</a></li><li><a href="#Al%C4%B1%C5%9Ft%C4%B1rmalar">Alıştırmalar</a></li><li><a href="#Kaynaklar">Kaynaklar</a></li></ol></nav><h2 id="Model-atmosfer-nedir?">Model atmosfer nedir?</h2><p>Bir model atmosfer, yıldızın tayfının oluştuğu ince dış katmanda sıcaklık, basınç, yoğunluk, elektron yoğunluğu ve opasitenin derinlikle nasıl değiştiğini veren bir tablodur. Bu niceliklerin her biri diğerlerine bağlıdır ve hepsinin birbiriyle tutarlı olması gerekir:</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th><strong>Bilinmeyen</strong></th>
+<th><strong>Belirleyen denklem</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>$T(\tau)$</td>
+<td>Işınımsal denge + ışınım geçişi (burada: gri Eddington çözümü)</td>
+</tr>
+<tr>
+<td>$P(\tau)$</td>
+<td>Hidrostatik denge, $dP/d\tau_R = g/\bar\kappa_R$</td>
+</tr>
+<tr>
+<td>$n_e,\ n_{\rm HI},\ n_{\rm HII},\ \rho$</td>
+<td>Hal denklemi + Saha denklemi + yük korunumu</td>
+</tr>
+<tr>
+<td>$\kappa_\nu,\ \bar\kappa_R$</td>
+<td>Opasite kaynakları + Rosseland ortalaması</td>
+</tr>
+<tr>
+<td>$F_\lambda$</td>
+<td>Her dalgaboyu için IGD'nin formel çözümü</td>
+</tr>
+</tbody>
+</table></div>
+<p>Döngüsel bir yapı olduğuna dikkat edin: basıncı bulmak için $\bar\kappa_R$'yi bilmemiz gerekir; $\bar\kappa_R$'yi bulmak için ise elektron yoğunluğunu, dolayısıyla basıncı bilmemiz gerekir. Bu döngüyü <em>iterasyonla</em> kıracağız.</p>
+<h2 id="Varsay%C4%B1mlar">Varsayımlar</h2><ol>
+<li><strong>Düzlemsel paralel geometri.</strong> Güneş'in fotosferi birkaç yüz km kalınlığındadır; Güneş'in yarıçapı ise yaklaşık 700 000 km'dir. Atmosferi düz katmanlar gibi düşünebiliriz. Yüzey çekim ivmesi $g$ bütün atmosfer boyunca sabittir.</li>
+<li><strong>Statik yapı.</strong> Atmosfer zamanla değişmez ve hidrostatik dengededir; rüzgâr, titreşim ve konveksiyon hareketleri yoktur.</li>
+<li><strong>Yerel termodinamik denge (LTE).</strong> Seviye nüfusları Saha ve Boltzmann denklemleriyle, kaynak fonksiyonu Planck fonksiyonuyla verilir: $S_\nu=B_\nu(T)$.</li>
+<li><strong>Işınımsal denge.</strong> Enerjinin tamamı ışınımla taşınır.</li>
+<li><strong>Gri sıcaklık yapısı.</strong> Sıcaklık yapısını Eddington gri çözümünden alacağız. Opasiteyi ise gri <em>almayacağız</em>: basıncı $\bar\kappa_R$ ile, tayfı ise $\kappa_\nu$ ile hesaplayacağız. Bu bilinçli bir tutarsızlıktır; sonuçlarını tayfı hesaplarken, Adım 7'de göreceğiz.</li>
+<li><strong>Basit bileşim.</strong> Gaz hidrojen, helyum (sayıca $N_{\rm He}/N_{\rm H}=0.085$) ve elektron veren temsili bir “metal”den ($N_{\rm M}/N_{\rm H}=10^{-4}$, iyonlaşma enerjisi 7.6 eV) oluşur. Helyumu nötr kabul ediyoruz; helyum kütleye ve parçacık sayısına katkı yapar ama opasiteye katkı yapmaz.</li>
+</ol>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c003"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h2 id="Haz%C4%B1rl%C4%B1k">Hazırlık</h2><p>Paketleri, fiziksel sabitleri ve kimyasal bileşimi tanımlayan hücre. İlk sırada bir kez çalıştırın. Bütün birimler cgs'dir. Yalnızca NumPy, SciPy ve Matplotlib gerekir.</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c004">
+<div class="input">
+<div class="prompt input_prompt">In [1]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">matplotlib.pyplot</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">plt</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">scipy.optimize</span><span class="w"> </span><span class="kn">import</span> <span class="n">brentq</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">scipy.integrate</span><span class="w"> </span><span class="kn">import</span> <span class="n">cumulative_trapezoid</span>
+
+<span class="c1"># sabitler (cgs)</span>
+<span class="n">c</span>    <span class="o">=</span> <span class="mf">2.99792458e10</span>      <span class="c1"># cm/s</span>
+<span class="n">h</span>    <span class="o">=</span> <span class="mf">6.62607015e-27</span>     <span class="c1"># erg s</span>
+<span class="n">k</span>    <span class="o">=</span> <span class="mf">1.380649e-16</span>       <span class="c1"># erg/K</span>
+<span class="n">me</span>   <span class="o">=</span> <span class="mf">9.1093837e-28</span>      <span class="c1"># g</span>
+<span class="n">mH</span>   <span class="o">=</span> <span class="mf">1.6735575e-24</span>      <span class="c1"># g</span>
+<span class="n">e</span>    <span class="o">=</span> <span class="mf">4.80320425e-10</span>     <span class="c1"># esu</span>
+<span class="n">sigT</span> <span class="o">=</span> <span class="mf">6.6524587e-25</span>      <span class="c1"># cm^2, Thomson tesir kesiti</span>
+<span class="n">sigSB</span><span class="o">=</span> <span class="mf">5.670374e-5</span>        <span class="c1"># Stefan-Boltzmann</span>
+<span class="n">eV</span>   <span class="o">=</span> <span class="mf">1.602176634e-12</span>    <span class="c1"># erg</span>
+
+<span class="c1"># kimyasal bileşim (sayıca, H = 1)</span>
+<span class="n">A_He</span>  <span class="o">=</span> <span class="mf">0.085</span>             <span class="c1"># He / H</span>
+<span class="n">A_M</span>   <span class="o">=</span> <span class="mf">1.0e-4</span>            <span class="c1"># "metal" elektron vericisi (Na, Mg, Si, Fe ... toplu)</span>
+<span class="n">chi_H</span> <span class="o">=</span> <span class="mf">13.598</span> <span class="o">*</span> <span class="n">eV</span>       <span class="c1"># H iyonlaşma enerjisi</span>
+<span class="n">chi_M</span> <span class="o">=</span> <span class="mf">7.6</span> <span class="o">*</span> <span class="n">eV</span>          <span class="c1"># temsili metal iyonlaşma enerjisi</span>
+<span class="n">chi_Hm</span><span class="o">=</span> <span class="mf">0.754</span> <span class="o">*</span> <span class="n">eV</span>        <span class="c1"># H- bağlanma enerjisi</span>
+<span class="n">mu_N</span>  <span class="o">=</span> <span class="mf">1.0</span> <span class="o">+</span> <span class="mf">4.0</span><span class="o">*</span><span class="n">A_He</span> <span class="o">+</span> <span class="mf">25.0</span><span class="o">*</span><span class="n">A_M</span>   <span class="c1"># bir H çekirdeği başına kütle (m_H biriminde)</span>
+
+<span class="n">plt</span><span class="o">.</span><span class="n">rcParams</span><span class="o">.</span><span class="n">update</span><span class="p">({</span><span class="s1">'figure.figsize'</span><span class="p">:</span> <span class="p">(</span><span class="mf">8.5</span><span class="p">,</span> <span class="mf">4.6</span><span class="p">),</span> <span class="s1">'axes.grid'</span><span class="p">:</span> <span class="kc">True</span><span class="p">,</span> <span class="s1">'grid.alpha'</span><span class="p">:</span> <span class="mf">0.3</span><span class="p">,</span> <span class="s1">'font.size'</span><span class="p">:</span> <span class="mi">11</span><span class="p">,</span>
+                     <span class="s1">'axes.spines.top'</span><span class="p">:</span> <span class="kc">False</span><span class="p">,</span> <span class="s1">'axes.spines.right'</span><span class="p">:</span> <span class="kc">False</span><span class="p">,</span> <span class="s1">'legend.frameon'</span><span class="p">:</span> <span class="kc">False</span><span class="p">})</span>
+<span class="n">S1</span><span class="p">,</span> <span class="n">S2</span><span class="p">,</span> <span class="n">S3</span><span class="p">,</span> <span class="n">S4</span><span class="p">,</span> <span class="n">S5</span> <span class="o">=</span> <span class="s1">'#257de0'</span><span class="p">,</span> <span class="s1">'#f47230'</span><span class="p">,</span> <span class="s1">'#00b894'</span><span class="p">,</span> <span class="s1">'#f2a600'</span><span class="p">,</span> <span class="s1">'#ee7fac'</span>
+</pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c005"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h2 id="Ad%C4%B1m-1:-Derinlik-%C4%B1zgaras%C4%B1">Adım 1: Derinlik ızgarası</h2><p>Atmosferi Rosseland optik derinliği $\tau_R$ ile tanımlanan katmanlara böleriz. Fiziksel nicelikler $\tau_R$ ile mertebeler mertebesi değiştiği için ızgarayı logaritmik seçeriz: $10^{-5}\le\tau_R\le10^{2}$ aralığında 90 nokta. Üst sınır, en güçlü çizgilerin merkezlerinin oluştuğu yüksek katmanları kapsayacak kadar küçük, alt sınır ise difüzyon yaklaşımının geçerli olduğu derinliğe ulaşacak kadar büyük olmalıdır.</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c006">
+<div class="input">
+<div class="prompt input_prompt">In [2]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="n">tau</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">logspace</span><span class="p">(</span><span class="o">-</span><span class="mi">5</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">90</span><span class="p">)</span>        <span class="c1"># Rosseland optik derinlik</span>
+</pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c007"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h2 id="Ad%C4%B1m-2:-S%C4%B1cakl%C4%B1k-yap%C4%B1s%C4%B1">Adım 2: Sıcaklık yapısı</h2><p>Eddington yaklaşımında ($K=J/3$) ışınımsal denge, akının derinlikle sabit kalmasını gerektirir: $dH/d\tau=0$. Momentum denklemi $dK/d\tau=H$ ile birlikte $J(\tau)=3H(\tau+q)$ elde edilir. Eddington sınır koşulu $J(0)=2H$ ise $q=2/3$ verir. LTE ve ışınımsal dengede $J=B=\sigma T^4/\pi$ ve $H=\sigma T_{\rm eff}^4/4\pi$ olduğundan:</p>
+<p>$$
+T^4(\tau_R) = \frac34\,T_{\rm eff}^4\left(\tau_R+\frac23\right). \tag{1}
+$$</p>
+<p>Bu ifadenin iki önemli sonucu vardır: $\tau_R=2/3$'te $T=T_{\rm eff}$ olur ve yüzey sıcaklığı $T(0)=2^{-1/4}T_{\rm eff}\approx0.841\,T_{\rm eff}$ ile sınırlıdır. $T_{\rm eff}=5800$ K için $T(0)\approx4880$ K'dir.</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c008">
+<div class="input">
+<div class="prompt input_prompt">In [3]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="n">Teff</span> <span class="o">=</span> <span class="mf">5800.0</span>
+<span class="n">T</span> <span class="o">=</span> <span class="p">(</span><span class="mf">0.75</span><span class="o">*</span><span class="n">Teff</span><span class="o">**</span><span class="mi">4</span><span class="o">*</span><span class="p">(</span><span class="n">tau</span> <span class="o">+</span> <span class="mi">2</span><span class="o">/</span><span class="mi">3</span><span class="p">))</span><span class="o">**</span><span class="mf">0.25</span>
+
+<span class="k">for</span> <span class="n">t0</span> <span class="ow">in</span> <span class="p">[</span><span class="mf">1e-5</span><span class="p">,</span> <span class="mi">2</span><span class="o">/</span><span class="mi">3</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">10</span><span class="p">,</span> <span class="mi">100</span><span class="p">]:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"τ_R = </span><span class="si">{</span><span class="n">t0</span><span class="si">:</span><span class="s2">8.5f</span><span class="si">}</span><span class="s2">   T = </span><span class="si">{</span><span class="p">(</span><span class="mf">0.75</span><span class="o">*</span><span class="n">Teff</span><span class="o">**</span><span class="mi">4</span><span class="o">*</span><span class="p">(</span><span class="n">t0</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">2</span><span class="o">/</span><span class="mi">3</span><span class="p">))</span><span class="o">**</span><span class="mf">0.25</span><span class="si">:</span><span class="s2">6.0f</span><span class="si">}</span><span class="s2"> K"</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="output_wrapper">
+<div class="output">
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_subarea output_stream output_stdout output_text">
+<pre>τ_R =  0.00001   T =   4877 K
+τ_R =  0.66667   T =   5800 K
+τ_R =  1.00000   T =   6133 K
+τ_R = 10.00000   T =   9754 K
+τ_R = 100.00000   T =  17097 K
+</pre>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c009"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h2 id="Ad%C4%B1m-3:-Hal-denklemi-ve-iyonla%C5%9Fma">Adım 3: Hal denklemi ve iyonlaşma</h2><p>Verilen bir $P$ ve $T$ için gazın içeriğini bulmamız gerekir. İdeal gaz yasasına göre toplam parçacık yoğunluğu</p>
+<p>$$
+n_{\rm top} = \frac{P}{kT} = n_{\rm N} + n_e,
+\qquad n_{\rm N} = n_{\rm H}\,(1 + A_{\rm He} + A_{\rm M}) \tag{2}
+$$</p>
+<p>dir. Burada $n_{\rm H}$ toplam hidrojen çekirdeği sayısı, $A$'lar ise sayıca bolluklardır. Hidrojen ve metal için Saha denklemi,</p>
+<p>$$
+\frac{n_{i+1}\,n_e}{n_i} = \Phi(T) = \frac{2U_{i+1}}{U_i}\left(\frac{2\pi m_e kT}{h^2}\right)^{3/2}
+e^{-\chi/kT}, \tag{3}
+$$</p>
+<p>iyonlaşma kesrini $x=\Phi/(n_e+\Phi)$ olarak verir. Yük korunumu ise</p>
+<p>$$
+n_e = n_{\rm H}\left(x_{\rm H} + A_{\rm M}\,x_{\rm M}\right) \tag{4}
+$$</p>
+<p>ister. Bu denklem $n_e$ için doğrusal değildir ($x$'ler $n_e$'ye bağlıdır). Kodda bir kök bulma yöntemiyle (<code>brentq</code>) çözülür. $n_e$ bulunduktan sonra yoğunluk $\rho = n_{\rm H}\,m_{\rm H}\,(1+4A_{\rm He}+25A_{\rm M})$ olur.</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c010">
+<div class="input">
+<div class="prompt input_prompt">In [4]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="k">def</span><span class="w"> </span><span class="nf">saha_phi</span><span class="p">(</span><span class="n">T</span><span class="p">,</span> <span class="n">chi</span><span class="p">,</span> <span class="n">g_ratio</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""n_(i+1) n_e / n_i  (cm^-3);  g_ratio = 2 U_(i+1)/U_i"""</span>
+    <span class="k">return</span> <span class="n">g_ratio</span> <span class="o">*</span> <span class="p">(</span><span class="mi">2</span><span class="o">*</span><span class="n">np</span><span class="o">.</span><span class="n">pi</span><span class="o">*</span><span class="n">me</span><span class="o">*</span><span class="n">k</span><span class="o">*</span><span class="n">T</span><span class="o">/</span><span class="n">h</span><span class="o">**</span><span class="mi">2</span><span class="p">)</span><span class="o">**</span><span class="mf">1.5</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="o">-</span><span class="n">chi</span><span class="o">/</span><span class="p">(</span><span class="n">k</span><span class="o">*</span><span class="n">T</span><span class="p">))</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">gaz_durumu</span><span class="p">(</span><span class="n">P</span><span class="p">,</span> <span class="n">T</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Verilen gaz basıncı P ve sıcaklık T için n_e, n_HI, n_HII, rho döndürür."""</span>
+    <span class="n">phiH</span> <span class="o">=</span> <span class="n">saha_phi</span><span class="p">(</span><span class="n">T</span><span class="p">,</span> <span class="n">chi_H</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">)</span>        <span class="c1"># 2*U(HII)/U(HI) = 2*1/2 = 1</span>
+    <span class="n">phiM</span> <span class="o">=</span> <span class="n">saha_phi</span><span class="p">(</span><span class="n">T</span><span class="p">,</span> <span class="n">chi_M</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">)</span>        <span class="c1"># temsili metal için kabaca 1</span>
+    <span class="n">ntot</span> <span class="o">=</span> <span class="n">P</span><span class="o">/</span><span class="p">(</span><span class="n">k</span><span class="o">*</span><span class="n">T</span><span class="p">)</span>                        <span class="c1"># toplam parçacık sayısı (çekirdek + elektron)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">denge</span><span class="p">(</span><span class="n">ne</span><span class="p">):</span>                        <span class="c1"># n_e için yük + parçacık korunumu</span>
+        <span class="n">nH</span> <span class="o">=</span> <span class="p">(</span><span class="n">ntot</span> <span class="o">-</span> <span class="n">ne</span><span class="p">)</span><span class="o">/</span><span class="p">(</span><span class="mf">1.0</span> <span class="o">+</span> <span class="n">A_He</span> <span class="o">+</span> <span class="n">A_M</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">ne</span> <span class="o">-</span> <span class="n">nH</span><span class="o">*</span><span class="p">(</span><span class="n">phiH</span><span class="o">/</span><span class="p">(</span><span class="n">ne</span> <span class="o">+</span> <span class="n">phiH</span><span class="p">)</span> <span class="o">+</span> <span class="n">A_M</span><span class="o">*</span><span class="n">phiM</span><span class="o">/</span><span class="p">(</span><span class="n">ne</span> <span class="o">+</span> <span class="n">phiM</span><span class="p">))</span>
+
+    <span class="n">ne</span> <span class="o">=</span> <span class="n">brentq</span><span class="p">(</span><span class="n">denge</span><span class="p">,</span> <span class="mf">1e-30</span><span class="o">*</span><span class="n">ntot</span><span class="p">,</span> <span class="mf">0.5</span><span class="o">*</span><span class="n">ntot</span><span class="o">*</span><span class="p">(</span><span class="mi">1</span> <span class="o">-</span> <span class="mf">1e-12</span><span class="p">),</span> <span class="n">xtol</span><span class="o">=</span><span class="mf">1e-40</span><span class="p">,</span> <span class="n">rtol</span><span class="o">=</span><span class="mf">1e-12</span><span class="p">)</span>
+    <span class="n">nH</span>   <span class="o">=</span> <span class="p">(</span><span class="n">ntot</span> <span class="o">-</span> <span class="n">ne</span><span class="p">)</span><span class="o">/</span><span class="p">(</span><span class="mf">1.0</span> <span class="o">+</span> <span class="n">A_He</span> <span class="o">+</span> <span class="n">A_M</span><span class="p">)</span>  <span class="c1"># toplam H çekirdeği</span>
+    <span class="n">nHII</span> <span class="o">=</span> <span class="n">nH</span><span class="o">*</span><span class="n">phiH</span><span class="o">/</span><span class="p">(</span><span class="n">ne</span> <span class="o">+</span> <span class="n">phiH</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">ne</span><span class="p">,</span> <span class="n">nH</span> <span class="o">-</span> <span class="n">nHII</span><span class="p">,</span> <span class="n">nHII</span><span class="p">,</span> <span class="n">nH</span><span class="o">*</span><span class="n">mu_N</span><span class="o">*</span><span class="n">mH</span>
+</pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c011">
+<div class="input">
+<div class="prompt input_prompt">In [5]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="n">Tx</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">linspace</span><span class="p">(</span><span class="mi">4500</span><span class="p">,</span> <span class="mi">12000</span><span class="p">,</span> <span class="mi">150</span><span class="p">)</span>
+<span class="n">ne</span><span class="p">,</span> <span class="n">nHI</span><span class="p">,</span> <span class="n">nHII</span><span class="p">,</span> <span class="n">rho</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="n">gaz_durumu</span><span class="p">(</span><span class="mf">1e5</span><span class="p">,</span> <span class="n">Ti</span><span class="p">)</span> <span class="k">for</span> <span class="n">Ti</span> <span class="ow">in</span> <span class="n">Tx</span><span class="p">])</span><span class="o">.</span><span class="n">T</span>
+
+<span class="n">fig</span><span class="p">,</span> <span class="n">axes</span> <span class="o">=</span> <span class="n">plt</span><span class="o">.</span><span class="n">subplots</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mi">12</span><span class="p">,</span> <span class="mf">4.2</span><span class="p">))</span>
+<span class="n">axes</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">semilogy</span><span class="p">(</span><span class="n">Tx</span><span class="p">,</span> <span class="n">nHII</span><span class="o">/</span><span class="p">(</span><span class="n">nHI</span> <span class="o">+</span> <span class="n">nHII</span><span class="p">),</span> <span class="n">color</span><span class="o">=</span><span class="n">S1</span><span class="p">,</span> <span class="n">lw</span><span class="o">=</span><span class="mi">2</span><span class="p">);</span> <span class="n">axes</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="n">xlabel</span><span class="o">=</span><span class="s1">'T (K)'</span><span class="p">,</span> <span class="n">ylabel</span><span class="o">=</span><span class="s1">'hidrojenin iyonlaşma kesri'</span><span class="p">)</span>
+<span class="n">axes</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">Tx</span><span class="p">,</span> <span class="mi">1</span> <span class="o">-</span> <span class="n">nHII</span><span class="o">/</span><span class="n">ne</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="n">S2</span><span class="p">,</span> <span class="n">lw</span><span class="o">=</span><span class="mi">2</span><span class="p">);</span> <span class="n">axes</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="n">xlabel</span><span class="o">=</span><span class="s1">'T (K)'</span><span class="p">,</span> <span class="n">ylabel</span><span class="o">=</span><span class="s1">'metallerden gelen elektronların payı'</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">tight_layout</span><span class="p">();</span> <span class="n">plt</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="output_wrapper">
+<div class="output">
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_png output_subarea">
+<img alt="Şekil 1" src="../../../../assets/lessons/stellar-atmospheres/tr-model-atmosphere-01.png" loading="lazy" data-fig="1"/>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c012"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<p><strong>Şekil 1.</strong> Gaz basıncı $10^5$ dyn cm$^{-2}$ olan bir gazda hidrojenin iyonlaşma kesri (sol) ve elektronların metallerden gelen payı (sağ). Metaller soğuk gazda hemen hemen bütün elektronları sağlar; sıcaklık 7000 K'i geçince elektronların kaynağı hidrojen olur.</p>
+<blockquote>
+<p><strong>Güneş'in fotosferinde elektronlar nereden gelir?</strong></p>
+<p>Modelimizin $\tau_R\approx1$ katmanında ($T\approx6200$ K) hidrojenin yalnızca on binde ikisi iyonlaşmıştır; elektronların yaklaşık üçte biri metallerden gelir. Daha yukarıdaki soğuk katmanlarda ($\tau_R\sim10^{-3}$, $T\approx4900$ K) bu oran %90'ı aşar. (Izgaranın en üstünde gaz o kadar seyrektir ki, az sayıda elektronla yeniden birleşme zorlaşır; hidrojenin payı orada tekrar artar.) Metallerin bolluğu hidrojenin yalnızca on binde biri olduğu halde iyonlaşma enerjileri düşük olduğu için elektronların büyük kısmını onlar sağlar. H$^-$ opasitesi $n_e$ ile orantılı olduğundan, <strong>Güneş benzeri yıldızların sürekli opasitesi metal bolluğuna duyarlıdır</strong>. $\bar\kappa_{\rm H^-}$ formülündeki $Z$ çarpanının kaynağı budur.</p>
+</blockquote>
+<h2 id="Ad%C4%B1m-4:-Tekrenkli-opasite">Adım 4: Tekrenkli opasite</h2><p>Her katmanda, geniş bir frekans aralığında (500 Å ile 20 $\mu$m arası) beş opasite kaynağını hesaplayıp toplarız:</p>
+<ol>
+<li><p><strong>H$^-$ bağlı–serbest.</strong> Önce H$^-$ iyonlarının sayısını Saha denkleminden buluruz. H$^-$'nin bağlanma enerjisi yalnızca $0.754$ eV'dir ve tek bir bağlı seviyesi vardır ($U_{\rm H^-}=1$):</p>
+<p>$$
+n_{\rm H^-} = n_{\rm HI}\,n_e\;\frac{1}{4}\left(\frac{h^2}{2\pi m_ekT}\right)^{3/2}e^{0.754\,{\rm eV}/kT}. \tag{5}
+$$</p>
+<p>Tesir kesiti için Gray (2005)'in polinom uyumlamasını kullanırız. Tesir kesiti yaklaşık 8500 Å'da $4\times10^{-17}$ cm$^2$ ile tepe yapar ve eşik dalgaboyu olan 16 419 Å'da sıfıra düşer.</p>
+</li>
+<li><p><strong>H$^-$ serbest–serbest.</strong> Nötr bir hidrojen atomunun alanında ivmelenen serbest elektronların soğurmasıdır. Gray (2005) uyumlaması ile hesaplanır ve kızılötede baskın hale gelir.</p>
+</li>
+<li><p><strong>H I bağlı–serbest.</strong> Hidrojen benzeri tesir kesiti $\sigma_n(\nu)=2.815\times10^{29}\,n^{-5}\nu^{-3}$ cm$^2$ ($\nu\ge\nu_n$, Gaunt çarpanı 1 alınmıştır) ile $n=1$–10 seviyeleri toplanır. Seviye nüfusları Boltzmann dağılımından gelir: $n_n=n_{\rm HI}\,(2n^2/U)\,e^{-\chi_{\rm H}(1-1/n^2)/kT}$.</p>
+</li>
+<li><p><strong>H I serbest–serbest.</strong> Gaunt çarpanı 1 alınarak: $\alpha_\nu^{\rm ff}=3.7\times10^{8}\,T^{-1/2}n_en_p\nu^{-3}(1-e^{-h\nu/kT})$ cm$^{-1}$.</p>
+</li>
+<li><p><strong>Elektron (Thomson) saçılması.</strong> $\sigma_T\,n_e$.</p>
+</li>
+</ol>
+<p>Hepsi hacim başına (cm$^{-1}$) hesaplanır ve $\rho$'ya bölünerek kütle başına opasiteye ($\rm cm^2\,g^{-1}$) çevrilir. Sonuç Şekil 2'de gösterilmiştir. Güneş benzeri bir yıldızın görünür ve yakın kızılöte sürekliliğini neredeyse tamamen H$^-$ iyonu belirler. Balmer kenarının (3646 Å) mavi tarafında ise H I bağlı–serbest opasitesi bir sıçrama yapar.</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c013">
+<div class="input">
+<div class="prompt input_prompt">In [6]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="n">_a</span> <span class="o">=</span> <span class="p">[</span><span class="mf">1.99654</span><span class="p">,</span> <span class="o">-</span><span class="mf">1.18267e-5</span><span class="p">,</span> <span class="mf">2.64243e-6</span><span class="p">,</span> <span class="o">-</span><span class="mf">4.40524e-10</span><span class="p">,</span>
+      <span class="mf">3.23992e-14</span><span class="p">,</span> <span class="o">-</span><span class="mf">1.39568e-18</span><span class="p">,</span> <span class="mf">2.78701e-23</span><span class="p">]</span>           <span class="c1"># Gray (2005) H- bf uyumlaması</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">sigma_Hminus_bf</span><span class="p">(</span><span class="n">lam_A</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""H- bağlı-serbest tesir kesiti (cm^2); lam_A: Angstrom. Eşik 16419 A."""</span>
+    <span class="n">lam</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">lam_A</span><span class="p">,</span> <span class="nb">float</span><span class="p">)</span>
+    <span class="n">s</span> <span class="o">=</span> <span class="nb">sum</span><span class="p">(</span><span class="n">a</span><span class="o">*</span><span class="n">lam</span><span class="o">**</span><span class="n">i</span> <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">a</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">_a</span><span class="p">))</span> <span class="o">*</span> <span class="mf">1e-18</span>
+    <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">lam</span> <span class="o">&lt;</span> <span class="mf">16419.0</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">clip</span><span class="p">(</span><span class="n">s</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="kc">None</span><span class="p">),</span> <span class="mf">0.0</span><span class="p">)</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">kappa_Hminus_ff_perH</span><span class="p">(</span><span class="n">lam_A</span><span class="p">,</span> <span class="n">T</span><span class="p">,</span> <span class="n">Pe</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""H- serbest-serbest; nötr H atomu başına (cm^2), Gray (2005) uyumlaması."""</span>
+    <span class="n">L</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">log10</span><span class="p">(</span><span class="n">lam_A</span><span class="p">)</span>
+    <span class="n">f0</span> <span class="o">=</span> <span class="o">-</span><span class="mf">2.2763</span> <span class="o">-</span> <span class="mf">1.6850</span><span class="o">*</span><span class="n">L</span> <span class="o">+</span> <span class="mf">0.76661</span><span class="o">*</span><span class="n">L</span><span class="o">**</span><span class="mi">2</span> <span class="o">-</span> <span class="mf">0.053346</span><span class="o">*</span><span class="n">L</span><span class="o">**</span><span class="mi">3</span>
+    <span class="n">f1</span> <span class="o">=</span> <span class="mf">15.2827</span> <span class="o">-</span> <span class="mf">9.2846</span><span class="o">*</span><span class="n">L</span> <span class="o">+</span> <span class="mf">1.99381</span><span class="o">*</span><span class="n">L</span><span class="o">**</span><span class="mi">2</span> <span class="o">-</span> <span class="mf">0.142631</span><span class="o">*</span><span class="n">L</span><span class="o">**</span><span class="mi">3</span>
+    <span class="n">f2</span> <span class="o">=</span> <span class="o">-</span><span class="mf">197.789</span> <span class="o">+</span> <span class="mf">190.266</span><span class="o">*</span><span class="n">L</span> <span class="o">-</span> <span class="mf">67.9775</span><span class="o">*</span><span class="n">L</span><span class="o">**</span><span class="mi">2</span> <span class="o">+</span> <span class="mf">10.6913</span><span class="o">*</span><span class="n">L</span><span class="o">**</span><span class="mi">3</span> <span class="o">-</span> <span class="mf">0.625151</span><span class="o">*</span><span class="n">L</span><span class="o">**</span><span class="mi">4</span>
+    <span class="n">lt</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">log10</span><span class="p">(</span><span class="mf">5040.0</span><span class="o">/</span><span class="n">T</span><span class="p">)</span>
+    <span class="k">return</span> <span class="mf">1e-26</span> <span class="o">*</span> <span class="n">Pe</span> <span class="o">*</span> <span class="mi">10</span><span class="o">**</span><span class="p">(</span><span class="n">f0</span> <span class="o">+</span> <span class="n">f1</span><span class="o">*</span><span class="n">lt</span> <span class="o">+</span> <span class="n">f2</span><span class="o">*</span><span class="n">lt</span><span class="o">**</span><span class="mi">2</span><span class="p">)</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">opasite_bilesenleri</span><span class="p">(</span><span class="n">nu</span><span class="p">,</span> <span class="n">T</span><span class="p">,</span> <span class="n">P</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Tekrenkli opasite bileşenleri (cm^2/g), sözlük olarak; ayrıca yoğunluk."""</span>
+    <span class="n">ne</span><span class="p">,</span> <span class="n">nHI</span><span class="p">,</span> <span class="n">nHII</span><span class="p">,</span> <span class="n">rho</span> <span class="o">=</span> <span class="n">gaz_durumu</span><span class="p">(</span><span class="n">P</span><span class="p">,</span> <span class="n">T</span><span class="p">)</span>
+    <span class="n">lam_A</span> <span class="o">=</span> <span class="n">c</span><span class="o">/</span><span class="n">nu</span><span class="o">*</span><span class="mf">1e8</span>
+    <span class="n">stim</span> <span class="o">=</span> <span class="o">-</span><span class="n">np</span><span class="o">.</span><span class="n">expm1</span><span class="p">(</span><span class="o">-</span><span class="n">h</span><span class="o">*</span><span class="n">nu</span><span class="o">/</span><span class="p">(</span><span class="n">k</span><span class="o">*</span><span class="n">T</span><span class="p">))</span>         <span class="c1"># (1 - e^{-h nu/kT}) uyarılmış salma düzeltmesi</span>
+
+    <span class="c1"># 1. H- bağlı-serbest: n(H-) Saha'dan</span>
+    <span class="n">n_Hm</span> <span class="o">=</span> <span class="n">nHI</span><span class="o">*</span><span class="n">ne</span><span class="o">*</span><span class="mf">0.25</span><span class="o">*</span><span class="p">(</span><span class="n">h</span><span class="o">**</span><span class="mi">2</span><span class="o">/</span><span class="p">(</span><span class="mi">2</span><span class="o">*</span><span class="n">np</span><span class="o">.</span><span class="n">pi</span><span class="o">*</span><span class="n">me</span><span class="o">*</span><span class="n">k</span><span class="o">*</span><span class="n">T</span><span class="p">))</span><span class="o">**</span><span class="mf">1.5</span><span class="o">*</span><span class="n">np</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="n">chi_Hm</span><span class="o">/</span><span class="p">(</span><span class="n">k</span><span class="o">*</span><span class="n">T</span><span class="p">))</span>
+    <span class="n">k_Hm_bf</span> <span class="o">=</span> <span class="n">n_Hm</span><span class="o">*</span><span class="n">sigma_Hminus_bf</span><span class="p">(</span><span class="n">lam_A</span><span class="p">)</span><span class="o">*</span><span class="n">stim</span>
+    <span class="c1"># 2. H- serbest-serbest (Gray uyumlaması uyarılmış salmayı zaten içerir)</span>
+    <span class="n">k_Hm_ff</span> <span class="o">=</span> <span class="n">nHI</span><span class="o">*</span><span class="n">kappa_Hminus_ff_perH</span><span class="p">(</span><span class="n">lam_A</span><span class="p">,</span> <span class="n">T</span><span class="p">,</span> <span class="n">ne</span><span class="o">*</span><span class="n">k</span><span class="o">*</span><span class="n">T</span><span class="p">)</span>
+    <span class="c1"># 3. H I bağlı-serbest: hidrojen benzeri, n = 1..10 seviyeleri, Gaunt = 1</span>
+    <span class="n">k_HI_bf</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros_like</span><span class="p">(</span><span class="n">nu</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">n</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">11</span><span class="p">):</span>
+        <span class="n">N_n</span> <span class="o">=</span> <span class="n">nHI</span><span class="o">*</span><span class="mi">2</span><span class="o">*</span><span class="n">n</span><span class="o">**</span><span class="mi">2</span><span class="o">/</span><span class="mf">2.0</span><span class="o">*</span><span class="n">np</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="o">-</span><span class="n">chi_H</span><span class="o">*</span><span class="p">(</span><span class="mi">1</span> <span class="o">-</span> <span class="mi">1</span><span class="o">/</span><span class="n">n</span><span class="o">**</span><span class="mi">2</span><span class="p">)</span><span class="o">/</span><span class="p">(</span><span class="n">k</span><span class="o">*</span><span class="n">T</span><span class="p">))</span>
+        <span class="n">k_HI_bf</span> <span class="o">+=</span> <span class="n">N_n</span><span class="o">*</span><span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">nu</span> <span class="o">&gt;=</span> <span class="n">chi_H</span><span class="o">/</span><span class="p">(</span><span class="n">h</span><span class="o">*</span><span class="n">n</span><span class="o">**</span><span class="mi">2</span><span class="p">),</span> <span class="mf">2.815e29</span><span class="o">/</span><span class="p">(</span><span class="n">n</span><span class="o">**</span><span class="mi">5</span><span class="o">*</span><span class="n">nu</span><span class="o">**</span><span class="mi">3</span><span class="p">),</span> <span class="mf">0.0</span><span class="p">)</span>
+    <span class="n">k_HI_bf</span> <span class="o">*=</span> <span class="n">stim</span>
+    <span class="c1"># 4. H I serbest-serbest (Rybicki &amp; Lightman 5.18b, g_ff = 1)</span>
+    <span class="n">k_HI_ff</span> <span class="o">=</span> <span class="mf">3.7e8</span><span class="o">*</span><span class="n">T</span><span class="o">**-</span><span class="mf">0.5</span><span class="o">*</span><span class="n">ne</span><span class="o">*</span><span class="n">nHII</span><span class="o">*</span><span class="n">nu</span><span class="o">**-</span><span class="mi">3</span><span class="o">*</span><span class="n">stim</span>
+    <span class="c1"># 5. Thomson saçılması</span>
+    <span class="n">k_es</span> <span class="o">=</span> <span class="n">sigT</span><span class="o">*</span><span class="n">ne</span><span class="o">*</span><span class="n">np</span><span class="o">.</span><span class="n">ones_like</span><span class="p">(</span><span class="n">nu</span><span class="p">)</span>
+    <span class="k">return</span> <span class="nb">dict</span><span class="p">(</span><span class="n">Hm_bf</span><span class="o">=</span><span class="n">k_Hm_bf</span><span class="o">/</span><span class="n">rho</span><span class="p">,</span> <span class="n">Hm_ff</span><span class="o">=</span><span class="n">k_Hm_ff</span><span class="o">/</span><span class="n">rho</span><span class="p">,</span> <span class="n">HI_bf</span><span class="o">=</span><span class="n">k_HI_bf</span><span class="o">/</span><span class="n">rho</span><span class="p">,</span> <span class="n">HI_ff</span><span class="o">=</span><span class="n">k_HI_ff</span><span class="o">/</span><span class="n">rho</span><span class="p">,</span> <span class="n">es</span><span class="o">=</span><span class="n">k_es</span><span class="o">/</span><span class="n">rho</span><span class="p">),</span> <span class="n">rho</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">kappa_nu</span><span class="p">(</span><span class="n">nu</span><span class="p">,</span> <span class="n">T</span><span class="p">,</span> <span class="n">P</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Toplam tekrenkli opasite (cm^2/g) ve yoğunluk"""</span>
+    <span class="n">comp</span><span class="p">,</span> <span class="n">rho</span> <span class="o">=</span> <span class="n">opasite_bilesenleri</span><span class="p">(</span><span class="n">nu</span><span class="p">,</span> <span class="n">T</span><span class="p">,</span> <span class="n">P</span><span class="p">)</span>
+    <span class="k">return</span> <span class="nb">sum</span><span class="p">(</span><span class="n">comp</span><span class="o">.</span><span class="n">values</span><span class="p">()),</span> <span class="n">rho</span>
+</pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c014">
+<div class="input">
+<div class="prompt input_prompt">In [7]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="n">lam</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">logspace</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">log10</span><span class="p">(</span><span class="mi">800</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">log10</span><span class="p">(</span><span class="mf">2.5e4</span><span class="p">),</span> <span class="mi">3000</span><span class="p">)</span>          <span class="c1"># Å</span>
+<span class="n">fig</span><span class="p">,</span> <span class="n">axes</span> <span class="o">=</span> <span class="n">plt</span><span class="o">.</span><span class="n">subplots</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mi">14</span><span class="p">,</span> <span class="mf">4.8</span><span class="p">),</span> <span class="n">sharey</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">ax</span><span class="p">,</span> <span class="n">Tk</span><span class="p">,</span> <span class="n">Pk</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">axes</span><span class="p">,</span> <span class="p">[</span><span class="mi">6200</span><span class="p">,</span> <span class="mi">10000</span><span class="p">],</span> <span class="p">[</span><span class="mf">1.6e5</span><span class="p">,</span> <span class="mf">3e3</span><span class="p">]):</span>
+    <span class="n">comp</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">opasite_bilesenleri</span><span class="p">(</span><span class="n">c</span><span class="o">/</span><span class="p">(</span><span class="n">lam</span><span class="o">*</span><span class="mf">1e-8</span><span class="p">),</span> <span class="n">Tk</span><span class="p">,</span> <span class="n">Pk</span><span class="p">)</span>
+    <span class="n">ax</span><span class="o">.</span><span class="n">loglog</span><span class="p">(</span><span class="n">lam</span><span class="p">,</span> <span class="nb">sum</span><span class="p">(</span><span class="n">comp</span><span class="o">.</span><span class="n">values</span><span class="p">()),</span> <span class="s1">'k'</span><span class="p">,</span> <span class="n">lw</span><span class="o">=</span><span class="mf">2.4</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="s1">'toplam'</span><span class="p">)</span>
+    <span class="k">for</span> <span class="p">(</span><span class="n">ad</span><span class="p">,</span> <span class="n">y</span><span class="p">),</span> <span class="n">etiket</span><span class="p">,</span> <span class="n">renk</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">comp</span><span class="o">.</span><span class="n">items</span><span class="p">(),</span> <span class="p">[</span><span class="s1">'H$^-$ b–s'</span><span class="p">,</span> <span class="s1">'H$^-$ s–s'</span><span class="p">,</span> <span class="s1">'H I b–s'</span><span class="p">,</span> <span class="s1">'H I s–s'</span><span class="p">,</span> <span class="s1">'elektron saçılması'</span><span class="p">],</span> <span class="p">[</span><span class="n">S1</span><span class="p">,</span> <span class="n">S2</span><span class="p">,</span> <span class="n">S3</span><span class="p">,</span> <span class="n">S4</span><span class="p">,</span> <span class="n">S5</span><span class="p">]):</span>
+        <span class="n">ax</span><span class="o">.</span><span class="n">loglog</span><span class="p">(</span><span class="n">lam</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">y</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span><span class="p">),</span> <span class="n">color</span><span class="o">=</span><span class="n">renk</span><span class="p">,</span> <span class="n">lw</span><span class="o">=</span><span class="mf">1.5</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="n">etiket</span><span class="p">)</span>
+    <span class="n">ax</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="n">xlabel</span><span class="o">=</span><span class="s1">'Dalgaboyu (Å)'</span><span class="p">,</span> <span class="n">ylim</span><span class="o">=</span><span class="p">(</span><span class="mf">1e-6</span><span class="p">,</span> <span class="mf">1e5</span><span class="p">),</span> <span class="n">title</span><span class="o">=</span><span class="sa">f</span><span class="s1">'T = </span><span class="si">{</span><span class="n">Tk</span><span class="si">}</span><span class="s1"> K,  P = </span><span class="si">{</span><span class="n">Pk</span><span class="si">:</span><span class="s1">.1e</span><span class="si">}</span><span class="s1"> dyn cm$^</span><span class="se">{{</span><span class="s1">-2</span><span class="se">}}</span><span class="s1">$'</span><span class="p">)</span>
+<span class="n">axes</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">set_ylabel</span><span class="p">(</span><span class="sa">r</span><span class="s1">'$\kappa_\lambda$ (cm$^2$ g$^{-1}$)'</span><span class="p">);</span> <span class="n">axes</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">legend</span><span class="p">(</span><span class="n">fontsize</span><span class="o">=</span><span class="mi">9</span><span class="p">,</span> <span class="n">ncol</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">loc</span><span class="o">=</span><span class="s1">'lower left'</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">tight_layout</span><span class="p">();</span> <span class="n">plt</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="output_wrapper">
+<div class="output">
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_png output_subarea">
+<img alt="Şekil 2" src="../../../../assets/lessons/stellar-atmospheres/tr-model-atmosphere-02.png" loading="lazy" data-fig="2"/>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c015"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<p><strong>Şekil 2.</strong> Tekrenkli opasite ve bileşenleri. Sol: Güneş benzeri bir yıldızın $\tau_R\approx1$ katmanı. Sağ: daha sıcak ve daha seyrek bir gaz. H$^-$ iyonları sıcak gazda dağılır; opasiteyi bu kez hidrojen atomlarının bağlı–serbest soğurması belirler ve Balmer kenarındaki sıçrama çok büyür.</p>
+<h2 id="Ad%C4%B1m-5:-Rosseland-ortalamas%C4%B1">Adım 5: Rosseland ortalaması</h2><p>Rosseland ortalamasını,</p>
+<p>$$
+\frac{1}{\bar\kappa_R} = \frac{\int_0^\infty \kappa_\nu^{-1}\,(\partial B_\nu/\partial T)\,d\nu}{\int_0^\infty (\partial B_\nu/\partial T)\,d\nu},
+$$</p>
+<p>sayısal olarak, logaritmik bir frekans ızgarası üzerinde yamuk (trapez) kuralıyla hesaplarız. $\partial B_\nu/\partial T$'yi yazarken $e^{x}$ yerine $e^{-x}$ kullanmak, yüksek frekanslarda sayısal taşmayı önler:</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c016">
+<div class="input">
+<div class="prompt input_prompt">In [8]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="n">NU_GRID</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">logspace</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">log10</span><span class="p">(</span><span class="n">c</span><span class="o">/</span><span class="mf">2.0e-3</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">log10</span><span class="p">(</span><span class="n">c</span><span class="o">/</span><span class="mf">5.0e-6</span><span class="p">),</span> <span class="mi">3000</span><span class="p">)</span>   <span class="c1"># 20 mikron ... 500 A</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">planck_nu</span><span class="p">(</span><span class="n">nu</span><span class="p">,</span> <span class="n">T</span><span class="p">):</span>
+    <span class="k">return</span> <span class="mi">2</span><span class="o">*</span><span class="n">h</span><span class="o">*</span><span class="n">nu</span><span class="o">**</span><span class="mi">3</span><span class="o">/</span><span class="n">c</span><span class="o">**</span><span class="mi">2</span> <span class="o">/</span> <span class="n">np</span><span class="o">.</span><span class="n">expm1</span><span class="p">(</span><span class="n">h</span><span class="o">*</span><span class="n">nu</span><span class="o">/</span><span class="p">(</span><span class="n">k</span><span class="o">*</span><span class="n">T</span><span class="p">))</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">dBdT_nu</span><span class="p">(</span><span class="n">nu</span><span class="p">,</span> <span class="n">T</span><span class="p">):</span>
+    <span class="n">x</span> <span class="o">=</span> <span class="n">h</span><span class="o">*</span><span class="n">nu</span><span class="o">/</span><span class="p">(</span><span class="n">k</span><span class="o">*</span><span class="n">T</span><span class="p">)</span>
+    <span class="n">ex</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="o">-</span><span class="n">x</span><span class="p">)</span>                       <span class="c1"># taşmayı önlemek için e^{-x} ile yazıyoruz</span>
+    <span class="k">return</span> <span class="mi">2</span><span class="o">*</span><span class="n">h</span><span class="o">**</span><span class="mi">2</span><span class="o">*</span><span class="n">nu</span><span class="o">**</span><span class="mi">4</span><span class="o">/</span><span class="p">(</span><span class="n">c</span><span class="o">**</span><span class="mi">2</span><span class="o">*</span><span class="n">k</span><span class="o">*</span><span class="n">T</span><span class="o">**</span><span class="mi">2</span><span class="p">)</span> <span class="o">*</span> <span class="n">ex</span><span class="o">/</span><span class="p">(</span><span class="mf">1.0</span> <span class="o">-</span> <span class="n">ex</span><span class="p">)</span><span class="o">**</span><span class="mi">2</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">rosseland</span><span class="p">(</span><span class="n">T</span><span class="p">,</span> <span class="n">P</span><span class="p">,</span> <span class="n">nu</span><span class="o">=</span><span class="n">NU_GRID</span><span class="p">):</span>
+    <span class="n">kap</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">kappa_nu</span><span class="p">(</span><span class="n">nu</span><span class="p">,</span> <span class="n">T</span><span class="p">,</span> <span class="n">P</span><span class="p">)</span>           <span class="c1"># Adım 4: toplam tekrenkli opasite</span>
+    <span class="n">w</span> <span class="o">=</span> <span class="n">dBdT_nu</span><span class="p">(</span><span class="n">nu</span><span class="p">,</span> <span class="n">T</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">trapezoid</span><span class="p">(</span><span class="n">w</span><span class="p">,</span> <span class="n">nu</span><span class="p">)</span><span class="o">/</span><span class="n">np</span><span class="o">.</span><span class="n">trapezoid</span><span class="p">(</span><span class="n">w</span><span class="o">/</span><span class="n">kap</span><span class="p">,</span> <span class="n">nu</span><span class="p">)</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">planck_ort</span><span class="p">(</span><span class="n">T</span><span class="p">,</span> <span class="n">P</span><span class="p">,</span> <span class="n">nu</span><span class="o">=</span><span class="n">NU_GRID</span><span class="p">):</span>
+    <span class="n">kap</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">kappa_nu</span><span class="p">(</span><span class="n">nu</span><span class="p">,</span> <span class="n">T</span><span class="p">,</span> <span class="n">P</span><span class="p">)</span>
+    <span class="n">B</span> <span class="o">=</span> <span class="n">planck_nu</span><span class="p">(</span><span class="n">nu</span><span class="p">,</span> <span class="n">T</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">trapezoid</span><span class="p">(</span><span class="n">kap</span><span class="o">*</span><span class="n">B</span><span class="p">,</span> <span class="n">nu</span><span class="p">)</span><span class="o">/</span><span class="n">np</span><span class="o">.</span><span class="n">trapezoid</span><span class="p">(</span><span class="n">B</span><span class="p">,</span> <span class="n">nu</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c017"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<p>Güneş benzeri modelin $\tau_R\approx1$ katmanındaki sıcaklık ve basınçla deneyelim:</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c018">
+<div class="input">
+<div class="prompt input_prompt">In [9]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"κ_R = </span><span class="si">{</span><span class="n">rosseland</span><span class="p">(</span><span class="mi">6206</span><span class="p">,</span><span class="w"> </span><span class="mf">1.606e5</span><span class="p">)</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2">,  κ_P = </span><span class="si">{</span><span class="n">planck_ort</span><span class="p">(</span><span class="mi">6206</span><span class="p">,</span><span class="w"> </span><span class="mf">1.606e5</span><span class="p">)</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2">  cm²/g"</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="output_wrapper">
+<div class="output">
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_subarea output_stream output_stdout output_text">
+<pre>κ_R = 0.546,  κ_P = 0.752  cm²/g
+</pre>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c019"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h2 id="Ad%C4%B1m-6:-Hidrostatik-denge-ve-iterasyon">Adım 6: Hidrostatik denge ve iterasyon</h2><p>Hidrostatik denge denklemi, $dP/dz=-\rho g$, $d\tau_R=-\bar\kappa_R\rho\,dz$ yazıldığında $\tau_R$ cinsinden</p>
+<p>$$
+\frac{dP}{d\tau_R} = \frac{g}{\bar\kappa_R(P,T)} \tag{6}
+$$</p>
+<p>biçimindedir. (Işınım basıncını ihmal ediyoruz; Güneş benzeri yıldızlarda bu iyi bir yaklaşımdır.) En üst katmanda $\bar\kappa_R$'nin sabit olduğunu varsayarak $P(\tau_0)\approx g\,\tau_0/\bar\kappa_R(\tau_0)$ başlangıç değerini alır ve denklemi aşağıya doğru integre ederiz:</p>
+<p>$$
+P_i = P_{i-1} + \frac{g}{2}\left(\frac{1}{\bar\kappa_{R,i}}+\frac{1}{\bar\kappa_{R,i-1}}\right)(\tau_i-\tau_{i-1}). \tag{7}
+$$</p>
+<p>Burada daha önce sözünü ettiğimiz döngüyle karşılaşırız: $P$'yi bulmak için $\bar\kappa_R$ gerekir, $\bar\kappa_R$ ise $P$'ye bağlıdır. Döngüyü şöyle kırarız:</p>
+<ol>
+<li>Başlangıçta bütün katmanlar için sabit bir $\bar\kappa_R$ tahmin et (örneğin $0.3$ cm$^2$ g$^{-1}$).</li>
+<li>Hidrostatik denklemden $P(\tau_R)$'yi hesapla.</li>
+<li>Her katmanda Adım 3–5'i uygulayarak yeni $\bar\kappa_R(P,T)$ değerlerini hesapla.</li>
+<li>$\bar\kappa_R$'deki en büyük bağıl değişim $10^{-4}$'ten küçükse dur; değilse 2. adıma dön.</li>
+</ol>
+<p><strong>Sönümleme.</strong> Bu basit iterasyon kendi haline bırakıldığında salınım yapabilir. Nedeni şudur: H$^-$ opasitesi $n_e$ üzerinden basınçla artar ($\bar\kappa_R\propto P^{a}$, $a\sim0.5$–1), basınç ise opasiteyle ters orantılıdır ($P\propto1/\bar\kappa_R$). Opasiteyi fazla tahmin edersek basıncı az buluruz; az basınç bir sonraki adımda opasiteyi az verir ve bu kez basıncı fazla buluruz. Bunu önlemek için yeni basıncı eskisiyle karıştırırız (logaritmik ortalama): $\ln P \leftarrow \tfrac12\ln P_{\rm yeni} + \tfrac12\ln P_{\rm eski}$.</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c020">
+<div class="input">
+<div class="prompt input_prompt">In [10]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="k">def</span><span class="w"> </span><span class="nf">model_atmosfer</span><span class="p">(</span><span class="n">Teff</span><span class="o">=</span><span class="mf">5800.0</span><span class="p">,</span> <span class="n">logg</span><span class="o">=</span><span class="mf">4.44</span><span class="p">,</span> <span class="n">tau</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">n_iter</span><span class="o">=</span><span class="mi">40</span><span class="p">,</span> <span class="n">tol</span><span class="o">=</span><span class="mf">1e-4</span><span class="p">,</span> <span class="n">sondurme</span><span class="o">=</span><span class="mf">0.5</span><span class="p">,</span> <span class="n">verbose</span><span class="o">=</span><span class="kc">True</span><span class="p">):</span>
+    <span class="n">g</span> <span class="o">=</span> <span class="mi">10</span><span class="o">**</span><span class="n">logg</span>
+    <span class="k">if</span> <span class="n">tau</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">tau</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">logspace</span><span class="p">(</span><span class="o">-</span><span class="mi">5</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">90</span><span class="p">)</span>                  <span class="c1"># ADIM 1</span>
+    <span class="n">T</span> <span class="o">=</span> <span class="p">(</span><span class="mf">0.75</span><span class="o">*</span><span class="n">Teff</span><span class="o">**</span><span class="mi">4</span><span class="o">*</span><span class="p">(</span><span class="n">tau</span> <span class="o">+</span> <span class="mi">2</span><span class="o">/</span><span class="mi">3</span><span class="p">))</span><span class="o">**</span><span class="mf">0.25</span>              <span class="c1"># ADIM 2</span>
+
+    <span class="n">kR</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">full_like</span><span class="p">(</span><span class="n">tau</span><span class="p">,</span> <span class="mf">0.3</span><span class="p">)</span>                       <span class="c1"># başlangıç tahmini (sabit)</span>
+    <span class="n">gecmis</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="k">for</span> <span class="n">it</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">n_iter</span><span class="p">):</span>
+        <span class="c1"># hidrostatik denge: dP/dtau = g/kappa_R</span>
+        <span class="n">P</span> <span class="o">=</span> <span class="n">g</span><span class="o">*</span><span class="n">tau</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">/</span><span class="n">kR</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">+</span> <span class="n">cumulative_trapezoid</span><span class="p">(</span><span class="n">g</span><span class="o">/</span><span class="n">kR</span><span class="p">,</span> <span class="n">tau</span><span class="p">,</span> <span class="n">initial</span><span class="o">=</span><span class="mf">0.0</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">it</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>                                    <span class="c1"># sönümleme (log P'de ağırlıklı ortalama)</span>
+            <span class="n">P</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="n">sondurme</span><span class="o">*</span><span class="n">np</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="n">P</span><span class="p">)</span> <span class="o">+</span> <span class="p">(</span><span class="mi">1</span> <span class="o">-</span> <span class="n">sondurme</span><span class="p">)</span><span class="o">*</span><span class="n">np</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="n">P_eski</span><span class="p">))</span>
+        <span class="c1"># ADIM 3-5: yeni kappa_R</span>
+        <span class="n">kR_yeni</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="n">rosseland</span><span class="p">(</span><span class="n">Ti</span><span class="p">,</span> <span class="n">Pi</span><span class="p">)</span> <span class="k">for</span> <span class="n">Ti</span><span class="p">,</span> <span class="n">Pi</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">T</span><span class="p">,</span> <span class="n">P</span><span class="p">)])</span>
+        <span class="n">degisim</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">max</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">kR_yeni</span><span class="o">/</span><span class="n">kR</span> <span class="o">-</span> <span class="mi">1</span><span class="p">))</span>
+        <span class="n">gecmis</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">degisim</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">verbose</span><span class="p">:</span>
+            <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"iterasyon </span><span class="si">{</span><span class="n">it</span><span class="si">:</span><span class="s2">2d</span><span class="si">}</span><span class="s2">:  max |Δκ_R/κ_R| = </span><span class="si">{</span><span class="n">degisim</span><span class="si">:</span><span class="s2">.2e</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+        <span class="n">kR</span><span class="p">,</span> <span class="n">P_eski</span> <span class="o">=</span> <span class="n">kR_yeni</span><span class="p">,</span> <span class="n">P</span>
+        <span class="k">if</span> <span class="n">degisim</span> <span class="o">&lt;</span> <span class="n">tol</span><span class="p">:</span>
+            <span class="k">break</span>
+    <span class="c1"># son durum</span>
+    <span class="n">P</span> <span class="o">=</span> <span class="n">g</span><span class="o">*</span><span class="n">tau</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">/</span><span class="n">kR</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">+</span> <span class="n">cumulative_trapezoid</span><span class="p">(</span><span class="n">g</span><span class="o">/</span><span class="n">kR</span><span class="p">,</span> <span class="n">tau</span><span class="p">,</span> <span class="n">initial</span><span class="o">=</span><span class="mf">0.0</span><span class="p">)</span>
+    <span class="n">ne</span><span class="p">,</span> <span class="n">nHI</span><span class="p">,</span> <span class="n">nHII</span><span class="p">,</span> <span class="n">rho</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="n">gaz_durumu</span><span class="p">(</span><span class="n">Pi</span><span class="p">,</span> <span class="n">Ti</span><span class="p">)</span> <span class="k">for</span> <span class="n">Pi</span><span class="p">,</span> <span class="n">Ti</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">P</span><span class="p">,</span> <span class="n">T</span><span class="p">)])</span><span class="o">.</span><span class="n">T</span>
+    <span class="k">return</span> <span class="nb">dict</span><span class="p">(</span><span class="n">tau</span><span class="o">=</span><span class="n">tau</span><span class="p">,</span> <span class="n">T</span><span class="o">=</span><span class="n">T</span><span class="p">,</span> <span class="n">P</span><span class="o">=</span><span class="n">P</span><span class="p">,</span> <span class="n">rho</span><span class="o">=</span><span class="n">rho</span><span class="p">,</span> <span class="n">ne</span><span class="o">=</span><span class="n">ne</span><span class="p">,</span> <span class="n">nHI</span><span class="o">=</span><span class="n">nHI</span><span class="p">,</span> <span class="n">nHII</span><span class="o">=</span><span class="n">nHII</span><span class="p">,</span>
+                <span class="n">kR</span><span class="o">=</span><span class="n">kR</span><span class="p">,</span> <span class="n">Teff</span><span class="o">=</span><span class="n">Teff</span><span class="p">,</span> <span class="n">logg</span><span class="o">=</span><span class="n">logg</span><span class="p">,</span> <span class="n">gecmis</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">gecmis</span><span class="p">))</span>
+</pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c021"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<p>Güneş benzeri bir atmosferi hesaplayalım:</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c022">
+<div class="input">
+<div class="prompt input_prompt">In [11]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="n">m</span> <span class="o">=</span> <span class="n">model_atmosfer</span><span class="p">(</span><span class="mi">5800</span><span class="p">,</span> <span class="mf">4.44</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="output_wrapper">
+<div class="output">
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_subarea output_stream output_stdout output_text">
+<pre>iterasyon  0:  max |Δκ_R/κ_R| = 6.85e+03
+</pre>
+</div>
+</div>
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_subarea output_stream output_stdout output_text">
+<pre>iterasyon  1:  max |Δκ_R/κ_R| = 7.46e+00
+</pre>
+</div>
+</div>
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_subarea output_stream output_stdout output_text">
+<pre>iterasyon  2:  max |Δκ_R/κ_R| = 1.39e+00
+</pre>
+</div>
+</div>
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_subarea output_stream output_stdout output_text">
+<pre>iterasyon  3:  max |Δκ_R/κ_R| = 3.87e-01
+</pre>
+</div>
+</div>
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_subarea output_stream output_stdout output_text">
+<pre>iterasyon  4:  max |Δκ_R/κ_R| = 2.01e-01
+</pre>
+</div>
+</div>
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_subarea output_stream output_stdout output_text">
+<pre>iterasyon  5:  max |Δκ_R/κ_R| = 9.85e-02
+</pre>
+</div>
+</div>
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_subarea output_stream output_stdout output_text">
+<pre>iterasyon  6:  max |Δκ_R/κ_R| = 4.97e-02
+</pre>
+</div>
+</div>
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_subarea output_stream output_stdout output_text">
+<pre>iterasyon  7:  max |Δκ_R/κ_R| = 2.50e-02
+</pre>
+</div>
+</div>
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_subarea output_stream output_stdout output_text">
+<pre>iterasyon  8:  max |Δκ_R/κ_R| = 1.23e-02
+</pre>
+</div>
+</div>
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_subarea output_stream output_stdout output_text">
+<pre>iterasyon  9:  max |Δκ_R/κ_R| = 5.91e-03
+</pre>
+</div>
+</div>
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_subarea output_stream output_stdout output_text">
+<pre>iterasyon 10:  max |Δκ_R/κ_R| = 2.82e-03
+</pre>
+</div>
+</div>
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_subarea output_stream output_stdout output_text">
+<pre>iterasyon 11:  max |Δκ_R/κ_R| = 1.35e-03
+</pre>
+</div>
+</div>
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_subarea output_stream output_stdout output_text">
+<pre>iterasyon 12:  max |Δκ_R/κ_R| = 6.48e-04
+</pre>
+</div>
+</div>
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_subarea output_stream output_stdout output_text">
+<pre>iterasyon 13:  max |Δκ_R/κ_R| = 3.13e-04
+</pre>
+</div>
+</div>
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_subarea output_stream output_stdout output_text">
+<pre>iterasyon 14:  max |Δκ_R/κ_R| = 1.52e-04
+</pre>
+</div>
+</div>
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_subarea output_stream output_stdout output_text">
+<pre>iterasyon 15:  max |Δκ_R/κ_R| = 7.38e-05
+</pre>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c023"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<p>Güneş benzeri bir model ($T_{\rm eff}=5800$ K, $\log g=4.44$) için iterasyon 16 adımda yakınsar. Şekil 3 bu iterasyonu, sönümleme kullanılmadan yapılan aynı hesapla karşılaştırır. Elde edilen yapı Şekil 4'te gösterilmiştir. $\tau_R\approx1$ katmanında $T\approx6200$ K, $P\approx1.6\times10^5$ dyn cm$^{-2}$, $\rho\approx3.9\times10^{-7}$ g cm$^{-3}$, $n_e\approx5\times10^{13}$ cm$^{-3}$ ve $\bar\kappa_R\approx0.55$ cm$^2$ g$^{-1}$ buluruz. Bu değerler, bu kadar basit bir model için dikkat çekici biçimde, Güneş fotosferi için ayrıntılı modellerin verdiği değerlerle aynı mertebededir.</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c024">
+<div class="input">
+<div class="prompt input_prompt">In [12]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="n">sonumsuz</span> <span class="o">=</span> <span class="n">model_atmosfer</span><span class="p">(</span><span class="mi">5800</span><span class="p">,</span> <span class="mf">4.44</span><span class="p">,</span> <span class="n">sondurme</span><span class="o">=</span><span class="mf">1.0</span><span class="p">,</span> <span class="n">verbose</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">semilogy</span><span class="p">(</span><span class="n">sonumsuz</span><span class="p">[</span><span class="s1">'gecmis'</span><span class="p">],</span> <span class="s1">'s--'</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="s1">'0.6'</span><span class="p">,</span> <span class="n">ms</span><span class="o">=</span><span class="mi">5</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="s1">'sönümsüz'</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">semilogy</span><span class="p">(</span><span class="n">m</span><span class="p">[</span><span class="s1">'gecmis'</span><span class="p">],</span> <span class="s1">'o-'</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="n">S1</span><span class="p">,</span> <span class="n">ms</span><span class="o">=</span><span class="mi">5</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="s1">'sönümlü'</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">axhline</span><span class="p">(</span><span class="mf">1e-4</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="s1">'k'</span><span class="p">,</span> <span class="n">ls</span><span class="o">=</span><span class="s1">':'</span><span class="p">,</span> <span class="n">lw</span><span class="o">=</span><span class="mi">1</span><span class="p">);</span> <span class="n">plt</span><span class="o">.</span><span class="n">xlabel</span><span class="p">(</span><span class="s1">'iterasyon'</span><span class="p">);</span> <span class="n">plt</span><span class="o">.</span><span class="n">ylabel</span><span class="p">(</span><span class="sa">r</span><span class="s1">'max $|\Delta\bar\kappa_R/\bar\kappa_R|$'</span><span class="p">);</span> <span class="n">plt</span><span class="o">.</span><span class="n">legend</span><span class="p">();</span> <span class="n">plt</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="output_wrapper">
+<div class="output">
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_png output_subarea">
+<img alt="Şekil 3" src="../../../../assets/lessons/stellar-atmospheres/tr-model-atmosphere-03.png" loading="lazy" data-fig="3"/>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c025"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<p><strong>Şekil 3.</strong> Sönümlü iterasyonun yakınsaması: her adımda $\bar\kappa_R$'deki en büyük bağıl değişim. İlk adımdaki büyük değişim, başlangıçta bütün katmanlara aynı $\bar\kappa_R$ değerinin verilmesinden kaynaklanır. Sönümsüz iterasyon (gri) bir adımda opasiteyi fazla, sonrakinde az tahmin ederek salınır; bu modelde yine de yakınsar ama daha çok adım ister.</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c026">
+<div class="input">
+<div class="prompt input_prompt">In [13]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="n">fig</span><span class="p">,</span> <span class="n">axes</span> <span class="o">=</span> <span class="n">plt</span><span class="o">.</span><span class="n">subplots</span><span class="p">(</span><span class="mi">2</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mi">12</span><span class="p">,</span> <span class="mi">8</span><span class="p">),</span> <span class="n">sharex</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="n">t</span> <span class="o">=</span> <span class="n">m</span><span class="p">[</span><span class="s1">'tau'</span><span class="p">]</span>
+<span class="n">axes</span><span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">semilogx</span><span class="p">(</span><span class="n">t</span><span class="p">,</span> <span class="n">m</span><span class="p">[</span><span class="s1">'T'</span><span class="p">],</span> <span class="n">color</span><span class="o">=</span><span class="n">S1</span><span class="p">,</span> <span class="n">lw</span><span class="o">=</span><span class="mi">2</span><span class="p">);</span> <span class="n">axes</span><span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">axhline</span><span class="p">(</span><span class="n">m</span><span class="p">[</span><span class="s1">'Teff'</span><span class="p">],</span> <span class="n">color</span><span class="o">=</span><span class="s1">'0.5'</span><span class="p">,</span> <span class="n">ls</span><span class="o">=</span><span class="s1">':'</span><span class="p">);</span> <span class="n">axes</span><span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">text</span><span class="p">(</span><span class="mf">1.5e-5</span><span class="p">,</span> <span class="n">m</span><span class="p">[</span><span class="s1">'Teff'</span><span class="p">]</span><span class="o">*</span><span class="mf">1.03</span><span class="p">,</span> <span class="sa">r</span><span class="s1">'$T_{\rm eff}$'</span><span class="p">);</span> <span class="n">axes</span><span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">set_ylabel</span><span class="p">(</span><span class="s1">'T (K)'</span><span class="p">)</span>
+<span class="n">axes</span><span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">loglog</span><span class="p">(</span><span class="n">t</span><span class="p">,</span> <span class="n">m</span><span class="p">[</span><span class="s1">'P'</span><span class="p">],</span> <span class="n">color</span><span class="o">=</span><span class="n">S1</span><span class="p">,</span> <span class="n">lw</span><span class="o">=</span><span class="mi">2</span><span class="p">);</span> <span class="n">axes</span><span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">set_ylabel</span><span class="p">(</span><span class="sa">r</span><span class="s1">'$P_{\rm gaz}$ (dyn cm$^{-2}$)'</span><span class="p">)</span>
+<span class="n">axes</span><span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">loglog</span><span class="p">(</span><span class="n">t</span><span class="p">,</span> <span class="n">m</span><span class="p">[</span><span class="s1">'rho'</span><span class="p">],</span> <span class="n">color</span><span class="o">=</span><span class="n">S1</span><span class="p">,</span> <span class="n">lw</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="sa">r</span><span class="s1">'$\rho$ (g cm$^{-3}$)'</span><span class="p">);</span> <span class="n">axes</span><span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">loglog</span><span class="p">(</span><span class="n">t</span><span class="p">,</span> <span class="n">m</span><span class="p">[</span><span class="s1">'ne'</span><span class="p">]</span><span class="o">*</span><span class="mf">1e-20</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="n">S2</span><span class="p">,</span> <span class="n">lw</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="sa">r</span><span class="s1">'$n_e\times10^{-20}$ (cm$^{-3}$)'</span><span class="p">);</span> <span class="n">axes</span><span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">legend</span><span class="p">()</span>
+<span class="n">axes</span><span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">loglog</span><span class="p">(</span><span class="n">t</span><span class="p">,</span> <span class="n">m</span><span class="p">[</span><span class="s1">'kR'</span><span class="p">],</span> <span class="n">color</span><span class="o">=</span><span class="n">S1</span><span class="p">,</span> <span class="n">lw</span><span class="o">=</span><span class="mi">2</span><span class="p">);</span> <span class="n">axes</span><span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">set_ylabel</span><span class="p">(</span><span class="sa">r</span><span class="s1">'$\bar\kappa_R$ (cm$^2$ g$^{-1}$)'</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">ax</span> <span class="ow">in</span> <span class="n">axes</span><span class="p">[</span><span class="mi">1</span><span class="p">]:</span> <span class="n">ax</span><span class="o">.</span><span class="n">set_xlabel</span><span class="p">(</span><span class="sa">r</span><span class="s1">'$\tau_R$'</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">tight_layout</span><span class="p">();</span> <span class="n">plt</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="output_wrapper">
+<div class="output">
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_png output_subarea">
+<img alt="Şekil 4" src="../../../../assets/lessons/stellar-atmospheres/tr-model-atmosphere-04.png" loading="lazy" data-fig="4"/>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c027"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<p><strong>Şekil 4.</strong> $T_{\rm eff}=5800$ K, $\log g=4.44$ için gri LTE model atmosferin yapısı: sıcaklık, gaz basıncı, yoğunluk ile elektron yoğunluğu ve Rosseland ortalama opasitesi.</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c028">
+<div class="input">
+<div class="prompt input_prompt">In [14]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="nb">print</span><span class="p">(</span><span class="s2">"     τ_R      T (K)   P (dyn/cm²)   ρ (g/cm³)   n_e (cm⁻³)   κ_R (cm²/g)   metal e⁻ payı"</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">26</span><span class="p">,</span> <span class="mi">51</span><span class="p">,</span> <span class="mi">65</span><span class="p">,</span> <span class="mi">77</span><span class="p">,</span> <span class="mi">89</span><span class="p">]:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">t</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="si">:</span><span class="s2">9.2e</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">m</span><span class="p">[</span><span class="s1">'T'</span><span class="p">][</span><span class="n">i</span><span class="p">]</span><span class="si">:</span><span class="s2">8.0f</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">m</span><span class="p">[</span><span class="s1">'P'</span><span class="p">][</span><span class="n">i</span><span class="p">]</span><span class="si">:</span><span class="s2">12.2e</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">m</span><span class="p">[</span><span class="s1">'rho'</span><span class="p">][</span><span class="n">i</span><span class="p">]</span><span class="si">:</span><span class="s2">12.2e</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">m</span><span class="p">[</span><span class="s1">'ne'</span><span class="p">][</span><span class="n">i</span><span class="p">]</span><span class="si">:</span><span class="s2">12.2e</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">m</span><span class="p">[</span><span class="s1">'kR'</span><span class="p">][</span><span class="n">i</span><span class="p">]</span><span class="si">:</span><span class="s2">12.3f</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="mi">1</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">m</span><span class="p">[</span><span class="s1">'nHII'</span><span class="p">][</span><span class="n">i</span><span class="p">]</span><span class="o">/</span><span class="n">m</span><span class="p">[</span><span class="s1">'ne'</span><span class="p">][</span><span class="n">i</span><span class="p">]</span><span class="si">:</span><span class="s2">14.0%</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="se">\n</span><span class="s2">yoğunluğun en büyük olduğu yer: τ_R = </span><span class="si">{</span><span class="n">t</span><span class="p">[</span><span class="n">m</span><span class="p">[</span><span class="s1">'rho'</span><span class="p">]</span><span class="o">.</span><span class="n">argmax</span><span class="p">()]</span><span class="si">:</span><span class="s2">.1f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="output_wrapper">
+<div class="output">
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_subarea output_stream output_stdout output_text">
+<pre>     τ_R      T (K)   P (dyn/cm²)   ρ (g/cm³)   n_e (cm⁻³)   κ_R (cm²/g)   metal e⁻ payı
+ 1.00e-05     4877     1.96e+02     6.04e-10     5.96e+10        0.001            45%
+ 1.11e-03     4879     4.25e+03     1.31e-08     6.21e+11        0.013            89%
+ 1.03e-01     5055     4.96e+04     1.47e-07     5.56e+12        0.105            95%
+ 1.30e+00     6388     1.70e+05     3.99e-07     7.30e+13        0.714            23%
+ 1.14e+01    10056     2.21e+05     3.15e-07     7.05e+15       52.099             0%
+ 1.00e+02    17097     2.31e+05     1.10e-07     4.50e+16      219.325             0%
+
+yoğunluğun en büyük olduğu yer: τ_R = 2.2
+</pre>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c029"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<p>Şekil 4'te dikkat çekici iki nokta vardır. Birincisi, $\tau_R\gtrsim1$'de $\bar\kappa_R$ sıcaklıkla birlikte hızla artar ($T^{9}$'a benzer H$^-$ davranışı ve ardından hidrojenin iyonlaşması). Bu yüzden $dP/d\tau_R=g/\bar\kappa_R$ çok küçülür ve basınç derinlikle neredeyse artmaz. İkincisi, sıcaklık artmaya devam ettiği için yoğunluk ($\rho\propto P/T$) $\tau_R\approx2$'den sonra derinlikle <em>azalır</em>. Aşağıda daha hafif, yukarıda daha yoğun gaz bulunan bu “yoğunluk terslenmesi” kararsız bir durumdur. Gerçek Güneş'te tam bu derinliklerde konveksiyon devreye girer. Bizim modelimiz konveksiyonu içermediği için bu bölgede fiziksel değildir; ama bize konveksiyonun <em>neden</em> başladığını göstermesi açısından öğreticidir.</p>
+<p><strong>Atmosfer ne kadar kalın?</strong> Düzlemsel paralel geometri varsayımını artık denetleyebiliriz. $d\tau_R=-\bar\kappa_R\rho\,dz$ olduğundan iki katman arasındaki uzaklık $\Delta z=\int d\tau_R/(\bar\kappa_R\rho)$'dur:</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c030">
+<div class="input">
+<div class="prompt input_prompt">In [15]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="n">z</span> <span class="o">=</span> <span class="n">cumulative_trapezoid</span><span class="p">(</span><span class="mi">1</span><span class="o">/</span><span class="p">(</span><span class="n">m</span><span class="p">[</span><span class="s1">'kR'</span><span class="p">]</span><span class="o">*</span><span class="n">m</span><span class="p">[</span><span class="s1">'rho'</span><span class="p">]),</span> <span class="n">t</span><span class="p">,</span> <span class="n">initial</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span><span class="o">/</span><span class="mf">1e5</span>         <span class="c1"># km</span>
+<span class="n">kalinlik</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">interp</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="n">t</span><span class="p">,</span> <span class="n">z</span><span class="p">)</span> <span class="o">-</span> <span class="n">np</span><span class="o">.</span><span class="n">interp</span><span class="p">(</span><span class="mf">1e-3</span><span class="p">,</span> <span class="n">t</span><span class="p">,</span> <span class="n">z</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"τ_R = 10⁻³ ile 1: </span><span class="si">{</span><span class="n">kalinlik</span><span class="si">:</span><span class="s2">.0f</span><span class="si">}</span><span class="s2"> km,  Güneş yarıçapının </span><span class="si">{</span><span class="n">kalinlik</span><span class="o">/</span><span class="mf">6.957e5</span><span class="si">:</span><span class="s2">.2%</span><span class="si">}</span><span class="s2">'i"</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="output_wrapper">
+<div class="output">
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_subarea output_stream output_stdout output_text">
+<pre>τ_R = 10⁻³ ile 1: 452 km,  Güneş yarıçapının 0.06%'i
+</pre>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c031"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<p>Birkaç yüz kilometrelik bu kalınlık yıldızın yarıçapının binde birinden azdır; katmanları düz kabul etmek yerindedir.</p>
+<h2 id="%C3%96zet">Özet</h2><ul>
+<li>Model atmosfer, $T$, $P$, $\rho$, $n_e$ ve $\bar\kappa_R$'nin derinlikle değişimini veren, kendi içinde tutarlı bir tablodur.</li>
+<li>Sıcaklığı gri Eddington çözümünden, basıncı hidrostatik dengeden, parçacık sayılarını hal denklemi ile Saha denkleminden bulduk.</li>
+<li>Basınç opasiteye, opasite basınca bağlıdır. Bu döngüyü iterasyonla çözdük; sönümleme salınımları bastırdı.</li>
+<li>Güneş benzeri bir yıldızda sürekli opasiteyi H$^-$ belirler; H$^-$ için gereken elektronların önemli bir bölümü metallerden gelir.</li>
+<li>$\tau_R\gtrsim2$'deki yoğunluk terslenmesi, modelimizde bulunmayan konveksiyonun neden gerekli olduğunu gösterir.</li>
+</ul>
+<p>Atmosferin yapısı hazır. <em>Modelden Tayfa</em> dersinde Adım 7 ve 8 ile bu yapıdan çıkan tayfı hesaplayacağız.</p>
+<h2 id="Al%C4%B1%C5%9Ft%C4%B1rmalar">Alıştırmalar</h2><ol>
+<li>Koddaki metal bolluğunu ($A_{\rm M}$) 10 kat azaltıp artırınız. $\tau_R=1$'deki $n_e$, $\bar\kappa_R$ ve basınç nasıl değişir? Neden? ($\mu_N$ de $A_{\rm M}$'ye bağlıdır; onu da yeniden hesaplayın. $\bar\kappa_R$'nin neden $n_e$ ile aynı oranda değişmediğini basınca bakarak açıklayın.)</li>
+<li>$\log g$'yi 4.44'ten 2.5'e (dev yıldız) düşürünüz. $\tau_R=1$'deki basınç, yoğunluk ve elektron yoğunluğu nasıl değişir? Atmosferin kalınlığı kaç kilometre olur?</li>
+<li>Sönümleme çarpanını (<code>sondurme</code>) 0.25, 0.5, 0.75 ve 1 yapıp iterasyon sayılarını karşılaştırınız. Başlangıç tahmini 0.3 yerine 0.01 ya da 10 olsaydı sonuç değişir miydi?</li>
+</ol>
+<h2 id="Kaynaklar">Kaynaklar</h2><ul>
+<li>D. F. Gray, <em>The Observation and Analysis of Stellar Photospheres</em>, 3. baskı (2005), 8. bölüm (H$^-$ opasite uyumlamaları)</li>
+<li>D. Mihalas, <em>Stellar Atmospheres</em> (1978)</li>
+<li>G. B. Rybicki &amp; A. P. Lightman, <em>Radiative Processes in Astrophysics</em> (1979), 1.8 ve 5. bölümler</li>
+<li>B. W. Carroll &amp; D. A. Ostlie, <em>An Introduction to Modern Astrophysics</em> (2007), 9. bölüm</li>
+<li>R. Rutten, <em>Radiative Transfer in Stellar Atmospheres</em> (ders notları)</li>
+</ul>
+</div>
+</div>
+</div>
+
+</article><div id="article-nav" class="article-nav"></div></main><div id="site-footer"></div>
+<script src="../../../../assets/catalog.js"></script><script src="../../../../assets/site.js"></script>
+<script>window.MathJax={tex:{inlineMath:[["$","$"]],displayMath:[["$$","$$"]]}};</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js" async></script></body></html>
