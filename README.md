@@ -1,69 +1,52 @@
+
 # SIDERA
 
 **Statistical Inference and Data Exploration for Research in Astronomy**
 
 *From data to discovery · Veriden keşfe*
 
-An open-learning initiative in astronomy, astrostatistics, and scientific computing, founded by Dr. Nurten Filiz Ak.
+## About SIDERA
 
-## GitHub Pages
+SIDERA is an open educational initiative dedicated to astronomy,
+astrostatistics, scientific computing, and machine learning.
 
-The website is static and has no external JavaScript libraries or build requirements.
+It brings together theoretical foundations, interactive learning
+materials, and hands-on applications using astronomical data,
+supporting students and researchers from diverse academic backgrounds.
 
-- English: https://sidera-hub.github.io/
-- Türkçe: https://sidera-hub.github.io/tr/
+### Explore SIDERA
 
-## İlk kurulum
+- [English website](https://sidera-hub.github.io/)
+- [Turkish website](https://sidera-hub.github.io/tr/)
+- [AstroDA27 Winter School](https://sidera-hub.github.io/courses/astroda27-winter-school/)
 
-1. ZIP dosyasını ayrıştırın. İçindeki `index.html`, `README.md`, `assets/`, `courses/`, `tr/`, `templates/` ve (varsa görünür) `.nojekyll` dosya/klasörlerini **sidera-hub/sidera-hub.github.io** deposunun köküne yükleyin. ZIP dosyasının kendisini yüklemeyin.
-2. GitHub web arayüzünde Code > Add file > Upload files seçeneğini kullanabilir ve açtığınız klasörün içindeki dosya ve klasörleri sürükleyebilirsiniz. Depo kökünde `index.html` görünmelidir.
-3. Commit changes ile yüklemeyi tamamlayın.
-4. Settings > Pages > Build and deployment > Source: Deploy from a branch. Branch: main (veya kullandığınız ana dal), folder: / (root). Save.
-5. GitHub Pages dağıtımının tamamlanmasını bekleyin. Ardından yukarıdaki iki adresi ve ders bağlantılarını kontrol edin.
+## Courses and Learning Materials
 
-Public repo kullandığımız için tüm yüklenen dosyaları ziyaretçiler görebilir; yayınlanmamış özel notları veya kişisel verileri yüklemeyin.
+- Astrostatistics
+- Machine Learning in Astronomy
+- Scientific Programming
+- Astronomical Data Analysis
+- AstroDA27 Winter School
 
-## Site yapısı
+New courses, interactive examples, and computational notebooks
+will be added as the platform develops.
 
-```
-index.html                                  # EN ana sayfa
-tr/index.html                               # TR ana sayfa
-assets/
-  catalog.js                                # Tek yerden yönetilen iki dilli ders kataloğu
-  site.js                                   # Ortak sayfa ve ders listeleme şablonları
-  style.css                                 # SIDERA tasarım sistemi
-  sidera-galaxy.png                          # Temsili, üretilmiş görsel
-  favicon.png
-courses/
-  astrostatistics/
-    index.html                              # EN ders içeriği
-    astronomical-data/index.html            # EN etkileşimli ders
-  astroda27-winter-school/index.html         # EN kış okulu programı
-tr/courses/
-  astrostatistics/
-    index.html                              # TR ders içeriği
-    astronomical-data/index.html            # TR etkileşimli ders
-  astroda27-winter-school/index.html         # TR kış okulu programı
-templates/
-  lesson-template.html                      # Yeni standart ders sayfası şablonu
-```
+---
 
-Yeni derslerin başlık ve özetleri, bağlantıları ve yayın durumları `assets/catalog.js` içinde düzenlenir. Katalogdaki aynı ders kimlikleri iki dilin müfredatlarını birbirine bağlar. Standart dersler için `templates/lesson-template.html` şablonu vardır; Jupyter notları web sayfasına aktarılırken de bu ortak çerçeve kullanılabilir. Özel etkileşimli dersler kendi bağımsız HTML'lerini kullanabilir.
+## SIDERA Hakkında
 
-Bir ders eklemek için:
-- Yeni ders klasörünü İngilizce ve Türkçe yollarında oluşturun.
-- Ortak şablonu kopyalayıp yönlendirme ve dosya yollarını düzeltin; ders metnini ekleyin.
-- Katalogda doğru `path`, iki dilde başlık ve açıklama, `type` ve `status` bilgisi girin.
-- Bir ders henüz yalnızca kişisel sitede ise `externalUrl`, `colab` ve `github` bağlantılarını kullanın. Bir HTML dosyası gerçekten hazır olmadan `published` olarak işaretlemeyin.
-- Yeni kurs bölümü için mevcut kurs index.html dosyasını kopyalayıp `data-course`, sayfa başlığı, açıklama, URL ve dosya derinliğini ayarlayın.
+SIDERA; astronomi, astroistatistik, bilimsel programlama ve makine
+öğrenmesi alanlarında açık erişimli bir eğitim girişimidir.
 
-## Başlangıç içeriği
+Farklı akademik geçmişlere sahip öğrenci ve araştırmacılar için
+kuramsal bilgiyi, etkileşimli eğitim materyallerini ve astronomik
+verilerle yapılan uygulamaları bir araya getirir.
 
-- AstroDA27 Winter School: ayrı program sayfası (TR/EN), ortak Astronomik Veriyi Anlamak dersi hazır; uygulamalı istatistik ve makine öğrenmesi modülleri hazırlık aşamasında.
-- Astroistatistik: Astronomik Veriyi Anlamak (TR/EN, SIDERA'ya dahil).
-- Ölçüm Hataları ve Dağılımlar: mevcut kişisel sitede yayınlanan Türkçe ders, Colab ve kaynak defter bağlantıları.
-- Diğer ders alanları hazırlık aşamasında olup içerik yayınlanmış gibi sunulmaz.
+[Dersleri keşfedin](https://sidera-hub.github.io/tr/).
 
-İlk etkileşimli dersin grafikleri öğretimde kullanılmak üzere üretilmiş sentetik/şematik örneklerdir. Mevcut SDSS DR17 defteri gerçek veriyi kullanır. Sitenin açılış görseli de temsili olarak üretilmiştir ve bir teleskop gözlemi olarak değerlendirilmemelidir.
+---
 
-İçerik lisansı sonraki aşamada belirlenecektir.
+Founded by [Dr. Nurten Filiz Ak](https://nfilizak.github.io/)
+
+Department of Astronomy and Space Sciences, Erciyes University
+
