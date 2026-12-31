@@ -10,7 +10,7 @@
   }
   const home=link(lang), coursePath=id=>"courses/"+id+"/", alternate=lang==="tr"?"en":"tr";
   const route=page==="course"?coursePath(body.dataset.course):page==="article"?(body.dataset.path||""):"";
-  const langSwitch=link(alternate,route);
+  const langSwitch=link(alternate,body.dataset.altPath||route);
   const icon=()=>'<span class="logomark" aria-hidden="true"></span>';
   function header(){
     const exists=doc.getElementById("site-header");
@@ -22,7 +22,7 @@
   }
   function footer(){
     const f=doc.getElementById("site-footer");if(!f)return;
-    f.innerHTML='<footer class="footer"><div class="wrap footer-grid"><div><strong class="f-brand">SIDERA</strong><p>'+full+'</p><p style="margin-top:8px">'+text("From data to discovery.","Veriden keşfe.")+'</p></div><div class="footer-links"><strong>'+text("Explore","Keşfet")+'</strong><a href="'+home+'#courses">'+text("Courses","Dersler")+'</a><a href="'+home+'#about">'+text("About SIDERA","SIDERA hakkında")+'</a><a href="'+X+'" target="_blank" rel="noopener">GitHub</a></div><div><strong>'+text("Founder & educator","Kurucu ve eğitmen")+'</strong><p><a href="'+founder+'" target="_blank" rel="noopener">Dr. Nurten Filiz Ak</a><br>'+text("Department of Astronomy and Space Sciences, Erciyes University","Erciyes Üniversitesi, Astronomi ve Uzay Bilimleri Bölümü")+'</p></div></div></footer>';
+    f.innerHTML='<footer class="footer"><div class="wrap footer-grid"><div><strong class="f-brand">SIDERA</strong><p>'+full+'</p><p style="margin-top:8px">'+text("From data to discovery.","Veriden keşfe.")+'</p></div><div class="footer-links"><strong>'+text("Explore","Keşfet")+'</strong><a href="'+home+'#courses">'+text("Courses","Dersler")+'</a><a href="'+home+'#about">'+text("About SIDERA","SIDERA hakkında")+'</a><a href="'+link(lang,"credits/")+'">'+text("Credits and Licenses","Kaynaklar ve Lisanslar")+'</a><a href="'+link("en","acknowledgements/")+'" hreflang="en">'+text("Thanks to Our Data Providers","Veri Sağlayıcılara Teşekkürler")+'</a><a href="'+X+'" target="_blank" rel="noopener">GitHub</a></div><div><strong>'+text("Founder & educator","Kurucu ve eğitmen")+'</strong><p><a href="'+founder+'" target="_blank" rel="noopener">Dr. Nurten Filiz Ak</a><br>'+text("Department of Astronomy and Space Sciences, Erciyes University","Erciyes Üniversitesi, Astronomi ve Uzay Bilimleri Bölümü")+'</p></div></div></footer>';
   }
   function chips(vals){if(!vals||!vals.length)return '';return '<div class="chips">'+vals.map(v=>'<span class="chip">'+esc(v)+'</span>').join("")+'</div>'}
   function status(s){return s==="published"?'<span class="status ready">'+text("Available","Hazır")+'</span>':'<span class="status pending">'+text("In preparation","Hazırlanıyor")+'</span>'}

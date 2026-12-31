@@ -1,0 +1,10 @@
+cff-version: 1.2.0
+message: "If you use SIDERA materials, please cite them as below. For the data, cite the original sources listed in DATA_SOURCES.md."
+title: "SIDERA: Statistical Inference and Data Exploration for Research in Astronomy"
+authors:
+  - family-names: "Filiz Ak"
+    given-names: "Nurten"
+    affiliation: "Department of Astronomy and Space Sciences, Erciyes University"
+url: "https://sidera-hub.github.io"
+repository-code: "https://github.com/sidera-hub/sidera-hub.github.io"
+license: CC-BY-NC-4.0

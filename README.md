@@ -46,6 +46,18 @@ verilerle yapılan uygulamaları bir araya getirir.
 
 ---
 
+## License / Lisans
+
+Lesson texts, code and figures: CC BY-NC 4.0 (no commercial use). The data files keep the terms of
+their original sources. See [LICENSE.md](LICENSE.md) and
+[Credits and Licenses](https://sidera-hub.github.io/credits/).
+
+Ders metinleri, kodlar ve şekiller: CC BY-NC 4.0 (ticari kullanıma kapalı). Veri dosyaları özgün
+kaynaklarının koşullarına bağlıdır. Ayrıntılar: [LICENSE.md](LICENSE.md) ve
+[Kaynaklar ve Lisanslar](https://sidera-hub.github.io/tr/credits/).
+
+---
+
 Founded by [Dr. Nurten Filiz Ak](https://nfilizak.github.io/)
 
 Department of Astronomy and Space Sciences, Erciyes University

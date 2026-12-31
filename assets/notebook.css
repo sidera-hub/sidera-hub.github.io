@@ -53,3 +53,4 @@
 @media(max-width:730px){.toc ol{columns:1}}
 @media(max-width:730px){.article.notebook{padding:18px 16px}.lesson-actions .btn{width:100%}}
 @media print{.copy-code{display:none}.notebook .highlight{background:#f4f6f8}.notebook .highlight pre,.notebook .highlight span{color:#18293d!important}}
+.article p,.article .callout{overflow-wrap:anywhere}

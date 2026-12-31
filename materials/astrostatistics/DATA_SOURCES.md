@@ -11,7 +11,7 @@ The files used in the Astrostatistics notebooks are in the `veri/` folder. If yo
 | `QSO_cat_Shen.fit` | SDSS DR7 kuazarları, seçilmiş sütunlar / SDSS DR7 quasars, selected columns | Shen, Y. et al. 2011, ApJS, 194, 45, [doi:10.1088/0067-0049/194/2/45](https://doi.org/10.1088/0067-0049/194/2/45); VizieR J/ApJS/194/45 |
 | `ogle_sefeidler.csv` | Büyük Macellan Bulutu'nda 3034 klasik Sefeid: kip, V, I, dönem (gün) / 3034 classical Cepheids in the Large Magellanic Cloud: mode, V, I, period (days) | OGLE-III: Soszyński, I. et al. 2008, Acta Astronomica, 58, 163; [VizieR J/AcA/58/163](https://cdsarc.cds.unistra.fr/viz-bin/cat/J/AcA/58/163) |
 | `51peg_hiz.csv` | 51 Pegasi'nin 153 ELODIE radyal hızı (m/s) / 153 ELODIE radial velocities of 51 Pegasi (m/s) | Naef, D. et al. 2004, A&A, 414, 351, [doi:10.1051/0004-6361:20034091](https://doi.org/10.1051/0004-6361:20034091); VizieR J/A+A/414/351 |
-| `otegezegenler.csv` | Kütlesi ve yarıçapı ölçülmüş 1584 gezegen (Dünya birimleri) / 1584 planets with measured mass and radius (Earth units) | [NASA Exoplanet Archive](https://exoplanetarchive.ipac.caltech.edu/), Planetary Systems Composite Data, 31.12.2026, [doi:10.26133/NEA13](https://doi.org/10.26133/NEA13) |
+| `otegezegenler.csv` | Kütlesi ve yarıçapı ölçülmüş 1584 gezegen (Dünya birimleri) / 1584 planets with measured mass and radius (Earth units) | [NASA Exoplanet Archive](https://exoplanetarchive.ipac.caltech.edu/), Planetary Systems Composite Data, 31.12.2026, [doi:10.26133/NEA13](https://doi.org/10.26133/NEA13); Christiansen, J. L. et al. 2025, PSJ, 6, 186, [doi:10.3847/PSJ/ade3c2](https://doi.org/10.3847/PSJ/ade3c2) |
 
 ## Arşivlerden indirilen örnekler / Samples downloaded from archives
 
@@ -25,12 +25,41 @@ In `veri/onbellek/`; downloaded on 31 December 2026. The queries themselves are 
 | `wise_bolge.csv.gz` | AllWISE kaynakları / AllWISE sources | VizieR II/328, Cutri, R. M. et al. 2013; Wright, E. L. et al. 2010, AJ, 140, 1868, [doi:10.1088/0004-6256/140/6/1868](https://doi.org/10.1088/0004-6256/140/6/1868); VizieR: Ochsenbein, F. et al. 2000, A&AS, 143, 23, [doi:10.1051/aas:2000169](https://doi.org/10.1051/aas:2000169) |
 | `sdss_galaksiler.csv.gz` | Gökadaların kadirleri ve kırmızıya kaymaları / Galaxy magnitudes and redshifts | SDSS DR17: Abdurro'uf et al. 2022, ApJS, 259, 35, [doi:10.3847/1538-4365/ac4414](https://doi.org/10.3847/1538-4365/ac4414) |
 
-## Yapılan değişiklikler ve lisans / Changes made and licence
+## Yapılan değişiklikler / Changes made
 
 - `hyg_yildizlar.csv.gz`, HYG Database'den uyarlanmıştır: Güneş ve uzaklığı bilinmeyen yıldızlar çıkarılmış, sütun sayısı azaltılmıştır. Özgün veri gibi [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) ile paylaşılır. / Adapted from the HYG Database: the Sun and stars with unknown distances were removed and the number of columns was reduced. Shared, like the original, under CC BY-SA 4.0.
 - `QSO_cat_Shen.fit`, VizieR tablosunun seçilmiş sütunlarıdır. / Selected columns of the VizieR table.
 - `ogle_sefeidler.csv`: yalnızca F ve 1O kipindeki, V ve I parlaklığı olan yıldızlar. / Only stars in the F and 1O modes with V and I magnitudes.
 - `51peg_hiz.csv`: hızlar km/s'den m/s'ye çevrildi. / Velocities converted from km/s to m/s.
 - `otegezegenler.csv`: yalnızca gerçek kütlesi ölçülmüş gezegenler ve seçilmiş sütunlar. Tabloda her değer ayrı bir yayından gelebilir; bir gezegeni ayrıntılı incelerken arşivdeki özgün makaleye bakın. / Only planets with a measured true mass, and selected columns. Each value in the table can come from a different paper; when studying one planet in detail, see the original paper in the archive.
+- `veri/onbellek/`: arşivlerden sorguyla seçilmiş satır ve sütunlar. / Rows and columns selected from the archives with queries.
 
-This course has made use of the NASA Exoplanet Archive, which is operated by the California Institute of Technology, under contract with the National Aeronautics and Space Administration under the Exoplanet Exploration Program.
+## Kullanım koşulları / Terms of use
+
+Bu dosyalar SIDERA'nın kendi lisansına dahil değildir; her biri özgün kaynağının koşullarına bağlıdır. / These files are not covered by SIDERA's own licenses; each one keeps the terms of its original source.
+
+| Kaynak / Source | Koşullar / Terms |
+|---|---|
+| Gaia DR3 | [CC BY-NC 3.0 IGO](https://creativecommons.org/licenses/by-nc/3.0/igo/); ticari kullanıma kapalı / [CC BY-NC 3.0 IGO](https://creativecommons.org/licenses/by-nc/3.0/igo/); no commercial use |
+| HYG Database v4.1 | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
+| Penn State Center for Astrostatistics | [Ticari olmayan eğitim ve araştırma kullanımına açık](https://sites.psu.edu/astrostatistics/datasets/) / [Open to non-commercial educational or research use](https://sites.psu.edu/astrostatistics/datasets/) |
+| SDSS DR7 | [Ticari kullanım izne bağlı](https://classic.sdss.org/collaboration/credits.php) / [Commercial use requires permission](https://classic.sdss.org/collaboration/credits.php) |
+| SDSS DR17 | [SDSS atıf kuralları](https://www.sdss.org/collaboration/citing-sdss/) / [SDSS citation rules](https://www.sdss.org/collaboration/citing-sdss/) |
+| NASA Exoplanet Archive | [Arşivin atıf kuralları](https://exoplanetarchive.ipac.caltech.edu/docs/acknowledge.html) / [The archive's citation rules](https://exoplanetarchive.ipac.caltech.edu/docs/acknowledge.html) |
+| OGLE-III, ELODIE ve AllWISE (VizieR), SIMBAD / OGLE-III, ELODIE and AllWISE (VizieR), SIMBAD | Yayımlanmış kataloglar; özgün makaleye ve CDS'e atıf yapın / Published catalogues; cite the original paper and the CDS |
+
+## Teşekkür metinleri / Acknowledgements
+
+**Gaia:** This work has made use of data from the European Space Agency (ESA) mission Gaia (https://www.cosmos.esa.int/gaia), processed by the Gaia Data Processing and Analysis Consortium (DPAC, https://www.cosmos.esa.int/web/gaia/dpac/consortium). Funding for the DPAC has been provided by national institutions, in particular the institutions participating in the Gaia Multilateral Agreement.
+
+**SDSS-IV (DR17):** Funding for the Sloan Digital Sky Survey IV has been provided by the Alfred P. Sloan Foundation, the U.S. Department of Energy Office of Science, and the Participating Institutions. SDSS-IV acknowledges support and resources from the Center for High Performance Computing at the University of Utah. The SDSS website is www.sdss4.org. SDSS-IV is managed by the Astrophysical Research Consortium for the Participating Institutions of the SDSS Collaboration.
+
+**SDSS-II (DR7):** Funding for the SDSS and SDSS-II has been provided by the Alfred P. Sloan Foundation, the Participating Institutions, the National Science Foundation, the U.S. Department of Energy, the National Aeronautics and Space Administration, the Japanese Monbukagakusho, the Max Planck Society, and the Higher Education Funding Council for England. The SDSS Web Site is http://www.sdss.org/. The SDSS is managed by the Astrophysical Research Consortium for the Participating Institutions.
+
+**NASA Exoplanet Archive:** This research has made use of the NASA Exoplanet Archive, which is operated by the California Institute of Technology, under contract with the National Aeronautics and Space Administration under the Exoplanet Exploration Program.
+
+**WISE:** This publication makes use of data products from the Wide-field Infrared Survey Explorer, which is a joint project of the University of California, Los Angeles, and the Jet Propulsion Laboratory/California Institute of Technology, funded by the National Aeronautics and Space Administration.
+
+**2MASS:** This publication makes use of data products from the Two Micron All Sky Survey, which is a joint project of the University of Massachusetts and the Infrared Processing and Analysis Center/California Institute of Technology, funded by the National Aeronautics and Space Administration and the National Science Foundation.
+
+**SIMBAD, VizieR:** This research has made use of the SIMBAD database, operated at CDS, Strasbourg, France, and of the VizieR catalogue access tool, CDS, Strasbourg, France (DOI: 10.26093/cds/vizier).
