@@ -54,11 +54,25 @@ window.SIDERA_CATALOG.unshift({
   status:"published",kind:"winter",featured:true,
   level:{en:"Winter school programme",tr:"Kış okulu programı"},
   overview:{en:"Start by understanding astronomical data and continue with the statistical and machine learning applications prepared specifically for AstroDA27. New materials will be added here as they become available.",tr:"Önce astronomik verileri tanıyalım, ardından AstroDA27 için özel olarak hazırlanan istatistik ve makine öğrenmesi uygulamalarına geçelim. Materyaller hazır oldukça bu sayfaya eklenecek."},
-  intro:{en:"Begin with the introductory lesson. The applied statistics and machine learning modules will be published here as they are prepared.",tr:"Giriş dersiyle başlayabilirsiniz. Uygulamalı istatistik ve makine öğrenmesi modülleri hazırlandıkça burada yayımlanacak."},
+  intro:{en:"If astronomy is new to you, begin with the introductory lesson. Everyone should complete the setup before the school. The applied statistics and machine learning modules will be published here as they are prepared.",tr:"Astronomiye yeniyseniz giriş dersiyle başlayın. Kurulumu herkes okuldan önce tamamlamalı. Uygulamalı istatistik ve makine öğrenmesi modülleri hazırlandıkça burada yayımlanacak."},
   prerequisite:{en:"For winter school participants from both astronomy and other disciplines. The first lesson assumes no prior astronomy knowledge.",tr:"Astronomi ve diğer disiplinlerden gelen kış okulu katılımcıları için. İlk ders önceden astronomi bilgisi gerektirmez."},
   lessons:[
     window.SIDERA_CATALOG[0].lessons[0],
+    {id:"setup",status:"published",type:"guide",title:{en:"Setup",tr:"Kurulum"},
+     description:{en:"Install the Python environment used in the lectures and check that your computer is ready. Please complete this step before the school.",tr:"Derslerde kullanılan Python ortamını kurun ve bilgisayarınızın hazır olduğunu sınayın. Lütfen bu adımı okuldan önce tamamlayın."},
+     level:{en:"Before the school",tr:"Okuldan önce"},data:{en:"Windows · Mac · Linux",tr:"Windows · Mac · Linux"},
+     path:"courses/astroda27-winter-school/setup/",
+     notebook:{en:"materials/astroda27/en/00_Setup_Check.ipynb",tr:"materials/astroda27/tr/00_Kurulum_Kontrolu.ipynb"},
+     colab:{en:"https://colab.research.google.com/github/sidera-hub/sidera-hub.github.io/blob/main/materials/astroda27/en/00_Setup_Check.ipynb",tr:"https://colab.research.google.com/github/sidera-hub/sidera-hub.github.io/blob/main/materials/astroda27/tr/00_Kurulum_Kontrolu.ipynb"},
+     package:"materials/astroda27/TBAE.zip"},
     {id:"applied-statistics",status:"planned",type:"notebook",title:{en:"Applied Statistics",tr:"Uygulamalı İstatistik"},description:{en:"Hands-on statistical methods with astronomical data. Winter school materials will be added to this module.",tr:"Astronomik verilerle uygulamalı istatistik yöntemleri. Kış okuluna özel ders materyalleri bu modüle eklenecek."}},
+    {id:"data-access",status:"published",type:"notebook",title:{en:"Extra: Getting Astronomical Data Yourself",tr:"Ek Çalışma: Astronomik Veriye Kendiniz Ulaşın"},
+     description:{en:"How do you select the sources you need from an archive with billions of rows? Learn SQL, ADQL and astroquery, then find a database of your own. It also runs without internet.",tr:"Milyarlarca satırlık bir arşivden size gereken kaynakları nasıl seçersiniz? SQL, ADQL ve astroquery öğrenin, ardından kendi veritabanınızı bulun. İnternetsiz de çalışır."},
+     level:{en:"Self-study · before the ML lectures",tr:"Kendi kendine çalışma · ML derslerinden önce"},data:{en:"Gaia, TESS, SDSS, SIMBAD and more",tr:"Gaia, TESS, SDSS, SIMBAD ve diğerleri"},
+     path:"courses/astroda27-winter-school/data-access/",
+     notebook:{en:"materials/astroda27/en/Extra_Data_Access.ipynb",tr:"materials/astroda27/tr/Ek_Veri_Erisimi.ipynb"},
+     colab:{en:"https://colab.research.google.com/github/sidera-hub/sidera-hub.github.io/blob/main/materials/astroda27/en/Extra_Data_Access.ipynb",tr:"https://colab.research.google.com/github/sidera-hub/sidera-hub.github.io/blob/main/materials/astroda27/tr/Ek_Veri_Erisimi.ipynb"},
+     package:"materials/astroda27/TBAE.zip"},
     {id:"machine-learning",status:"planned",type:"notebook",title:{en:"Machine Learning",tr:"Makine Öğrenmesi"},description:{en:"Practical machine learning exercises for astronomy. Winter school materials will be added to this module.",tr:"Astronomiye yönelik uygulamalı makine öğrenmesi. Kış okuluna özel ders materyalleri bu modüle eklenecek."}}
   ]
 });

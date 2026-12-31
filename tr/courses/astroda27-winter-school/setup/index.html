@@ -1,0 +1,289 @@
+<!doctype html>
+<!-- Bu sayfayı tools/build_winter_school.py üretir; elle değiştirmeyin. / Generated file; do not edit by hand. -->
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#101c30">
+<meta name="description" content="winsc Python ortamını kurun ve bilgisayarınızın AstroDA27 derslerine hazır olduğunu sınayın."><title>Kurulum | SIDERA</title>
+<link rel="canonical" href="https://sidera-hub.github.io/tr/courses/astroda27-winter-school/setup/"><link rel="alternate" hreflang="en" href="https://sidera-hub.github.io/courses/astroda27-winter-school/setup/">
+<link rel="icon" href="../../../../assets/favicon.png" type="image/png"><link rel="stylesheet" href="../../../../assets/style.css"><link rel="stylesheet" href="../../../../assets/notebook.css"></head>
+<body data-lang="tr" data-root="../../../../" data-page="article" data-course="astroda27-winter-school" data-lesson="setup" data-path="courses/astroda27-winter-school/setup/">
+<a class="skip" href="#main">İçeriğe geç</a><div id="site-header"></div>
+<main id="main" class="wrap article-page" tabindex="-1">
+<article class="article notebook">
+<p class="eyebrow">AstroDA27 Kış Okulu</p>
+<div class="buttons lesson-actions"><a class="btn primary" href="https://colab.research.google.com/github/sidera-hub/sidera-hub.github.io/blob/main/materials/astroda27/tr/00_Kurulum_Kontrolu.ipynb" target="_blank" rel="noopener">Colab'da aç</a><a class="btn" href="../../../../materials/astroda27/tr/00_Kurulum_Kontrolu.ipynb" download>Defteri indir (.ipynb)</a><a class="btn" href="../../../../materials/astroda27/TBAE.zip" download>Ders paketini indir (.zip)</a><a class="btn" href="https://github.com/sidera-hub/sidera-hub.github.io/blob/main/materials/astroda27/tr/00_Kurulum_Kontrolu.ipynb" target="_blank" rel="noopener">GitHub'da gör</a></div>
+<nav class="on-page"><strong>Bu sayfada:</strong> <a href="#guide">Kurulum yönergesi</a> · <a href="#check">Kurulum kontrolü defteri</a></nav><section id="guide" class="text_cell_render"><h1 id="Kurulum-Y%C3%B6nergesi:-winsc-ortam%C4%B1">Kurulum Y&#246;nergesi: <code>winsc</code> ortam&#305;</h1><p><strong>TBAE AstroDA'27 · Astroistatistik ve Makine Öğrenmesi</strong></p>
+<p>Bu yönergeyi <strong>okula gelmeden önce</strong>, hızlı bir internet bağlantısıyla uygulayın. Ortam yaklaşık 1,5 GB yer kaplar (kurulum sırasında indirilen dosyalarla biraz daha fazla). Kurulum bittikten sonra ders defterleri internetsiz çalışır.</p>
+<h2 id="Neden-ayr%C4%B1-bir-ortam?">Neden ayr&#305; bir ortam?</h2><p>Python paketleri birbirine sürüm sürüm bağlıdır. Bilgisayarınızda başka işler için kurulmuş paketler varsa ders defterleri hata verebilir; ders için kurduklarınız da diğer işlerinizi bozabilir. <strong>Ortam</strong> (environment), kendi Python'u ve paketleri olan ayrı bir kutudur. <code>winsc</code> adlı kutu herkeste aynı sürümleri içerir ve istediğinizde iz bırakmadan silinir.</p>
+<h2 id="Ders-klas%C3%B6r%C3%BC">Ders klas&#246;r&#252;</h2><p>Ders paketini indirin (<a href="https://sidera-hub.github.io/materials/astroda27/TBAE.zip">TBAE.zip</a>, yaklaşık 6 MB) ve zip dosyasını <strong>tamamen</strong> açın. Klasör yapısını değiştirmeyin; defterler verileri bu düzene göre arar.</p>
+<pre><code>TBAE/
+├── environment.yml     conda için paket listesi
+├── requirements.txt    pip için paket listesi
+├── KURULUM.md          bu dosya (İngilizcesi: SETUP.md)
+├── tr/                 ders defterleri (Türkçe)
+├── en/                 ders defterleri (İngilizce)
+└── veri/               ders verileri
+</code></pre>
+<h2 id="Yol-A:-conda-ile-kurulum-(%C3%B6nerilen)">Yol A: conda ile kurulum (&#246;nerilen)</h2><h3 id="1.-conda-kurulu-mu?">1. conda kurulu mu?</h3><p>Mac ve Linux'ta Terminal'i, Windows'ta Başlat menüsünden <strong>Miniforge Prompt</strong> ya da <strong>Anaconda Prompt</strong>'u açıp yazın:</p>
+<div class="highlight"><pre><span></span>conda<span class="w"> </span>--version
+</pre></div>
+<p>Bir sürüm numarası görüyorsanız 2. adıma geçin. Görmüyorsanız işletim sisteminize uygun <strong>Miniforge</strong>'u kurun: <a href="https://conda-forge.org/download/">https://conda-forge.org/download/</a>. Kurulumdan sonra terminali kapatıp yeniden açın.</p>
+<h3 id="2.-Ders-klas%C3%B6r%C3%BCne-girin">2. Ders klas&#246;r&#252;ne girin</h3><p>Yolu kendi bilgisayarınıza göre değiştirin:</p>
+<div class="highlight"><pre><span></span><span class="nb">cd</span><span class="w"> </span>~/Downloads/TBAE
+</pre></div>
+<p>Windows'ta (zip'i <em>Tümünü Ayıkla</em> ile açtıysanız):</p>
+<div class="highlight"><pre><span></span><span class="k">cd</span> <span class="nv">%USERPROFILE%</span>\Downloads\TBAE\TBAE
+</pre></div>
+<h3 id="3.-Ortam%C4%B1-olu%C5%9Fturun">3. Ortam&#305; olu&#351;turun</h3><div class="highlight"><pre><span></span>conda<span class="w"> </span>env<span class="w"> </span>create<span class="w"> </span>-f<span class="w"> </span>environment.yml
+</pre></div>
+<p>Birkaç dakika sürer.</p>
+<h3 id="4.-Ortam%C4%B1-etkinle%C5%9Ftirin">4. Ortam&#305; etkinle&#351;tirin</h3><div class="highlight"><pre><span></span>conda<span class="w"> </span>activate<span class="w"> </span>winsc
+</pre></div>
+<p>Satırın başında <code>(winsc)</code> yazısını görmelisiniz. Bu adım <strong>her yeni terminalde</strong> tekrarlanır; diğerleri bir kez yapılır.</p>
+<h3 id="5.-JupyterLab'i-a%C3%A7%C4%B1n">5. JupyterLab'i a&#231;&#305;n</h3><div class="highlight"><pre><span></span>jupyter<span class="w"> </span>lab
+</pre></div>
+<h3 id="6.-Kurulumu-s%C4%B1nay%C4%B1n">6. Kurulumu s&#305;nay&#305;n</h3><p>Tarayıcıda açılan sayfada <code>tr/00_Kurulum_Kontrolu.ipynb</code> defterini açın ve <strong>Run → Run All Cells</strong> seçin. En sonda bir grafik ve <strong>&quot;HAZIRSINIZ&quot;</strong> yazısı çıkmalıdır.</p>
+<h2 id="Yol-B:-conda-kullanmadan-(pip-ve-venv)">Yol B: conda kullanmadan (pip ve venv)</h2><p>Bilgisayarınızda <strong>Python 3.12</strong> kurulu olmalıdır. Önce ders klasörüne girin (Yol A, 2. adım).</p>
+<p>Mac ve Linux:</p>
+<div class="highlight"><pre><span></span>python3.12<span class="w"> </span>-m<span class="w"> </span>venv<span class="w"> </span>winsc
+</pre></div>
+<div class="highlight"><pre><span></span><span class="nb">source</span><span class="w"> </span>winsc/bin/activate
+</pre></div>
+<p>Windows (PowerShell):</p>
+<div class="highlight"><pre><span></span><span class="n">py</span> <span class="p">-</span><span class="n">3</span><span class="p">.</span><span class="n">12</span> <span class="n">-m</span> <span class="n">venv</span> <span class="n">winsc</span>
+<span class="n">winsc</span><span class="p">\</span><span class="n">Scripts</span><span class="p">\</span><span class="n">Activate</span><span class="p">.</span><span class="n">ps1</span>
+</pre></div>
+<p>Ardından hepsinde:</p>
+<div class="highlight"><pre><span></span>python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span>-r<span class="w"> </span>requirements.txt
+</pre></div>
+<div class="highlight"><pre><span></span>jupyter<span class="w"> </span>lab
+</pre></div>
+<p>Son olarak Yol A'nın 6. adımını uygulayın.</p>
+<h2 id="VS-Code-kullananlar">VS Code kullananlar</h2><p>Defteri açın, sağ üstteki <strong>Select Kernel → Python Environments</strong> menüsünden <code>winsc</code> ortamını seçin.</p>
+<h2 id="Kernel-listesinde-winsc-g%C3%B6r%C3%BCnm%C3%BCyorsa">Kernel listesinde winsc g&#246;r&#252;nm&#252;yorsa</h2><p>JupyterLab'i <code>winsc</code> etkinken açtıysanız varsayılan <strong>Python 3 (ipykernel)</strong> zaten <code>winsc</code>'dir; ek bir şey gerekmez. Jupyter'i başka bir ortamdan (örneğin Anaconda Navigator'dan) açıyorsanız <code>winsc</code>'yi bir kez kernel olarak ekleyin. Önce ortamı etkinleştirin, sonra:</p>
+<div class="highlight"><pre><span></span>python<span class="w"> </span>-m<span class="w"> </span>ipykernel<span class="w"> </span>install<span class="w"> </span>--user<span class="w"> </span>--name<span class="w"> </span>winsc<span class="w"> </span>--display-name<span class="w"> </span><span class="s2">"Python (winsc)"</span>
+</pre></div>
+<p>Jupyter sayfasını yenileyin ve <strong>Kernel → Change Kernel</strong> menüsünden <strong>Python (winsc)</strong> seçin.</p>
+<h2 id="Sorun-giderme">Sorun giderme</h2><div class="table-scroll"><table>
+<thead>
+<tr>
+  <th>Belirti</th>
+  <th>Olası neden</th>
+  <th>Çözüm</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td><code>conda: command not found</code></td>
+  <td>conda kurulu değil ya da terminal eski</td>
+  <td>Miniforge'u kurun, terminali kapatıp açın. Windows'ta Miniforge Prompt kullanın.</td>
+</tr>
+<tr>
+  <td><code>prefix already exists</code></td>
+  <td><code>winsc</code> daha önce oluşturulmuş</td>
+  <td>4. adımdan devam edin. Bozuksa aşağıdaki gibi silip yeniden kurun.</td>
+</tr>
+<tr>
+  <td><code>ModuleNotFoundError</code></td>
+  <td>Defter başka bir ortamda açık</td>
+  <td>JupyterLab'i kapatın, <code>conda activate winsc</code> yazıp yeniden açın.</td>
+</tr>
+<tr>
+  <td><code>numpy.dtype size changed</code></td>
+  <td>numpy sonradan değişmiş, diğer paketlerle uyumsuz</td>
+  <td>Ortamı silip yeniden kurun. <code>winsc</code> içine ayrıca <code>pip install</code> yapmayın.</td>
+</tr>
+<tr>
+  <td><code>FileNotFoundError: ../veri/...</code></td>
+  <td>Zip tam açılmamış ya da defter taşınmış</td>
+  <td>Klasör yapısını yukarıdaki düzene getirin.</td>
+</tr>
+<tr>
+  <td>PowerShell betik çalıştırmayı engelliyor</td>
+  <td>Windows güvenlik ayarı</td>
+  <td>Ayarı değiştirmeyin; Yol B'yi <strong>Komut İstemi</strong>'nde (cmd) <code>winsc\Scripts\activate.bat</code> ile uygulayın ya da Yol A'yı kullanın.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Ortamı silmek için:</p>
+<div class="highlight"><pre><span></span>conda<span class="w"> </span>env<span class="w"> </span>remove<span class="w"> </span>-n<span class="w"> </span>winsc
+</pre></div>
+<p>Sorun sürerse şu üç bilgiyle yazın: işletim sisteminiz, çalıştırdığınız komut ve hata iletisinin <strong>tamamı</strong>.</p>
+</section><section id="check"><div class="callout"><strong>Kurulum kontrolü defteri.</strong> Kurulum bitince bu defteri kendi bilgisayarınızda çalıştırın. Aşağıda nasıl görünmesi gerektiğini görüyorsunuz. Ortamı kuramazsanız dersleri yukarıdaki düğmeyle Google Colab'da izleyebilirsiniz; bir Google hesabı gerekir.</div><div class="cell border-box-sizing text_cell rendered" id="cell-id=bbe30068"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h1 id="00-%C2%B7-Kurulum-Kontrol%C3%BC">00 · Kurulum Kontrolü</h1><p><strong>TBAE AstroDA'27 · Astroistatistik ve Makine Öğrenmesi</strong></p>
+<p>Bu defter ders anlatmaz; bilgisayarınızın derslere hazır olup olmadığını sınar. Menüden <strong>Run → Run All Cells</strong> (Tüm Hücreleri Çalıştır) seçin. En sonda bir grafik ve <strong>"HAZIRSINIZ"</strong> yazısı görüyorsanız kurulum tamamdır. Görmüyorsanız <code>KURULUM.md</code> dosyasının sonundaki sorun giderme tablosuna bakın.</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=61d6ec5f"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h2 id="1.-Hangi-Python-%C3%A7al%C4%B1%C5%9F%C4%B1yor?">1. Hangi Python çalışıyor?</h2><p>Sık karşılaşılan sorun, paketlerin eksik olması değil, defterin <strong>başka bir ortamın</strong> Python'uyla açılmasıdır. Aşağıdaki yolun içinde <code>winsc</code> geçmelidir. (Kurulumu conda yerine <code>venv</code> ile yaptıysanız kendi klasörünüzün yolu görünür.)</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=6240861f">
+<div class="input">
+<div class="prompt input_prompt">In [2]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">sys</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"Python sürümü :"</span><span class="p">,</span> <span class="n">sys</span><span class="o">.</span><span class="n">version</span><span class="o">.</span><span class="n">split</span><span class="p">()[</span><span class="mi">0</span><span class="p">])</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"Python'un yeri:"</span><span class="p">,</span> <span class="n">sys</span><span class="o">.</span><span class="n">executable</span><span class="p">)</span>
+<span class="k">if</span> <span class="s2">"winsc"</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">sys</span><span class="o">.</span><span class="n">executable</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">DİKKAT: Bu defter winsc ortamında çalışmıyor olabilir."</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="output_wrapper">
+<div class="output">
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_subarea output_stream output_stdout output_text">
+<pre>Python sürümü : 3.12.16
+Python'un yeri: /opt/anaconda3/envs/winsc/bin/python
+</pre>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=af8ac6d9"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h2 id="2.-Paketler-ve-s%C3%BCr%C3%BCmleri">2. Paketler ve sürümleri</h2><p>Paketler birbirine bağlıdır: örneğin scikit-learn, belirli numpy sürümleri için derlenir. Paketleri tek tek yükseltmek bu uyumu bozabilir. Bu yüzden herkes aynı sürümleri kullanıyor.</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=32ab2aee">
+<div class="input">
+<div class="prompt input_prompt">In [3]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">importlib.metadata</span><span class="w"> </span><span class="kn">import</span> <span class="n">version</span><span class="p">,</span> <span class="n">PackageNotFoundError</span>
+
+<span class="n">beklenen</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"numpy"</span><span class="p">:</span> <span class="s2">"2.5.5"</span><span class="p">,</span> <span class="s2">"pandas"</span><span class="p">:</span> <span class="s2">"3.1.2"</span><span class="p">,</span> <span class="s2">"scipy"</span><span class="p">:</span> <span class="s2">"1.18.1"</span><span class="p">,</span> <span class="s2">"matplotlib"</span><span class="p">:</span> <span class="s2">"3.11.2"</span><span class="p">,</span>
+            <span class="s2">"scikit-learn"</span><span class="p">:</span> <span class="s2">"1.10.0"</span><span class="p">,</span> <span class="s2">"lmfit"</span><span class="p">:</span> <span class="s2">"1.3.4"</span><span class="p">,</span> <span class="s2">"astropy"</span><span class="p">:</span> <span class="s2">"8.0.3"</span><span class="p">,</span> <span class="s2">"astroquery"</span><span class="p">:</span> <span class="s2">"0.4.12"</span><span class="p">}</span>
+<span class="n">eksik</span> <span class="o">=</span> <span class="p">[]</span>
+<span class="k">for</span> <span class="n">paket</span><span class="p">,</span> <span class="n">surum</span> <span class="ow">in</span> <span class="n">beklenen</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="n">v</span> <span class="o">=</span> <span class="n">version</span><span class="p">(</span><span class="n">paket</span><span class="p">)</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">paket</span><span class="si">:</span><span class="s2">14s</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">v</span><span class="si">:</span><span class="s2">10s</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span> <span class="s2">"tamam"</span> <span class="k">if</span> <span class="n">v</span> <span class="o">==</span> <span class="n">surum</span> <span class="k">else</span> <span class="sa">f</span><span class="s2">"farklı (derste </span><span class="si">{</span><span class="n">surum</span><span class="si">}</span><span class="s2">); çoğu zaman sorun olmaz"</span><span class="p">)</span>
+    <span class="k">except</span> <span class="n">PackageNotFoundError</span><span class="p">:</span>
+        <span class="n">eksik</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">paket</span><span class="p">)</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">paket</span><span class="si">:</span><span class="s2">14s</span><span class="si">}</span><span class="s2"> YÜKLÜ DEĞİL"</span><span class="p">)</span>
+<span class="k">assert</span> <span class="ow">not</span> <span class="n">eksik</span><span class="p">,</span> <span class="sa">f</span><span class="s2">"Eksik paketler: </span><span class="si">{</span><span class="n">eksik</span><span class="si">}</span><span class="s2">. KURULUM.md dosyasındaki adımları izleyin."</span>
+
+<span class="c1"># Yüklü olmak yetmez; gerçekten açılıyorlar mı?</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span><span class="o">,</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span><span class="o">,</span><span class="w"> </span><span class="nn">scipy</span><span class="o">,</span><span class="w"> </span><span class="nn">sklearn</span><span class="o">,</span><span class="w"> </span><span class="nn">lmfit</span><span class="o">,</span><span class="w"> </span><span class="nn">astropy</span><span class="o">,</span><span class="w"> </span><span class="nn">astroquery</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">matplotlib.pyplot</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">plt</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="output_wrapper">
+<div class="output">
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_subarea output_stream output_stdout output_text">
+<pre>numpy          2.5.5      tamam
+pandas         3.1.2      tamam
+scipy          1.18.1     tamam
+matplotlib     3.11.2     tamam
+scikit-learn   1.10.0     tamam
+lmfit          1.3.4      tamam
+astropy        8.0.3      tamam
+astroquery     0.4.12     tamam
+</pre>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=5455967a"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h2 id="3.-Veri-dosyalar%C4%B1">3. Veri dosyaları</h2><p>Dersler internetsiz çalışır: bütün veriler <code>veri/</code> klasöründedir. Defterler bu klasörü <strong>kendilerine göre</strong> (<code>../veri/</code>) arar; bu nedenle klasör yapısını bozmayın.</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=5b6114f2">
+<div class="input">
+<div class="prompt input_prompt">In [4]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
+<span class="n">VERI</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="s2">"../veri"</span><span class="p">)</span>
+<span class="n">satirlar</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"gaia_ulker.csv.gz"</span><span class="p">:</span> <span class="mi">13225</span><span class="p">,</span> <span class="s2">"tess_pimen_s1.csv.gz"</span><span class="p">:</span> <span class="mi">19261</span><span class="p">,</span> <span class="s2">"rv_hd164922.csv"</span><span class="p">:</span> <span class="mi">401</span><span class="p">,</span> <span class="s2">"tess_toi.csv.gz"</span><span class="p">:</span> <span class="mi">8183</span><span class="p">,</span>
+            <span class="s2">"chandra_cdfs7ms.csv.gz"</span><span class="p">:</span> <span class="mi">1055</span><span class="p">,</span> <span class="s2">"jwst_fotoz.csv.gz"</span><span class="p">:</span> <span class="mi">14498</span><span class="p">}</span>
+<span class="k">for</span> <span class="n">ad</span><span class="p">,</span> <span class="n">n</span> <span class="ow">in</span> <span class="n">satirlar</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+    <span class="n">yol</span> <span class="o">=</span> <span class="n">VERI</span> <span class="o">/</span> <span class="n">ad</span>
+    <span class="k">assert</span> <span class="n">yol</span><span class="o">.</span><span class="n">exists</span><span class="p">(),</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">yol</span><span class="si">}</span><span class="s2"> bulunamadı. Zip dosyasının tamamını açtığınızdan emin olun."</span>
+    <span class="k">assert</span> <span class="nb">len</span><span class="p">(</span><span class="n">pd</span><span class="o">.</span><span class="n">read_csv</span><span class="p">(</span><span class="n">yol</span><span class="p">))</span> <span class="o">==</span> <span class="n">n</span><span class="p">,</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">ad</span><span class="si">}</span><span class="s2"> eksik inmiş olabilir; yeniden indirin."</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">ad</span><span class="si">:</span><span class="s2">26s</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">n</span><span class="si">:</span><span class="s2">6d</span><span class="si">}</span><span class="s2"> satır, tamam"</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="output_wrapper">
+<div class="output">
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_subarea output_stream output_stdout output_text">
+<pre>gaia_ulker.csv.gz           13225 satır, tamam
+tess_pimen_s1.csv.gz        19261 satır, tamam
+rv_hd164922.csv               401 satır, tamam
+tess_toi.csv.gz              8183 satır, tamam
+chandra_cdfs7ms.csv.gz       1055 satır, tamam
+jwst_fotoz.csv.gz           14498 satır, tamam
+</pre>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=41aaa1a0"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h2 id="4.-%C4%B0lk-grafik:-%C3%9Clker'i-g%C3%B6r%C3%BCyor-musunuz?">4. İlk grafik: Ülker'i görüyor musunuz?</h2><p>Gaia'nın Ülker (Pleiades) doğrultusunda ölçtüğü yıldızların <strong>özhareketleri</strong>: gökyüzünde yılda kaç miliyay saniyesi (mas) yer değiştirdikleri. Yıldızların çoğu uzaktadır ve sıfıra yakın toplanır. Ülker'in yıldızları ise uzayda birlikte hareket ettikleri için ayrı bir öbek oluşturur. ML derslerinde bu öbeği bir algoritmaya buldurmayı deneyeceğiz.</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=4becda34">
+<div class="input">
+<div class="prompt input_prompt">In [5]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="n">y</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">read_csv</span><span class="p">(</span><span class="n">VERI</span> <span class="o">/</span> <span class="s2">"gaia_ulker.csv.gz"</span><span class="p">)</span>
+<span class="n">fig</span><span class="p">,</span> <span class="n">ax</span> <span class="o">=</span> <span class="n">plt</span><span class="o">.</span><span class="n">subplots</span><span class="p">(</span><span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mi">6</span><span class="p">,</span> <span class="mi">5</span><span class="p">))</span>
+<span class="n">ax</span><span class="o">.</span><span class="n">scatter</span><span class="p">(</span><span class="n">y</span><span class="o">.</span><span class="n">pmra</span><span class="p">,</span> <span class="n">y</span><span class="o">.</span><span class="n">pmdec</span><span class="p">,</span> <span class="n">s</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">alpha</span><span class="o">=</span><span class="mf">0.4</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="s2">"0.3"</span><span class="p">)</span>
+<span class="n">ax</span><span class="o">.</span><span class="n">annotate</span><span class="p">(</span><span class="s2">"Ülker"</span><span class="p">,</span> <span class="n">xy</span><span class="o">=</span><span class="p">(</span><span class="mi">20</span><span class="p">,</span> <span class="o">-</span><span class="mi">45</span><span class="p">),</span> <span class="n">xytext</span><span class="o">=</span><span class="p">(</span><span class="mi">38</span><span class="p">,</span> <span class="o">-</span><span class="mi">62</span><span class="p">),</span> <span class="n">arrowprops</span><span class="o">=</span><span class="nb">dict</span><span class="p">(</span><span class="n">arrowstyle</span><span class="o">=</span><span class="s2">"-&gt;"</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="s2">"crimson"</span><span class="p">),</span> <span class="n">color</span><span class="o">=</span><span class="s2">"crimson"</span><span class="p">,</span> <span class="n">fontsize</span><span class="o">=</span><span class="mi">12</span><span class="p">)</span>
+<span class="n">ax</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="n">xlim</span><span class="o">=</span><span class="p">(</span><span class="o">-</span><span class="mi">40</span><span class="p">,</span> <span class="mi">60</span><span class="p">),</span> <span class="n">ylim</span><span class="o">=</span><span class="p">(</span><span class="o">-</span><span class="mi">80</span><span class="p">,</span> <span class="mi">40</span><span class="p">),</span> <span class="n">xlabel</span><span class="o">=</span><span class="s2">"pmra (mas/yıl)"</span><span class="p">,</span> <span class="n">ylabel</span><span class="o">=</span><span class="s2">"pmdec (mas/yıl)"</span><span class="p">,</span> <span class="n">title</span><span class="o">=</span><span class="s2">"Gaia DR3: Ülker doğrultusundaki yıldızlar"</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"HAZIRSINIZ. Derslerde görüşmek üzere!"</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="output_wrapper">
+<div class="output">
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_png output_subarea">
+<img alt="Şekil 1" src="../../../../assets/lessons/astroda27/tr-setup-01.png" loading="lazy" data-fig="1"/>
+</div>
+</div>
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_subarea output_stream output_stdout output_text">
+<pre>HAZIRSINIZ. Derslerde görüşmek üzere!
+</pre>
+</div>
+</div>
+</div>
+</div>
+</div>
+</section>
+</article><div id="article-nav" class="article-nav"></div></main><div id="site-footer"></div>
+<script src="../../../../assets/catalog.js"></script><script src="../../../../assets/site.js"></script></body></html>
