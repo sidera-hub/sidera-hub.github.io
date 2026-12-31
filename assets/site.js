@@ -118,4 +118,5 @@
   header();
   if(page==="home")homePage();else if(page==="course")coursePage();else if(page==="article"){articlePage();copyButtons();}
   footer();
+  const stats=doc.createElement("script");stats.src=root+"assets/analytics.js";body.appendChild(stats);   // ziyaret sayımı
 })();
