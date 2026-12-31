@@ -145,7 +145,7 @@ def main():
     if files:
         git("add", "-A")
         git("commit", "-m", "AstroDA27: " + (", ".join(names) or "çıktılar ve veriler") + " güncellendi")
-    r = git("push", "origin", "HEAD:main", check=False)
+    r = git("-c", "http.postBuffer=157286400", "push", "origin", "HEAD:main", check=False)   # büyük gönderimler için
     if r.returncode:
         stop("GitHub'a gönderilemedi. Giriş gerekiyorsa Terminal'de  gh auth login  yazın, sonra yeniden deneyin.\n" + r.stderr.strip())
     print(f"\nGÖNDERİLDİ. Site birkaç dakika içinde güncellenir:\n{PAGE}")
