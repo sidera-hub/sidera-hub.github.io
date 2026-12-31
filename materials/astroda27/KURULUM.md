@@ -1,4 +1,4 @@
-# Kurulum Yönergesi: `winsc` ortamı
+# Kurulum Yönergesi: `sidera` ortamı
 
 **TBAE AstroDA'27 · Astroistatistik ve Makine Öğrenmesi**
 
@@ -6,7 +6,7 @@ Bu yönergeyi **okula gelmeden önce**, hızlı bir internet bağlantısıyla uy
 
 ## Neden ayrı bir ortam?
 
-Python paketleri birbirine sürüm sürüm bağlıdır. Bilgisayarınızda başka işler için kurulmuş paketler varsa ders defterleri hata verebilir; ders için kurduklarınız da diğer işlerinizi bozabilir. **Ortam** (environment), kendi Python'u ve paketleri olan ayrı bir kutudur. `winsc` adlı kutu herkeste aynı sürümleri içerir ve istediğinizde iz bırakmadan silinir.
+Python paketleri birbirine sürüm sürüm bağlıdır. Bilgisayarınızda başka işler için kurulmuş paketler varsa ders defterleri hata verebilir; ders için kurduklarınız da diğer işlerinizi bozabilir. **Ortam** (environment), kendi Python'u ve paketleri olan ayrı bir kutudur. `sidera` adlı kutu herkeste aynı sürümleri içerir ve istediğinizde iz bırakmadan silinir.
 
 ## Ders klasörü
 
@@ -59,10 +59,10 @@ Birkaç dakika sürer.
 ### 4. Ortamı etkinleştirin
 
 ```bash
-conda activate winsc
+conda activate sidera
 ```
 
-Satırın başında `(winsc)` yazısını görmelisiniz. Bu adım **her yeni terminalde** tekrarlanır; diğerleri bir kez yapılır.
+Satırın başında `(sidera)` yazısını görmelisiniz. Bu adım **her yeni terminalde** tekrarlanır; diğerleri bir kez yapılır.
 
 ### 5. JupyterLab'i açın
 
@@ -81,18 +81,18 @@ Bilgisayarınızda **Python 3.12** kurulu olmalıdır. Önce ders klasörüne gi
 Mac ve Linux:
 
 ```bash
-python3.12 -m venv winsc
+python3.12 -m venv sidera
 ```
 
 ```bash
-source winsc/bin/activate
+source sidera/bin/activate
 ```
 
 Windows (PowerShell):
 
 ```powershell
-py -3.12 -m venv winsc
-winsc\Scripts\Activate.ps1
+py -3.12 -m venv sidera
+sidera\Scripts\Activate.ps1
 ```
 
 Ardından hepsinde:
@@ -109,33 +109,33 @@ Son olarak Yol A'nın 6. adımını uygulayın.
 
 ## VS Code kullananlar
 
-Defteri açın, sağ üstteki **Select Kernel → Python Environments** menüsünden `winsc` ortamını seçin.
+Defteri açın, sağ üstteki **Select Kernel → Python Environments** menüsünden `sidera` ortamını seçin.
 
-## Kernel listesinde winsc görünmüyorsa
+## Kernel listesinde sidera görünmüyorsa
 
-JupyterLab'i `winsc` etkinken açtıysanız varsayılan **Python 3 (ipykernel)** zaten `winsc`'dir; ek bir şey gerekmez. Jupyter'i başka bir ortamdan (örneğin Anaconda Navigator'dan) açıyorsanız `winsc`'yi bir kez kernel olarak ekleyin. Önce ortamı etkinleştirin, sonra:
+JupyterLab'i `sidera` etkinken açtıysanız varsayılan **Python 3 (ipykernel)** zaten `sidera`'dır; ek bir şey gerekmez. Jupyter'i başka bir ortamdan (örneğin Anaconda Navigator'dan) açıyorsanız `sidera`'yı bir kez kernel olarak ekleyin. Önce ortamı etkinleştirin, sonra:
 
 ```bash
-python -m ipykernel install --user --name winsc --display-name "Python (winsc)"
+python -m ipykernel install --user --name sidera --display-name "Python (sidera)"
 ```
 
-Jupyter sayfasını yenileyin ve **Kernel → Change Kernel** menüsünden **Python (winsc)** seçin.
+Jupyter sayfasını yenileyin ve **Kernel → Change Kernel** menüsünden **Python (sidera)** seçin.
 
 ## Sorun giderme
 
 | Belirti | Olası neden | Çözüm |
 |---|---|---|
 | `conda: command not found` | conda kurulu değil ya da terminal eski | Miniforge'u kurun, terminali kapatıp açın. Windows'ta Miniforge Prompt kullanın. |
-| `prefix already exists` | `winsc` daha önce oluşturulmuş | 4. adımdan devam edin. Bozuksa aşağıdaki gibi silip yeniden kurun. |
-| `ModuleNotFoundError` | Defter başka bir ortamda açık | JupyterLab'i kapatın, `conda activate winsc` yazıp yeniden açın. |
-| `numpy.dtype size changed` | numpy sonradan değişmiş, diğer paketlerle uyumsuz | Ortamı silip yeniden kurun. `winsc` içine ayrıca `pip install` yapmayın. |
+| `prefix already exists` | `sidera` daha önce oluşturulmuş | 4. adımdan devam edin. Bozuksa aşağıdaki gibi silip yeniden kurun. |
+| `ModuleNotFoundError` | Defter başka bir ortamda açık | JupyterLab'i kapatın, `conda activate sidera` yazıp yeniden açın. |
+| `numpy.dtype size changed` | numpy sonradan değişmiş, diğer paketlerle uyumsuz | Ortamı silip yeniden kurun. `sidera` içine ayrıca `pip install` yapmayın. |
 | `FileNotFoundError: ../veri/...` | Zip tam açılmamış ya da defter taşınmış | Klasör yapısını yukarıdaki düzene getirin. |
-| PowerShell betik çalıştırmayı engelliyor | Windows güvenlik ayarı | Ayarı değiştirmeyin; Yol B'yi **Komut İstemi**'nde (cmd) `winsc\Scripts\activate.bat` ile uygulayın ya da Yol A'yı kullanın. |
+| PowerShell betik çalıştırmayı engelliyor | Windows güvenlik ayarı | Ayarı değiştirmeyin; Yol B'yi **Komut İstemi**'nde (cmd) `sidera\Scripts\activate.bat` ile uygulayın ya da Yol A'yı kullanın. |
 
 Ortamı silmek için:
 
 ```bash
-conda env remove -n winsc
+conda env remove -n sidera
 ```
 
 Sorun sürerse şu üç bilgiyle yazın: işletim sisteminiz, çalıştırdığınız komut ve hata iletisinin **tamamı**.

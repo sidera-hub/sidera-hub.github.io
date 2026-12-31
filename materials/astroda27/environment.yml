@@ -1,5 +1,5 @@
 # TBAE AstroDA'27 - ders ortamı / course environment
-name: winsc
+name: sidera
 channels:
   - conda-forge
   - nodefaults

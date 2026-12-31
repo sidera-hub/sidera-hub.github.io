@@ -1,4 +1,4 @@
-# Setup Guide: the `winsc` environment
+# Setup Guide: the `sidera` environment
 
 **TBAE AstroDA'27 · Astrostatistics and Machine Learning**
 
@@ -6,7 +6,7 @@ Please follow this guide **before you come to the school**, on a fast internet c
 
 ## Why a separate environment?
 
-Python packages depend on particular versions of one another. If your computer has packages installed for other work, the lecture notebooks may give errors; and what you install for the lectures may break your other work. An **environment** is a separate box with its own Python and packages. The box called `winsc` contains the same versions for everyone, and you can delete it without a trace whenever you like.
+Python packages depend on particular versions of one another. If your computer has packages installed for other work, the lecture notebooks may give errors; and what you install for the lectures may break your other work. An **environment** is a separate box with its own Python and packages. The box called `sidera` contains the same versions for everyone, and you can delete it without a trace whenever you like.
 
 ## The course folder
 
@@ -59,10 +59,10 @@ This takes a few minutes.
 ### 4. Activate the environment
 
 ```bash
-conda activate winsc
+conda activate sidera
 ```
 
-You should see `(winsc)` at the start of the line. Repeat this step **in every new terminal**; the others are done only once.
+You should see `(sidera)` at the start of the line. Repeat this step **in every new terminal**; the others are done only once.
 
 ### 5. Open JupyterLab
 
@@ -81,18 +81,18 @@ On the page that opens in your browser, open the notebook `en/00_Setup_Check.ipy
 Mac and Linux:
 
 ```bash
-python3.12 -m venv winsc
+python3.12 -m venv sidera
 ```
 
 ```bash
-source winsc/bin/activate
+source sidera/bin/activate
 ```
 
 Windows (PowerShell):
 
 ```powershell
-py -3.12 -m venv winsc
-winsc\Scripts\Activate.ps1
+py -3.12 -m venv sidera
+sidera\Scripts\Activate.ps1
 ```
 
 Then, on all systems:
@@ -109,33 +109,33 @@ Finally follow step 6 of Route A.
 
 ## If you use VS Code
 
-Open the notebook and choose the `winsc` environment from the menu **Select Kernel → Python Environments** at the top right.
+Open the notebook and choose the `sidera` environment from the menu **Select Kernel → Python Environments** at the top right.
 
-## If winsc does not appear in the kernel list
+## If sidera does not appear in the kernel list
 
-If you opened JupyterLab while `winsc` was active, the default **Python 3 (ipykernel)** is already `winsc`; you need nothing more. If you open Jupyter from another environment (for example from Anaconda Navigator), add `winsc` as a kernel once. First activate the environment, then:
+If you opened JupyterLab while `sidera` was active, the default **Python 3 (ipykernel)** is already `sidera`; you need nothing more. If you open Jupyter from another environment (for example from Anaconda Navigator), add `sidera` as a kernel once. First activate the environment, then:
 
 ```bash
-python -m ipykernel install --user --name winsc --display-name "Python (winsc)"
+python -m ipykernel install --user --name sidera --display-name "Python (sidera)"
 ```
 
-Refresh the Jupyter page and choose **Python (winsc)** from the menu **Kernel → Change Kernel**.
+Refresh the Jupyter page and choose **Python (sidera)** from the menu **Kernel → Change Kernel**.
 
 ## Troubleshooting
 
 | Symptom | Likely cause | Solution |
 |---|---|---|
 | `conda: command not found` | conda is not installed, or the terminal is old | Install Miniforge, close and reopen the terminal. On Windows use Miniforge Prompt. |
-| `prefix already exists` | `winsc` was created before | Continue from step 4. If it is broken, delete it as shown below and install again. |
-| `ModuleNotFoundError` | The notebook is open in another environment | Close JupyterLab, type `conda activate winsc` and open it again. |
-| `numpy.dtype size changed` | numpy was changed later and no longer matches the other packages | Delete the environment and install again. Do not run extra `pip install` commands inside `winsc`. |
+| `prefix already exists` | `sidera` was created before | Continue from step 4. If it is broken, delete it as shown below and install again. |
+| `ModuleNotFoundError` | The notebook is open in another environment | Close JupyterLab, type `conda activate sidera` and open it again. |
+| `numpy.dtype size changed` | numpy was changed later and no longer matches the other packages | Delete the environment and install again. Do not run extra `pip install` commands inside `sidera`. |
 | `FileNotFoundError: ../veri/...` | The zip was not fully extracted, or the notebook was moved | Restore the folder structure shown above. |
-| PowerShell blocks running the script | A Windows security setting | Do not change the setting; follow Route B in the **Command Prompt** (cmd) with `winsc\Scripts\activate.bat`, or use Route A. |
+| PowerShell blocks running the script | A Windows security setting | Do not change the setting; follow Route B in the **Command Prompt** (cmd) with `sidera\Scripts\activate.bat`, or use Route A. |
 
 To delete the environment:
 
 ```bash
-conda env remove -n winsc
+conda env remove -n sidera
 ```
 
 If the problem persists, write to us with these three pieces of information: your operating system, the command you ran, and the **full** error message.

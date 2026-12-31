@@ -4,7 +4,7 @@ Prepares the AstroDA27 winter school notebooks for the SIDERA site.
 
 Kullanım / Usage (bu deponun kök klasöründe / from the root of this repository):
 
-    conda activate winsc
+    conda activate sidera
     python tools/build_winter_school.py ~/Documents/Dersler/TBAE
 
 Asıl defterler TBAE klasöründedir; bu betik onlara dokunmaz. Oluşturdukları:
@@ -38,8 +38,8 @@ ZIP = "TBAE.zip"
 LESSONS = [
     dict(id="setup",
          title=dict(en="Setup", tr="Kurulum"),
-         desc=dict(en="Install the winsc Python environment and check that your computer is ready for the AstroDA27 lectures.",
-                   tr="winsc Python ortamını kurun ve bilgisayarınızın AstroDA27 derslerine hazır olduğunu sınayın."),
+         desc=dict(en="Install the sidera Python environment and check that your computer is ready for the AstroDA27 lectures.",
+                   tr="sidera Python ortamını kurun ve bilgisayarınızın AstroDA27 derslerine hazır olduğunu sınayın."),
          nb=dict(en="00_Setup_Check.ipynb", tr="00_Kurulum_Kontrolu.ipynb"),
          guide=dict(en="SETUP.md", tr="KURULUM.md")),
     dict(id="data-access",
@@ -61,7 +61,7 @@ if "google.colab" in sys.modules:
         zipfile.ZipFile("TBAE.zip").extractall()
         os.chdir("TBAE/tr")
     %pip install -q astroquery lmfit
-    print("Colab hazır. Paket sürümleri derstekinden farklı görünebilir ve 'winsc' uyarısı çıkabilir; Colab'da ikisi de olağandır.")''',
+    print("Colab hazır. Paket sürümleri derstekinden farklı görünebilir ve 'sidera' uyarısı çıkabilir; Colab'da ikisi de olağandır.")''',
     "en": '''# Only for Google Colab: downloads the course data and the missing packages.
 # It does nothing on your own computer.
 import sys
@@ -72,7 +72,7 @@ if "google.colab" in sys.modules:
         zipfile.ZipFile("TBAE.zip").extractall()
         os.chdir("TBAE/en")
     %pip install -q astroquery lmfit
-    print("Colab is ready. Package versions may differ from ours and a 'winsc' warning may appear; both are normal on Colab.")''',
+    print("Colab is ready. Package versions may differ from ours and a 'sidera' warning may appear; both are normal on Colab.")''',
 }
 
 T = {

@@ -1,7 +1,7 @@
 <!doctype html>
 <!-- Bu sayfayı tools/build_winter_school.py üretir; elle değiştirmeyin. / Generated file; do not edit by hand. -->
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#101c30">
-<meta name="description" content="Install the winsc Python environment and check that your computer is ready for the AstroDA27 lectures."><title>Setup | SIDERA</title>
+<meta name="description" content="Install the sidera Python environment and check that your computer is ready for the AstroDA27 lectures."><title>Setup | SIDERA</title>
 <link rel="canonical" href="https://sidera-hub.github.io/courses/astroda27-winter-school/setup/"><link rel="alternate" hreflang="tr" href="https://sidera-hub.github.io/tr/courses/astroda27-winter-school/setup/">
 <link rel="icon" href="../../../assets/favicon.png" type="image/png"><link rel="stylesheet" href="../../../assets/style.css"><link rel="stylesheet" href="../../../assets/notebook.css"></head>
 <body data-lang="en" data-root="../../../" data-page="article" data-course="astroda27-winter-school" data-lesson="setup" data-path="courses/astroda27-winter-school/setup/">
@@ -10,9 +10,9 @@
 <article class="article notebook">
 <p class="eyebrow">AstroDA27 Winter School</p>
 <div class="buttons lesson-actions"><a class="btn primary" href="https://colab.research.google.com/github/sidera-hub/sidera-hub.github.io/blob/main/materials/astroda27/en/00_Setup_Check.ipynb" target="_blank" rel="noopener">Open in Colab</a><a class="btn" href="../../../materials/astroda27/en/00_Setup_Check.ipynb" download>Download notebook (.ipynb)</a><a class="btn" href="../../../materials/astroda27/TBAE.zip" download>Download course package (.zip)</a><a class="btn" href="https://github.com/sidera-hub/sidera-hub.github.io/blob/main/materials/astroda27/en/00_Setup_Check.ipynb" target="_blank" rel="noopener">View on GitHub</a></div>
-<nav class="on-page"><strong>On this page:</strong> <a href="#guide">Installation guide</a> · <a href="#check">Setup check notebook</a></nav><section id="guide" class="text_cell_render"><h1 id="Setup-Guide:-the-winsc-environment">Setup Guide: the <code>winsc</code> environment</h1><p><strong>TBAE AstroDA'27 · Astrostatistics and Machine Learning</strong></p>
+<nav class="on-page"><strong>On this page:</strong> <a href="#guide">Installation guide</a> · <a href="#check">Setup check notebook</a></nav><section id="guide" class="text_cell_render"><h1 id="Setup-Guide:-the-sidera-environment">Setup Guide: the <code>sidera</code> environment</h1><p><strong>TBAE AstroDA'27 · Astrostatistics and Machine Learning</strong></p>
 <p>Please follow this guide <strong>before you come to the school</strong>, on a fast internet connection. The environment takes up about 1.5 GB (a little more with the files downloaded during installation). Once the setup is done, the lecture notebooks run without internet.</p>
-<h2 id="Why-a-separate-environment?">Why a separate environment?</h2><p>Python packages depend on particular versions of one another. If your computer has packages installed for other work, the lecture notebooks may give errors; and what you install for the lectures may break your other work. An <strong>environment</strong> is a separate box with its own Python and packages. The box called <code>winsc</code> contains the same versions for everyone, and you can delete it without a trace whenever you like.</p>
+<h2 id="Why-a-separate-environment?">Why a separate environment?</h2><p>Python packages depend on particular versions of one another. If your computer has packages installed for other work, the lecture notebooks may give errors; and what you install for the lectures may break your other work. An <strong>environment</strong> is a separate box with its own Python and packages. The box called <code>sidera</code> contains the same versions for everyone, and you can delete it without a trace whenever you like.</p>
 <h2 id="The-course-folder">The course folder</h2><p>Download the course package (<a href="https://sidera-hub.github.io/materials/astroda27/TBAE.zip">TBAE.zip</a>, about 6 MB) and extract the zip file <strong>completely</strong>. Do not change the folder structure; the notebooks look for the data according to this layout.</p>
 <pre><code>TBAE/
 ├── environment.yml     package list for conda
@@ -35,21 +35,21 @@
 <h3 id="3.-Create-the-environment">3. Create the environment</h3><div class="highlight"><pre><span></span>conda<span class="w"> </span>env<span class="w"> </span>create<span class="w"> </span>-f<span class="w"> </span>environment.yml
 </pre></div>
 <p>This takes a few minutes.</p>
-<h3 id="4.-Activate-the-environment">4. Activate the environment</h3><div class="highlight"><pre><span></span>conda<span class="w"> </span>activate<span class="w"> </span>winsc
+<h3 id="4.-Activate-the-environment">4. Activate the environment</h3><div class="highlight"><pre><span></span>conda<span class="w"> </span>activate<span class="w"> </span>sidera
 </pre></div>
-<p>You should see <code>(winsc)</code> at the start of the line. Repeat this step <strong>in every new terminal</strong>; the others are done only once.</p>
+<p>You should see <code>(sidera)</code> at the start of the line. Repeat this step <strong>in every new terminal</strong>; the others are done only once.</p>
 <h3 id="5.-Open-JupyterLab">5. Open JupyterLab</h3><div class="highlight"><pre><span></span>jupyter<span class="w"> </span>lab
 </pre></div>
 <h3 id="6.-Test-the-setup">6. Test the setup</h3><p>On the page that opens in your browser, open the notebook <code>en/00_Setup_Check.ipynb</code> and choose <strong>Run → Run All Cells</strong>. At the end you should see a plot and the words <strong>&quot;YOU ARE READY&quot;</strong>.</p>
 <h2 id="Route-B:-without-conda-(pip-and-venv)">Route B: without conda (pip and venv)</h2><p><strong>Python 3.12</strong> must be installed on your computer. First go to the course folder (Route A, step 2).</p>
 <p>Mac and Linux:</p>
-<div class="highlight"><pre><span></span>python3.12<span class="w"> </span>-m<span class="w"> </span>venv<span class="w"> </span>winsc
+<div class="highlight"><pre><span></span>python3.12<span class="w"> </span>-m<span class="w"> </span>venv<span class="w"> </span>sidera
 </pre></div>
-<div class="highlight"><pre><span></span><span class="nb">source</span><span class="w"> </span>winsc/bin/activate
+<div class="highlight"><pre><span></span><span class="nb">source</span><span class="w"> </span>sidera/bin/activate
 </pre></div>
 <p>Windows (PowerShell):</p>
-<div class="highlight"><pre><span></span><span class="n">py</span> <span class="p">-</span><span class="n">3</span><span class="p">.</span><span class="n">12</span> <span class="n">-m</span> <span class="n">venv</span> <span class="n">winsc</span>
-<span class="n">winsc</span><span class="p">\</span><span class="n">Scripts</span><span class="p">\</span><span class="n">Activate</span><span class="p">.</span><span class="n">ps1</span>
+<div class="highlight"><pre><span></span><span class="n">py</span> <span class="p">-</span><span class="n">3</span><span class="p">.</span><span class="n">12</span> <span class="n">-m</span> <span class="n">venv</span> <span class="n">sidera</span>
+<span class="n">sidera</span><span class="p">\</span><span class="n">Scripts</span><span class="p">\</span><span class="n">Activate</span><span class="p">.</span><span class="n">ps1</span>
 </pre></div>
 <p>Then, on all systems:</p>
 <div class="highlight"><pre><span></span>python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span>-r<span class="w"> </span>requirements.txt
@@ -57,11 +57,11 @@
 <div class="highlight"><pre><span></span>jupyter<span class="w"> </span>lab
 </pre></div>
 <p>Finally follow step 6 of Route A.</p>
-<h2 id="If-you-use-VS-Code">If you use VS Code</h2><p>Open the notebook and choose the <code>winsc</code> environment from the menu <strong>Select Kernel → Python Environments</strong> at the top right.</p>
-<h2 id="If-winsc-does-not-appear-in-the-kernel-list">If winsc does not appear in the kernel list</h2><p>If you opened JupyterLab while <code>winsc</code> was active, the default <strong>Python 3 (ipykernel)</strong> is already <code>winsc</code>; you need nothing more. If you open Jupyter from another environment (for example from Anaconda Navigator), add <code>winsc</code> as a kernel once. First activate the environment, then:</p>
-<div class="highlight"><pre><span></span>python<span class="w"> </span>-m<span class="w"> </span>ipykernel<span class="w"> </span>install<span class="w"> </span>--user<span class="w"> </span>--name<span class="w"> </span>winsc<span class="w"> </span>--display-name<span class="w"> </span><span class="s2">"Python (winsc)"</span>
+<h2 id="If-you-use-VS-Code">If you use VS Code</h2><p>Open the notebook and choose the <code>sidera</code> environment from the menu <strong>Select Kernel → Python Environments</strong> at the top right.</p>
+<h2 id="If-sidera-does-not-appear-in-the-kernel-list">If sidera does not appear in the kernel list</h2><p>If you opened JupyterLab while <code>sidera</code> was active, the default <strong>Python 3 (ipykernel)</strong> is already <code>sidera</code>; you need nothing more. If you open Jupyter from another environment (for example from Anaconda Navigator), add <code>sidera</code> as a kernel once. First activate the environment, then:</p>
+<div class="highlight"><pre><span></span>python<span class="w"> </span>-m<span class="w"> </span>ipykernel<span class="w"> </span>install<span class="w"> </span>--user<span class="w"> </span>--name<span class="w"> </span>sidera<span class="w"> </span>--display-name<span class="w"> </span><span class="s2">"Python (sidera)"</span>
 </pre></div>
-<p>Refresh the Jupyter page and choose <strong>Python (winsc)</strong> from the menu <strong>Kernel → Change Kernel</strong>.</p>
+<p>Refresh the Jupyter page and choose <strong>Python (sidera)</strong> from the menu <strong>Kernel → Change Kernel</strong>.</p>
 <h2 id="Troubleshooting">Troubleshooting</h2><div class="table-scroll"><table>
 <thead>
 <tr>
@@ -78,18 +78,18 @@
 </tr>
 <tr>
   <td><code>prefix already exists</code></td>
-  <td><code>winsc</code> was created before</td>
+  <td><code>sidera</code> was created before</td>
   <td>Continue from step 4. If it is broken, delete it as shown below and install again.</td>
 </tr>
 <tr>
   <td><code>ModuleNotFoundError</code></td>
   <td>The notebook is open in another environment</td>
-  <td>Close JupyterLab, type <code>conda activate winsc</code> and open it again.</td>
+  <td>Close JupyterLab, type <code>conda activate sidera</code> and open it again.</td>
 </tr>
 <tr>
   <td><code>numpy.dtype size changed</code></td>
   <td>numpy was changed later and no longer matches the other packages</td>
-  <td>Delete the environment and install again. Do not run extra <code>pip install</code> commands inside <code>winsc</code>.</td>
+  <td>Delete the environment and install again. Do not run extra <code>pip install</code> commands inside <code>sidera</code>.</td>
 </tr>
 <tr>
   <td><code>FileNotFoundError: ../veri/...</code></td>
@@ -99,12 +99,12 @@
 <tr>
   <td>PowerShell blocks running the script</td>
   <td>A Windows security setting</td>
-  <td>Do not change the setting; follow Route B in the <strong>Command Prompt</strong> (cmd) with <code>winsc\Scripts\activate.bat</code>, or use Route A.</td>
+  <td>Do not change the setting; follow Route B in the <strong>Command Prompt</strong> (cmd) with <code>sidera\Scripts\activate.bat</code>, or use Route A.</td>
 </tr>
 </tbody>
 </table></div>
 <p>To delete the environment:</p>
-<div class="highlight"><pre><span></span>conda<span class="w"> </span>env<span class="w"> </span>remove<span class="w"> </span>-n<span class="w"> </span>winsc
+<div class="highlight"><pre><span></span>conda<span class="w"> </span>env<span class="w"> </span>remove<span class="w"> </span>-n<span class="w"> </span>sidera
 </pre></div>
 <p>If the problem persists, write to us with these three pieces of information: your operating system, the command you ran, and the <strong>full</strong> error message.</p>
 </section><section id="check"><div class="callout"><strong>Setup check notebook.</strong> Once the installation is finished, run this notebook on your own computer. Below you can see what it should look like. If you cannot install the environment, you can follow the lectures in Google Colab with the button above; you need a Google account.</div><div class="cell border-box-sizing text_cell rendered" id="cell-id=2b65ca1f"><div class="prompt input_prompt">
@@ -118,8 +118,8 @@
 <div class="cell border-box-sizing text_cell rendered" id="cell-id=9de9471f"><div class="prompt input_prompt">
 </div><div class="inner_cell">
 <div class="text_cell_render border-box-sizing rendered_html">
-<h2 id="1.-Which-Python-is-running?">1. Which Python is running?</h2><p>The most common problem is not a missing package but a notebook opened with the Python of <strong>another environment</strong>. The path below should contain <code>winsc</code>. (If you installed with <code>venv</code> instead of conda, you will see the path of your own folder.)</p>
-<p>The name "winsc" is just an abbreviation for winter school, nothing special.</p>
+<h2 id="1.-Which-Python-is-running?">1. Which Python is running?</h2><p>The most common problem is not a missing package but a notebook opened with the Python of <strong>another environment</strong>. The path below should contain <code>sidera</code>. (If you installed with <code>venv</code> instead of conda, you will see the path of your own folder.)</p>
+<p>The name "sidera" comes from the SIDERA site, where the course materials are published; it is Latin for "stars".</p>
 </div>
 </div>
 </div>
@@ -131,8 +131,8 @@
 <div class="highlight hl-ipython3"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">sys</span>
 <span class="nb">print</span><span class="p">(</span><span class="s2">"Python version :"</span><span class="p">,</span> <span class="n">sys</span><span class="o">.</span><span class="n">version</span><span class="o">.</span><span class="n">split</span><span class="p">()[</span><span class="mi">0</span><span class="p">])</span>
 <span class="nb">print</span><span class="p">(</span><span class="s2">"Python location:"</span><span class="p">,</span> <span class="n">sys</span><span class="o">.</span><span class="n">executable</span><span class="p">)</span>
-<span class="k">if</span> <span class="s2">"winsc"</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">sys</span><span class="o">.</span><span class="n">executable</span><span class="p">:</span>
-    <span class="nb">print</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">WARNING: This notebook may not be running in the winsc environment."</span><span class="p">)</span>
+<span class="k">if</span> <span class="s2">"sidera"</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">sys</span><span class="o">.</span><span class="n">executable</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">WARNING: This notebook may not be running in the sidera environment."</span><span class="p">)</span>
 </pre></div>
 </div>
 </div>
@@ -143,7 +143,7 @@
 <div class="prompt"></div>
 <div class="output_subarea output_stream output_stdout output_text">
 <pre>Python version : 3.12.16
-Python location: /opt/anaconda3/envs/winsc/bin/python
+Python location: /opt/anaconda3/envs/sidera/bin/python
 </pre>
 </div>
 </div>
