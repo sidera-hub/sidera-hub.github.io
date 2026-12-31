@@ -16,7 +16,7 @@
 <h1 id="Astronomi-Ar%C5%9Fivlerinden-Veri-Almak:-SQL,-ADQL-ve-astroquery">Astronomi Arşivlerinden Veri Almak: SQL, ADQL ve astroquery</h1><p><strong>Astroistatistik</strong> · Dr. N. Filiz Ak, Erciyes Üniversitesi</p>
 <p><strong>Dersin sorusu:</strong> <em>İhtiyacım olan yıldızları ya da gökadaları milyarlarca satırlık bir arşivden nasıl seçip indiririm?</em></p>
 <p>Bugüne kadar verimiz hazır dosyalardaydı. Araştırmada ise işin en belirleyici adımı çoğu zaman daha öncedir: <strong>hangi cisimleri, hangi ölçütlerle seçtiniz?</strong> Gaia'nın üçüncü veri yayınında 1,8 milyar kaynak var. Hepsini indirip bilgisayarınızda süzemezsiniz. Bunun yerine arşive bir soru gönderirsiniz, arşiv yalnızca yanıtı yollar.</p>
-<p>Bu sorunun dili onlarca yıldır aynıdır: <strong>SQL</strong>. Bir kez öğrendiğinizde Gaia, SDSS, SIMBAD ve VizieR'in kapısı birden açılır. Üstelik yazdığınız sorgu, örnekleminizi <em>nasıl seçtiğinizin eksiksiz kaydıdır</em>; makaleye koyduğunuzda herkes aynı örneklemi yeniden elde edebilir.</p>
+<p>Bu sorunun dili onlarca yıldır aynıdır: <strong>SQL</strong>. Bir kez öğrendiğinizde Gaia, SDSS, SIMBAD ve VizieR'in hepsini kullanabilirsiniz. Üstelik yazdığınız sorgu, örnekleminizi <em>nasıl seçtiğinizin eksiksiz kaydıdır</em>; makaleye koyduğunuzda herkes aynı örneklemi yeniden elde edebilir.</p>
 <div class="table-scroll"><table>
 <thead>
 <tr>
@@ -833,7 +833,7 @@
 <div class="cell border-box-sizing text_cell rendered" id="cell-id=c016"><div class="prompt input_prompt">
 </div><div class="inner_cell">
 <div class="text_cell_render border-box-sizing rendered_html">
-<h2 id="3.-ADQL:-g%C3%B6ky%C3%BCz%C3%BCne-%C3%B6zg%C3%BC-SQL">3. ADQL: gökyüzüne özgü SQL</h2><p>Astronomide en sık sorulan soru "şu yönde neler var?" sorusudur ve sıradan SQL küre geometrisini bilmez. <strong>ADQL</strong> (Astronomical Data Query Language) SQL'e bunu ekler. Uluslararası Sanal Gözlemevi'nin (IVOA) ortak dilidir; Gaia, SIMBAD, VizieR ve pek çok arşiv onu <strong>TAP</strong> adlı ortak bir kapıdan kabul eder.</p>
+<h2 id="3.-ADQL:-g%C3%B6ky%C3%BCz%C3%BCne-%C3%B6zg%C3%BC-SQL">3. ADQL: gökyüzüne özgü SQL</h2><p>Astronomide en sık sorulan soru "şu yönde neler var?" sorusudur ve sıradan SQL küre geometrisini bilmez. <strong>ADQL</strong> (Astronomical Data Query Language) SQL'e bunu ekler. Uluslararası Sanal Gözlemevi'nin (IVOA) ortak dilidir; Gaia, SIMBAD, VizieR ve pek çok arşiv ADQL sorgularını <strong>TAP</strong> adlı ortak bir protokolle kabul eder.</p>
 <div class="highlight"><pre><span></span><span class="c1">-- Hyades merkezinin 10° çevresindeki, paralaksı iyi ölçülmüş, 33-67 pc arasındaki yıldızlar</span>
 <span class="k">SELECT</span><span class="w"> </span><span class="n">source_id</span><span class="p">,</span><span class="w"> </span><span class="n">ra</span><span class="p">,</span><span class="w"> </span><span class="nb">dec</span><span class="p">,</span><span class="w"> </span><span class="n">parallax</span><span class="p">,</span><span class="w"> </span><span class="n">pmra</span><span class="p">,</span><span class="w"> </span><span class="n">pmdec</span><span class="p">,</span><span class="w"> </span><span class="n">phot_g_mean_mag</span><span class="p">,</span><span class="w"> </span><span class="n">bp_rp</span>
 <span class="k">FROM</span><span class="w"> </span><span class="n">gaiadr3</span><span class="p">.</span><span class="n">gaia_source</span>
@@ -870,7 +870,7 @@
 <blockquote>
 <p><strong><code>TOP n</code> rastgele örneklem değildir.</strong> Sunucu, bulduğu ilk n satırı verir; bunlar gökyüzünün tek bir köşesinden gelebilir. Gaia'da rastgele bir örneklem için <code>ORDER BY random_index</code> ekleyin.</p>
 </blockquote>
-<p>Hazır örnekler: <a href="https://gea.esac.esa.int/archive-help/adql/examples/">Gaia ADQL örnekleri</a> · <a href="https://skyserver.sdss.org/dr18/SearchTools/sqlsearch">SDSS SQL sayfası</a></p>
+<p>Hazır örnekler: <a href="https://gea.esac.esa.int/archive-help/adql/examples/">Gaia ADQL örnekleri</a> · <a href="https://skyserver.sdss.org/dr18/SearchTools/sql">SDSS SQL sayfası</a></p>
 <h2 id="4.-astroquery-ile-ar%C5%9Fivlere-ba%C4%9Flanmak">4. <code>astroquery</code> ile arşivlere bağlanmak</h2><p><code>astroquery</code> arşivlerle Python'dan konuşmayı sağlar. Önce küçük bir yardımcı yazalım: sonucu bir kez indirip diske kaydetsin, sonraki çalıştırmalarda diskten okusun. Aynı sorguyu her seferinde göndermek hem sizi bekletir hem de herkesin kullandığı bir sunucuyu yorar.</p>
 </div>
 </div>
@@ -896,7 +896,7 @@
 <div class="cell border-box-sizing text_cell rendered" id="cell-id=c018"><div class="prompt input_prompt">
 </div><div class="inner_cell">
 <div class="text_cell_render border-box-sizing rendered_html">
-<h3 id="4.1-SIMBAD:-%22Bu-cisim-ne?%22">4.1 SIMBAD: "Bu cisim ne?"</h3><p>SIMBAD, hakkında makale yazılmış cisimlerin kimlik kartlarını tutar: konum, tür, tayf, uzaklık, hız. Bir cismin adını duyduğunuzda ilk bakacağınız yer burasıdır.</p>
+<h3 id="4.1-SIMBAD:-%22Bu-cisim-ne?%22">4.1 SIMBAD: "Bu cisim ne?"</h3><p>SIMBAD, hakkında makale yazılmış cisimlerin temel bilgilerini toplar: konum, tür, tayf, uzaklık, hız. Bir cismin adını duyduğunuzda ilk bakacağınız yer burasıdır.</p>
 </div>
 </div>
 </div>
@@ -1216,7 +1216,7 @@
 <blockquote>
 <p>Hâlâ birkaç alan yıldızı listede. Özhareket çevresine çizdiğimiz 40 mas/yıl'lık daire elle verilmiş bir karardı. Bu kararı veriye bırakmanın yolunu <strong>kümeleme konusunda</strong> göreceğiz.</p>
 </blockquote>
-<h3 id="4.4-Gaia:-G%C3%BCne%C5%9F'in-%C3%A7evresindeki-y%C4%B1ld%C4%B1zlar%C4%B1n-tam-portresi">4.4 Gaia: Güneş'in çevresindeki yıldızların tam portresi</h3><p>Bu kez 100 parsek içindeki yıldızlardan rastgele 40 bin tanesini istiyoruz. Sorgudaki kalite kesimleri Gaia ekibinin H-R diyagramı çalışmasındakileri örnek alır (Gaia Collaboration, Babusiaux ve ark. 2018). Her satırın bir gerekçesi vardır:</p>
+<h3 id="4.4-Gaia:-G%C3%BCne%C5%9F'in-%C3%A7evresindeki-y%C4%B1ld%C4%B1zlar">4.4 Gaia: Güneş'in çevresindeki yıldızlar</h3><p>Bu kez 100 parsek içindeki yıldızlardan rastgele 40 bin tanesini istiyoruz. Sorgudaki kalite kesimleri Gaia ekibinin H-R diyagramı çalışmasındakileri örnek alır (Gaia Collaboration, Babusiaux ve ark. 2018). Her satırın bir gerekçesi vardır:</p>
 <div class="table-scroll"><table>
 <thead>
 <tr>
@@ -1299,7 +1299,7 @@
 <div class="cell border-box-sizing text_cell rendered" id="cell-id=c028"><div class="prompt input_prompt">
 </div><div class="inner_cell">
 <div class="text_cell_render border-box-sizing rendered_html">
-<p>Hipparcos'la çizilen diyagramda devler kalabalık, sönük yıldızlar seyrekti. Burada tersi geçerli: yıldızların büyük çoğunluğu sağ alttaki <strong>kırmızı cücelerdir</strong>, devler ise seyrek bir serpintidir. Gökada komşuluğumuzun gerçeğe çok daha yakın portresi budur. Gökyüzü değişmedi; <em>aletin sınırı</em> değişti.</p>
+<p>Hipparcos'la çizilen diyagramda devler kalabalık, sönük yıldızlar seyrekti. Burada tersi geçerli: yıldızların büyük çoğunluğu sağ alttaki <strong>kırmızı cücelerdir</strong>, devler ise çok azdır. Güneş'in çevresindeki yıldız topluluğunu bu diyagram çok daha iyi temsil eder. Gökyüzü değişmedi; <em>aletin sınırı</em> değişti.</p>
 <h3 id="4.5-SDSS:-iki-t%C3%BCr-g%C3%B6kada">4.5 SDSS: iki tür gökada</h3><p>SDSS doğrudan SQL kabul eder. Tayf bilgisi <code>SpecObj</code>, parlaklıklar <code>PhotoObj</code> tablosundadır; ikisini <code>JOIN</code> ile birleştiriyoruz. 0,02 ile 0,12 kırmızıya kayması arasındaki 20 bin gökadanın $u-r$ rengine bakalım.</p>
 </div>
 </div>

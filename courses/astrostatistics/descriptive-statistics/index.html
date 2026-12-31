@@ -15,8 +15,8 @@
 <div class="text_cell_render border-box-sizing rendered_html">
 <h1 id="Descriptive-Statistics:-Location,-Spread,-Shape-and-Robust-Summaries">Descriptive Statistics: Location, Spread, Shape and Robust Summaries</h1><p><strong>Astrostatistics</strong> · Dr. N. Filiz Ak, Erciyes University</p>
 <p><strong>The question of this lesson:</strong> <em>How do I summarise a set of measurements with a few numbers, and when do these numbers mislead me?</em></p>
-<p>When a paper says "the velocity of the cluster is 39.2 ± 0.3 km/s", there are hundreds of measurements and a series of decisions behind it. Was the mean taken, or the median? Were extreme points removed? Does the "±" show the scatter of the stars or the uncertainty of the result? This lesson is about those decisions.</p>
-<p>Astronomical measurements have four habits that challenge textbook formulas:</p>
+<p>When a paper says "the velocity of the cluster is 39.2 ± 0.3 km/s", there are hundreds of measurements and a series of decisions behind it. Was the mean taken, or the median? Were extreme points removed? Does the "±" show the scatter of the stars or the uncertainty of the result? In this lesson we will see how to make those decisions.</p>
+<p>Because of four properties of astronomical measurements, textbook formulas cannot always be applied directly:</p>
 <ul>
 <li><strong>They are noisy:</strong> measure the same star twice and you get two different numbers.</li>
 <li><strong>They are contaminated:</strong> cosmic rays, foreground stars and wrong matches get mixed in.</li>
@@ -291,7 +291,7 @@ Hyades radial velocities
 <div class="cell border-box-sizing text_cell rendered" id="cell-id=c012"><div class="prompt input_prompt">
 </div><div class="inner_cell">
 <div class="text_cell_render border-box-sizing rendered_html">
-<p>For the artificial cluster the standard deviation gave a spread of 482, 60% too large; this excess enters the cluster mass roughly squared, so we would have found a mass two and a half times too big! The MAD is very close to the true value (300). The story is the same for the Hyades: more than half of the 6.3 km/s standard deviation comes from a few outlying stars.</p>
+<p>For the artificial cluster the standard deviation gave a spread of 482, 60% too large; this excess enters the cluster mass roughly squared, so we would have found a mass two and a half times too big! The MAD is very close to the true value (300). The same is true for the Hyades: more than half of the 6.3 km/s standard deviation comes from a few outlying stars.</p>
 <blockquote>
 <p><strong>Quick health check:</strong> print the standard deviation and 1.4826 × MAD side by side. If they are clearly different, your data contain outliers or a long tail. Stop and look at the histogram.</p>
 </blockquote>
@@ -391,7 +391,7 @@ Measured with Cepheids (Li+ 2021): m − M = 24.41, d = 761 kpc
 </div><div class="inner_cell">
 <div class="text_cell_render border-box-sizing rendered_html">
 <p>The order of magnitude is right: several hundred kiloparsecs. Finding the distance of a galaxy from only two columns of numbers is not bad at all! But the value measured with Cepheid variables is 761 ± 11 kpc; our mean is 1.8 standard errors away, and the median even farther. Moreover, the two summaries disagree with each other. <strong>If the summaries cannot agree, one of the assumptions is wrong.</strong></p>
-<h3 id="The-suspect:-the-completeness-limit">The suspect: the completeness limit</h3><p>The K magnitudes of M31 come from the 2MASS survey, which misses most clusters fainter than about K = 15.5. In the Milky Way, faint clusters are on the list too. So we are comparing apples with oranges. For a fair comparison we must cut both samples <strong>at the same absolute magnitude</strong>. The position of the cut depends on the distance and the distance depends on the cut, so we repeat the calculation a few times.</p>
+<h3 id="A-possible-reason:-the-completeness-limit">A possible reason: the completeness limit</h3><p>The K magnitudes of M31 come from the 2MASS survey, which misses most clusters fainter than about K = 15.5. In the Milky Way, faint clusters are on the list too. So we are comparing two samples that are not equivalent. For a fair comparison we must cut both samples <strong>at the same absolute magnitude</strong>. The position of the cut depends on the distance and the distance depends on the cut, so we repeat the calculation a few times.</p>
 </div>
 </div>
 </div>
@@ -434,7 +434,7 @@ With the same cut (median): m − M = 25.42  →  d = 1213 kpc
 <blockquote>
 <p><strong>The lesson of this section:</strong> the standard error (0.21 mag) only describes random error. The actual error was in the assumption that "the two samples represent the same population". However careful your calculation, the result is only as good as its assumptions. We will return to these data in the topics of <strong>hypothesis testing</strong> and <strong>MCMC</strong>.</p>
 </blockquote>
-<h2 id="5.-Weighted-mean:-measurements-with-different-errors">5. Weighted mean: measurements with different errors</h2><p>You measured a quantity twice: once with ±0.03 and once with ±3. Taking the plain average of the two spoils the good measurement with the bad one. If we give every measurement a say in proportion to its reliability, we get the <strong>inverse-variance weighted mean</strong>:</p>
+<h2 id="5.-Weighted-mean:-measurements-with-different-errors">5. Weighted mean: measurements with different errors</h2><p>You measured a quantity twice: once with ±0.03 and once with ±3. Taking the plain average of the two spoils the good measurement with the bad one. If we weight every measurement in proportion to its reliability, we get the <strong>inverse-variance weighted mean</strong>:</p>
 <p>$$ \bar x_w = \frac{\sum x_i/\sigma_i^2}{\sum 1/\sigma_i^2}, \qquad \sigma_{\bar x_w} = \left(\sum \frac{1}{\sigma_i^2}\right)^{-1/2} $$</p>
 <p>Our data are the densities of 27 asteroids with their errors.</p>
 </div>

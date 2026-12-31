@@ -99,12 +99,12 @@
 <div class="cell border-box-sizing text_cell rendered" id="cell-id=c004"><div class="prompt input_prompt">
 </div><div class="inner_cell">
 <div class="text_cell_render border-box-sizing rendered_html">
-<h2 id="1.-Mant%C4%B1k:-%22S%C4%B1f%C4%B1r-hipotezi-do%C4%9Fru-olsayd%C4%B1%E2%80%A6%22">1. Mantık: "Sıfır hipotezi doğru olsaydı…"</h2><p>Test bir mahkeme gibi işler. Sanık suçsuz varsayılır; kanıt bu varsayımı gülünç hâle getirirse vazgeçilir.</p>
+<h2 id="1.-Mant%C4%B1k:-%22S%C4%B1f%C4%B1r-hipotezi-do%C4%9Fru-olsayd%C4%B1%E2%80%A6%22">1. Mantık: "Sıfır hipotezi doğru olsaydı…"</h2><p>Test, "fark yok" varsayımıyla başlar. Veri bu varsayım altında çok ender görülecek türdense varsayımdan vazgeçilir.</p>
 <ol>
 <li><strong>Sıfır hipotezi</strong> $H_0$ kurulur: "fark yok, etki yok".</li>
 <li>Veriden bir <strong>test istatistiği</strong> hesaplanır: farkı ölçen tek bir sayı.</li>
 <li><strong>p-değeri</strong> bulunur: <em>$H_0$ doğru olsaydı, en az bu kadar uç bir istatistik görme olasılığı.</em></li>
-<li>p, <strong>veriye bakmadan önce</strong> seçilen α eşiğinden küçükse $H_0$ <strong>reddedilir</strong>. Değilse "reddedemedik" denir. "Kabul ettik" denmez: kanıt yetersizliği, suçsuzluğun kanıtı değildir.</li>
+<li>p, <strong>veriye bakmadan önce</strong> seçilen α eşiğinden küçükse $H_0$ <strong>reddedilir</strong>. Değilse "reddedemedik" denir. "Kabul ettik" denmez: farkı görememek, fark olmadığını göstermez.</li>
 </ol>
 <p><strong>Eşik ne olmalı?</strong> Pek çok alanda α = 0,05 alışkanlıktır, ama bu zayıf bir kanıttır: hiçbir etki yokken bile yirmi denemeden biri bu eşiği geçer. Önemli bir iddia için çok daha sıkı bir eşik (örneğin 0,0001) seçmek daha güvenlidir. Fizik ve astronomide eşik çoğunlukla σ ile söylenir: 3σ, p ≈ 0,003; 5σ, p ≈ 0,0000006.</p>
 <blockquote>
@@ -225,7 +225,7 @@
 <div class="cell border-box-sizing text_cell rendered" id="cell-id=c008"><div class="prompt input_prompt">
 </div><div class="inner_cell">
 <div class="text_cell_render border-box-sizing rendered_html">
-<p><strong>Reddedilmeyen $\mu_0$ değerleri tam olarak %95 güven aralığını oluşturdu.</strong> Test ile güven aralığı aynı madalyonun iki yüzüdür. Aralık daha çok bilgi verir: yalnızca "2,0'ı reddedemedik" demez, <em>hangi değerlerin</em> veriyle uyumlu olduğunu gösterir. Makalede mümkün olduğunca p-değerinin yanında aralığı da verin.</p>
+<p><strong>Reddedilmeyen $\mu_0$ değerleri tam olarak %95 güven aralığını oluşturdu.</strong> Test ile güven aralığı aynı hesaba dayanır. Aralık daha çok bilgi verir: yalnızca "2,0'ı reddedemedik" demez, <em>hangi değerlerin</em> veriyle uyumlu olduğunu gösterir. Makalede mümkün olduğunca p-değerinin yanında aralığı da verin.</p>
 <h2 id="3.-Kolmogorov%E2%80%93Smirnov:-iki-da%C4%9F%C4%B1l%C4%B1m-ayn%C4%B1-m%C4%B1?">3. Kolmogorov–Smirnov: iki dağılım aynı mı?</h2><p>Ortalamaları eşit olan iki dağılımın şekilleri çok farklı olabilir. KS testi yalnızca ortalamaya değil <strong>dağılımın bütününe</strong> bakar: iki örneklemin CDF'leri arasındaki <strong>en büyük dikey uzaklık</strong> $D$, test istatistiğidir.</p>
 <h3 id="Uygulama:-y%C4%B1ld%C4%B1zlar-ya%C5%9Fland%C4%B1k%C3%A7a-h%C4%B1zlan%C4%B1r-m%C4%B1?">Uygulama: yıldızlar yaşlandıkça hızlanır mı?</h3><p>Gökada diskinde doğan bir yıldız, milyarlarca yıl boyunca dev moleküler bulutların ve sarmal kolların yanından geçer; her karşılaşma yörüngesini biraz bozar. Bu doğruysa <strong>yaşlı yıldız topluluklarının hızları daha dağınık</strong> olmalıdır.</p>
 <p>Yaşı doğrudan ölçemeyiz, ama iyi bir vekilimiz var. Ana koldaki mavi yıldızlar (B − V &lt; 0,3) kısa ömürlüdür, demek ki <em>gençtirler</em>. Güneş benzeri yıldızlar (0,6 &lt; B − V &lt; 0,8) ise on milyar yıl yaşayabilir ve <em>her yaştan</em> yıldızın karışımıdır. Radyal hızların çoğu HYG'de ölçülmemiş olduğundan gökyüzü düzlemindeki <strong>teğetsel hızı</strong> kullanıyoruz:</p>
@@ -326,7 +326,7 @@ Levene (varyanslar eşit mi?) : p = 4e-06   (σ = 1.80 ve 1.19)
 <div class="cell border-box-sizing text_cell rendered" id="cell-id=c012"><div class="prompt input_prompt">
 </div><div class="inner_cell">
 <div class="text_cell_render border-box-sizing rendered_html">
-<p>İki test aynı veriye bakıp farklı kesinlikte konuşuyor. KS sınırda bir sonuç verdi (p ≈ 0,02), Levene ise çok açık konuştu. Çünkü <strong>her test belirli bir farkı görmekte ustadır.</strong> Levene doğrudan yayılımı karşılaştırır; KS her tür farka bakar ama dağılımın ortasına duyarlıdır, kuyrukları iyi görmez. (Ortancaları aynı veriden hesaplayıp çıkardığımız için buradaki KS p-değeri ayrıca yaklaşıktır.)</p>
+<p>İki test aynı veriden farklı güçte sonuçlar çıkardı. KS sınırda bir sonuç verdi (p ≈ 0,02), Levene'in sonucu ise çok açık. Çünkü <strong>her test başka bir tür farka duyarlıdır.</strong> Levene doğrudan yayılımı karşılaştırır; KS her tür farka bakar ama dağılımın ortasına duyarlıdır, kuyrukları iyi görmez. (Ortancaları aynı veriden hesaplayıp çıkardığımız için buradaki KS p-değeri ayrıca yaklaşıktır.)</p>
 <p>Sonuç: M31 örnekleminin dağılımı <strong>daha dar</strong>. Tarama sönük M31 kümelerini kaçırdığı için dağılımın bir ucu kesilmiş olabilir. İki topluluk gerçekten farklı da olabilir. <strong>Reddedilen bir hipotez araştırmanın sonu değil, bir sonraki sorunun başlangıcıdır.</strong></p>
 <h3 id="Veri-normal-mi?">Veri normal mi?</h3><p>t-testi gibi pek çok yöntem yaklaşık normallik ister. <strong>Q-Q grafiği</strong> verinin yüzdeliklerini Gauss'unkilerle karşılaştırır: noktalar doğrunun üzerindeyse dağılım normale yakındır. Shapiro–Wilk testi aynı soruya p-değeriyle yanıt verir.</p>
 </div>
@@ -534,7 +534,7 @@ FDR (%5)                    32       32       0
 <div class="cell border-box-sizing text_cell rendered" id="cell-id=c020"><div class="prompt input_prompt">
 </div><div class="inner_cell">
 <div class="text_cell_render border-box-sizing rendered_html">
-<p>Düzeltmesiz kaynak listesinin büyük çoğunluğu sahte: gerçek kaynakların neredeyse hepsini bulduk, ama yüzlerce hayaletin arasında. Bonferroni'de hayalet yok denecek kadar az, buna karşılık gerçek kaynakların çoğunu kaçırdık. FDR ikisinin arasında, <strong>bilinçli bir uzlaşmadır</strong> ve büyük taramalarda bu yüzden yaygındır (Miller ve ark. 2001).</p>
+<p>Düzeltmesiz kaynak listesinin büyük çoğunluğu sahte: gerçek kaynakların neredeyse hepsini bulduk, ama yüzlerce sahte kaynakla birlikte. Bonferroni'de sahte kaynak yok denecek kadar az, buna karşılık gerçek kaynakların çoğunu kaçırdık. FDR ikisinin arasında, <strong>bilinçli bir uzlaşmadır</strong> ve büyük taramalarda bu yüzden yaygındır (Miller ve ark. 2001).</p>
 <p>Grafik, yanlış alarmların nereden geldiğini gösteriyor: $H_0$ doğruyken p-değerleri 0 ile 1 arasında <strong>düzgün</strong> dağılır. Yani p &lt; 0,05 bölgesine düşen %5'lik pay her zaman oradadır; ne kadar çok test yaparsanız o kadar çok yanlış alarm toplarsınız.</p>
 <blockquote>
 <p><strong>Okura söylenmeyen denemeler.</strong> Diyelim ki örneklemi yirmi farklı biçimde seçtiniz (başka bir parlaklık sınırı, başka bir renk aralığı…) ve her birinde testi yinelediniz. Yalnızca p &lt; 0,05 veren seçimi yayımlarsanız, yirmi test yapmış ama bir test yapmış gibi görünmüş olursunuz. Okur öteki on dokuz denemeyi bilemez ve sonucu olduğundan güvenilir sanır. Bu yüzden makalede <strong>kaç seçim ve kaç test denediğinizi yazın.</strong></p>

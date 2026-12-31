@@ -1,0 +1,483 @@
+<!doctype html>
+<!-- Bu sayfayı tools/build_astrostatistics.py üretir; elle değiştirmeyin. / Generated file; do not edit by hand. -->
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#101c30">
+<meta name="description" content="When is a correlation real? The misleading effects of sample selection, common causes and derived quantities."><title>Correlation | SIDERA</title>
+<link rel="canonical" href="https://sidera-hub.github.io/courses/astrostatistics/correlation/"><link rel="alternate" hreflang="tr" href="https://sidera-hub.github.io/tr/courses/astrostatistics/correlation/">
+<link rel="icon" href="../../../assets/favicon.png" type="image/png"><link rel="stylesheet" href="../../../assets/style.css"><link rel="stylesheet" href="../../../assets/notebook.css"></head>
+<body data-lang="en" data-root="../../../" data-page="article" data-course="astrostatistics" data-lesson="correlation" data-path="courses/astrostatistics/correlation/">
+<a class="skip" href="#main">Skip to content</a><div id="site-header"></div>
+<main id="main" class="wrap article-page" tabindex="-1">
+<article class="article notebook">
+<p class="eyebrow">Astrostatistics</p>
+<div class="buttons lesson-actions"><a class="btn primary" href="https://colab.research.google.com/github/sidera-hub/sidera-hub.github.io/blob/main/materials/astrostatistics/en/09_Correlation.ipynb" target="_blank" rel="noopener">Open in Colab</a><a class="btn" href="../../../materials/astrostatistics/en/09_Correlation.ipynb" download>Download notebook (.ipynb)</a><a class="btn" href="https://github.com/sidera-hub/sidera-hub.github.io/blob/main/materials/astrostatistics/DATA_SOURCES.md" target="_blank" rel="noopener">Data sources</a><a class="btn" href="https://github.com/sidera-hub/sidera-hub.github.io/blob/main/materials/astrostatistics/en/09_Correlation.ipynb" target="_blank" rel="noopener">View on GitHub</a></div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c001"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h1 id="Correlation:-When-Is-a-Relation-Real?">Correlation: When Is a Relation Real?</h1><p><strong>Astrostatistics</strong> · Dr. N. Filiz Ak, Erciyes University</p>
+<p><strong>The question of this lesson:</strong> <em>Two quantities change together. Is there a physical connection between them, or does the relation have another cause?</em></p>
+<p>Many discoveries in astronomy began with a correlation: the period and luminosity of Cepheids, the distance and velocity of galaxies, the mass of black holes and the velocity dispersion of their host galaxies. But misleading correlations are also common, and their $p$-values are often very small. A small $p$-value says only that the relation is not a coincidence; it does not say why it exists.</p>
+<p>In this lesson we will first measure correlation, and then see in real data three situations that produce misleading correlations in astronomy.</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th>Misleading situation</th>
+<th>Example</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Sample selection</td>
+<td>The catalogue contains only bright stars</td>
+</tr>
+<tr>
+<td>Common cause</td>
+<td>Both quantities depend on distance</td>
+</tr>
+<tr>
+<td>Derived quantity</td>
+<td>The mass was computed using the luminosity</td>
+</tr>
+</tbody>
+</table></div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c002"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<nav class="toc" aria-label="In this lesson"><strong>In this lesson</strong><ol><li><a href="#Preparation">Preparation</a></li><li><a href="#1.-Three-correlation-coefficients">1. Three correlation coefficients</a></li><li><a href="#2.-The-logarithm-in-astronomy">2. The logarithm in astronomy</a></li><li><a href="#3.-Testing-a-correlation">3. Testing a correlation</a></li><li><a href="#4.-First-pitfall:-sample-selection">4. First pitfall: sample selection</a></li><li><a href="#5.-Second-pitfall:-a-common-cause,-and-partial-correlation">5. Second pitfall: a common cause, and partial correlation</a></li><li><a href="#6.-Third-pitfall:-derived-quantities">6. Third pitfall: derived quantities</a></li><li><a href="#7.-Explanatory-variables-that-depend-on-each-other">7. Explanatory variables that depend on each other</a></li><li><a href="#8.-Summary">8. Summary</a></li><li><a href="#9.-Exercises">9. Exercises</a></li><li><a href="#Data-sources-and-references">Data sources and references</a></li></ol></nav><h2 id="Preparation">Preparation</h2><p>This cell finds the data of the lesson and sets the plot style. Run it once, first.</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c003">
+<div class="input">
+<div class="prompt input_prompt">In [1]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="c1"># Course data: if a file is not on your computer, it is downloaded once from the SIDERA site</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">urllib.request</span><span class="w"> </span><span class="kn">import</span> <span class="n">urlretrieve</span>
+
+<span class="n">DATA</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="s1">'../veri'</span><span class="p">)</span> <span class="k">if</span> <span class="n">Path</span><span class="p">(</span><span class="s1">'../veri'</span><span class="p">)</span><span class="o">.</span><span class="n">exists</span><span class="p">()</span> <span class="k">else</span> <span class="n">Path</span><span class="p">(</span><span class="s1">'veri'</span><span class="p">)</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">data_file</span><span class="p">(</span><span class="n">name</span><span class="p">):</span>
+    <span class="n">path</span> <span class="o">=</span> <span class="n">DATA</span> <span class="o">/</span> <span class="n">name</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">path</span><span class="o">.</span><span class="n">exists</span><span class="p">():</span>
+        <span class="n">path</span><span class="o">.</span><span class="n">parent</span><span class="o">.</span><span class="n">mkdir</span><span class="p">(</span><span class="n">parents</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">exist_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+        <span class="n">urlretrieve</span><span class="p">(</span><span class="s1">'https://sidera-hub.github.io/materials/astrostatistics/veri/'</span> <span class="o">+</span> <span class="n">name</span><span class="p">,</span> <span class="n">path</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">path</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">warnings</span>
+<span class="n">warnings</span><span class="o">.</span><span class="n">filterwarnings</span><span class="p">(</span><span class="s1">'ignore'</span><span class="p">)</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">matplotlib.pyplot</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">plt</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">seaborn</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">sns</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">scipy.stats</span><span class="w"> </span><span class="kn">import</span> <span class="n">pearsonr</span><span class="p">,</span> <span class="n">spearmanr</span><span class="p">,</span> <span class="n">kendalltau</span><span class="p">,</span> <span class="n">rankdata</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">astropy.table</span><span class="w"> </span><span class="kn">import</span> <span class="n">Table</span>
+
+<span class="n">plt</span><span class="o">.</span><span class="n">rcParams</span><span class="o">.</span><span class="n">update</span><span class="p">({</span><span class="s1">'figure.figsize'</span><span class="p">:</span> <span class="p">(</span><span class="mf">8.5</span><span class="p">,</span> <span class="mf">4.6</span><span class="p">),</span> <span class="s1">'axes.grid'</span><span class="p">:</span> <span class="kc">True</span><span class="p">,</span> <span class="s1">'grid.alpha'</span><span class="p">:</span> <span class="mf">0.3</span><span class="p">,</span> <span class="s1">'font.size'</span><span class="p">:</span> <span class="mi">11</span><span class="p">,</span>
+                     <span class="s1">'axes.spines.top'</span><span class="p">:</span> <span class="kc">False</span><span class="p">,</span> <span class="s1">'axes.spines.right'</span><span class="p">:</span> <span class="kc">False</span><span class="p">})</span>
+<span class="n">rng</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">default_rng</span><span class="p">(</span><span class="mi">42</span><span class="p">)</span>          <span class="c1"># so that everyone sees the same random numbers</span>
+</pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c004"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h2 id="1.-Three-correlation-coefficients">1. Three correlation coefficients</h2><p>The <strong>covariance</strong> measures how two variables change together, but it depends on the units: if you write the distance in kiloparsecs instead of parsecs it changes by a factor of a thousand. Dividing by the standard deviations gives a number without units. This is the <strong>Pearson</strong> coefficient:</p>
+<p>$$ r = \frac{\text{Cov}(X, Y)}{\sigma_X\,\sigma_Y}, \qquad -1 \le r \le 1 $$</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th>Coefficient</th>
+<th>What does it measure?</th>
+<th>Property</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Pearson $r$</td>
+<td>A <strong>linear</strong> relation</td>
+<td>Strongly affected by outliers</td>
+</tr>
+<tr>
+<td>Spearman $\rho$</td>
+<td>The relation of the <strong>ranks</strong>: does one always increase when the other does?</td>
+<td>Taking logarithms does not change the result</td>
+</tr>
+<tr>
+<td>Kendall $\tau$</td>
+<td>The fraction of pairs that change in the same direction</td>
+<td>Suitable for small samples and data with upper limits</td>
+</tr>
+</tbody>
+</table></div>
+<p>A coefficient is a single number, and very different distributions can give the same number. Let us look at four examples.</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c005">
+<div class="input">
+<div class="prompt input_prompt">In [2]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="n">x</span> <span class="o">=</span> <span class="n">rng</span><span class="o">.</span><span class="n">uniform</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">5</span><span class="p">,</span> <span class="mi">100</span><span class="p">)</span>
+<span class="n">u</span> <span class="o">=</span> <span class="n">rng</span><span class="o">.</span><span class="n">uniform</span><span class="p">(</span><span class="o">-</span><span class="mi">3</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="mi">100</span><span class="p">)</span>
+<span class="n">outlier_x</span><span class="p">,</span> <span class="n">outlier_y</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">rng</span><span class="o">.</span><span class="n">normal</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">99</span><span class="p">),</span> <span class="mi">15</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">rng</span><span class="o">.</span><span class="n">normal</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">99</span><span class="p">),</span> <span class="mi">15</span><span class="p">)</span>
+<span class="n">examples</span> <span class="o">=</span> <span class="p">[(</span><span class="s1">'linear'</span><span class="p">,</span> <span class="n">x</span><span class="p">,</span> <span class="mi">2</span><span class="o">*</span><span class="n">x</span> <span class="o">+</span> <span class="n">rng</span><span class="o">.</span><span class="n">normal</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mf">1.5</span><span class="p">,</span> <span class="mi">100</span><span class="p">)),</span> <span class="p">(</span><span class="s1">'exponential growth'</span><span class="p">,</span> <span class="n">x</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="mf">1.5</span><span class="o">*</span><span class="n">x</span><span class="p">)</span><span class="o">*</span><span class="n">rng</span><span class="o">.</span><span class="n">lognormal</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mf">0.2</span><span class="p">,</span> <span class="mi">100</span><span class="p">)),</span>
+            <span class="p">(</span><span class="s1">'parabola'</span><span class="p">,</span> <span class="n">u</span><span class="p">,</span> <span class="n">u</span><span class="o">**</span><span class="mi">2</span> <span class="o">+</span> <span class="n">rng</span><span class="o">.</span><span class="n">normal</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">,</span> <span class="mi">100</span><span class="p">)),</span> <span class="p">(</span><span class="s1">'a single outlier'</span><span class="p">,</span> <span class="n">outlier_x</span><span class="p">,</span> <span class="n">outlier_y</span><span class="p">)]</span>
+<span class="n">fig</span><span class="p">,</span> <span class="n">axes</span> <span class="o">=</span> <span class="n">plt</span><span class="o">.</span><span class="n">subplots</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">4</span><span class="p">,</span> <span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mi">17</span><span class="p">,</span> <span class="mi">4</span><span class="p">))</span>
+<span class="k">for</span> <span class="n">ax</span><span class="p">,</span> <span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="n">a</span><span class="p">,</span> <span class="n">b</span><span class="p">)</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">axes</span><span class="p">,</span> <span class="n">examples</span><span class="p">):</span>
+    <span class="n">ax</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">a</span><span class="p">,</span> <span class="n">b</span><span class="p">,</span> <span class="s1">'o'</span><span class="p">,</span> <span class="n">ms</span><span class="o">=</span><span class="mi">4</span><span class="p">,</span> <span class="n">alpha</span><span class="o">=</span><span class="mf">0.6</span><span class="p">)</span>
+    <span class="n">ax</span><span class="o">.</span><span class="n">set_title</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="se">\n</span><span class="s2">r = </span><span class="si">{</span><span class="n">pearsonr</span><span class="p">(</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="n">b</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">   ρ = </span><span class="si">{</span><span class="n">spearmanr</span><span class="p">(</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="n">b</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">   τ = </span><span class="si">{</span><span class="n">kendalltau</span><span class="p">(</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="n">b</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span> <span class="n">fontsize</span><span class="o">=</span><span class="mi">11</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">tight_layout</span><span class="p">();</span> <span class="n">plt</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="output_wrapper">
+<div class="output">
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_png output_subarea">
+<img alt="Figure 1" src="../../../assets/lessons/astrostatistics/en-correlation-01.png" loading="lazy" data-fig="1"/>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c006"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<ul>
+<li><strong>Exponential growth:</strong> the relation is very strong but not linear. Spearman sees this; Pearson makes it look weaker than it is.</li>
+<li><strong>Parabola:</strong> there is a clear connection between the two variables, but all three coefficients are close to zero. <strong>Zero correlation does not mean no relation.</strong></li>
+<li><strong>A single outlier:</strong> 99 points are completely random. The hundredth increases Pearson, while the coefficients based on ranks are hardly affected.</li>
+</ul>
+<blockquote>
+<p><strong>Draw the scatter plot</strong> before computing the coefficient.</p>
+</blockquote>
+<h2 id="2.-The-logarithm-in-astronomy">2. The logarithm in astronomy</h2><p>Most physical relations are power laws, such as $L \propto M^{a}$. Taking logarithms turns this into a straight line: $\log L = a\log M + \text{constant}$. Let us look at planets with known mass and radius.</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c007">
+<div class="input">
+<div class="prompt input_prompt">In [3]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="n">planet</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">read_csv</span><span class="p">(</span><span class="n">data_file</span><span class="p">(</span><span class="s1">'otegezegenler.csv'</span><span class="p">))</span><span class="o">.</span><span class="n">query</span><span class="p">(</span><span class="s1">'mass &lt; 4000 and radius &lt; 30'</span><span class="p">)</span>
+<span class="n">M</span><span class="p">,</span> <span class="n">R</span> <span class="o">=</span> <span class="n">planet</span><span class="o">.</span><span class="n">mass</span><span class="p">,</span> <span class="n">planet</span><span class="o">.</span><span class="n">radius</span>
+<span class="n">fig</span><span class="p">,</span> <span class="n">axes</span> <span class="o">=</span> <span class="n">plt</span><span class="o">.</span><span class="n">subplots</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mi">13</span><span class="p">,</span> <span class="mf">4.6</span><span class="p">))</span>
+<span class="k">for</span> <span class="n">ax</span> <span class="ow">in</span> <span class="n">axes</span><span class="p">:</span> <span class="n">ax</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">M</span><span class="p">,</span> <span class="n">R</span><span class="p">,</span> <span class="s1">'.'</span><span class="p">,</span> <span class="n">alpha</span><span class="o">=</span><span class="mf">0.4</span><span class="p">);</span> <span class="n">ax</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="n">xlabel</span><span class="o">=</span><span class="s1">'mass ($M_</span><span class="se">\\</span><span class="s1">oplus$)'</span><span class="p">,</span> <span class="n">ylabel</span><span class="o">=</span><span class="s1">'radius ($R_</span><span class="se">\\</span><span class="s1">oplus$)'</span><span class="p">)</span>
+<span class="n">axes</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">loglog</span><span class="p">()</span>
+<span class="n">axes</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">set_title</span><span class="p">(</span><span class="sa">f</span><span class="s1">'linear: r = </span><span class="si">{</span><span class="n">pearsonr</span><span class="p">(</span><span class="n">M</span><span class="p">,</span><span class="w"> </span><span class="n">R</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span><span class="si">:</span><span class="s1">.2f</span><span class="si">}</span><span class="s1">, ρ = </span><span class="si">{</span><span class="n">spearmanr</span><span class="p">(</span><span class="n">M</span><span class="p">,</span><span class="w"> </span><span class="n">R</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span><span class="si">:</span><span class="s1">.2f</span><span class="si">}</span><span class="s1">'</span><span class="p">)</span>
+<span class="n">axes</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">set_title</span><span class="p">(</span><span class="sa">f</span><span class="s1">'log–log: r = </span><span class="si">{</span><span class="n">pearsonr</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">log10</span><span class="p">(</span><span class="n">M</span><span class="p">),</span><span class="w"> </span><span class="n">np</span><span class="o">.</span><span class="n">log10</span><span class="p">(</span><span class="n">R</span><span class="p">))[</span><span class="mi">0</span><span class="p">]</span><span class="si">:</span><span class="s1">.2f</span><span class="si">}</span><span class="s1">, ρ = </span><span class="si">{</span><span class="n">spearmanr</span><span class="p">(</span><span class="n">M</span><span class="p">,</span><span class="w"> </span><span class="n">R</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span><span class="si">:</span><span class="s1">.2f</span><span class="si">}</span><span class="s1">'</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">tight_layout</span><span class="p">();</span> <span class="n">plt</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
+<span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">s</span> <span class="ow">in</span> <span class="p">[(</span><span class="s1">'M &lt; 100 M⊕'</span><span class="p">,</span> <span class="n">M</span> <span class="o">&lt;</span> <span class="mi">100</span><span class="p">),</span> <span class="p">(</span><span class="s1">'M &gt; 100 M⊕'</span><span class="p">,</span> <span class="n">M</span> <span class="o">&gt;</span> <span class="mi">100</span><span class="p">)]:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">: N = </span><span class="si">{</span><span class="n">s</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span><span class="si">}</span><span class="s2">,  ρ = </span><span class="si">{</span><span class="n">spearmanr</span><span class="p">(</span><span class="n">M</span><span class="p">[</span><span class="n">s</span><span class="p">],</span><span class="w"> </span><span class="n">R</span><span class="p">[</span><span class="n">s</span><span class="p">])[</span><span class="mi">0</span><span class="p">]</span><span class="si">:</span><span class="s2">+.2f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="output_wrapper">
+<div class="output">
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_png output_subarea">
+<img alt="Figure 2" src="../../../assets/lessons/astrostatistics/en-correlation-02.png" loading="lazy" data-fig="2"/>
+</div>
+</div>
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_subarea output_stream output_stdout output_text">
+<pre>M &lt; 100 M⊕: N = 834,  ρ = +0.75
+M &gt; 100 M⊕: N = 720,  ρ = +0.09
+</pre>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c008"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<p>On logarithmic axes the small planets become visible and the Pearson coefficient rises a lot; Spearman does not change.</p>
+<p>The plot shows something more important: the relation <strong>changes direction</strong> at about 100 Earth masses. For small planets the radius increases with mass. For those of Jupiter's size, added mass compresses the planet more and the radius stays almost constant. A single coefficient for all planets hides this difference.</p>
+<h2 id="3.-Testing-a-correlation">3. Testing a correlation</h2><p>The hypothesis test asks: <em>if there were no relation, what would be my probability of seeing such a large coefficient by chance?</em> The answer depends strongly on the sample size.</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c009">
+<div class="input">
+<div class="prompt input_prompt">In [4]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">scipy.stats</span><span class="w"> </span><span class="kn">import</span> <span class="n">t</span> <span class="k">as</span> <span class="n">tdist</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"How large must r be, in absolute value, for p &lt; 0.05?"</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">n</span> <span class="ow">in</span> <span class="p">[</span><span class="mi">5</span><span class="p">,</span> <span class="mi">10</span><span class="p">,</span> <span class="mi">30</span><span class="p">,</span> <span class="mi">100</span><span class="p">,</span> <span class="mi">1000</span><span class="p">,</span> <span class="mi">10000</span><span class="p">]:</span>
+    <span class="n">t</span> <span class="o">=</span> <span class="n">tdist</span><span class="o">.</span><span class="n">ppf</span><span class="p">(</span><span class="mf">0.975</span><span class="p">,</span> <span class="n">n</span> <span class="o">-</span> <span class="mi">2</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  N = </span><span class="si">{</span><span class="n">n</span><span class="si">:</span><span class="s2">6d</span><span class="si">}</span><span class="s2">:  |r| &gt; </span><span class="si">{</span><span class="n">t</span><span class="o">/</span><span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">n</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">2</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">t</span><span class="o">**</span><span class="mi">2</span><span class="p">)</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="output_wrapper">
+<div class="output">
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_subarea output_stream output_stdout output_text">
+<pre>How large must r be, in absolute value, for p &lt; 0.05?
+  N =      5:  |r| &gt; 0.878
+  N =     10:  |r| &gt; 0.632
+  N =     30:  |r| &gt; 0.361
+  N =    100:  |r| &gt; 0.197
+  N =   1000:  |r| &gt; 0.062
+  N =  10000:  |r| &gt; 0.020
+</pre>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c010"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<p>With five points even $r = 0.8$ can be a coincidence. With ten thousand points $r = 0.02$ comes out "significant", but such a relation explains only $r^2 = 0.04\%$ of the variation in $y$. In large catalogues the $p$-value is almost always very small; so look at <strong>the size of the coefficient</strong> and its confidence interval. You can find the confidence interval with the bootstrap.</p>
+<h2 id="4.-First-pitfall:-sample-selection">4. First pitfall: sample selection</h2><p>Let us take the stars within 400 parsecs from the HYG catalogue. Is there a relation between distance and absolute magnitude? The nature of stars does not depend on their distance from the Sun, so we expect none.</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c011">
+<div class="input">
+<div class="prompt input_prompt">In [5]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="n">stars</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">read_csv</span><span class="p">(</span><span class="n">data_file</span><span class="p">(</span><span class="s1">'hyg_yildizlar.csv.gz'</span><span class="p">))</span><span class="o">.</span><span class="n">query</span><span class="p">(</span><span class="s1">'dist &lt; 400'</span><span class="p">)</span>
+<span class="n">volume</span> <span class="o">=</span> <span class="n">stars</span><span class="o">.</span><span class="n">query</span><span class="p">(</span><span class="s1">'absmag &lt; 0'</span><span class="p">)</span>
+<span class="n">fig</span><span class="p">,</span> <span class="n">axes</span> <span class="o">=</span> <span class="n">plt</span><span class="o">.</span><span class="n">subplots</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mi">14</span><span class="p">,</span> <span class="mi">5</span><span class="p">),</span> <span class="n">sharex</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">sharey</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">ax</span><span class="p">,</span> <span class="n">s</span><span class="p">,</span> <span class="n">name</span> <span class="ow">in</span> <span class="p">[(</span><span class="n">axes</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">stars</span><span class="p">,</span> <span class="s1">'all stars'</span><span class="p">),</span> <span class="p">(</span><span class="n">axes</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span> <span class="n">volume</span><span class="p">,</span> <span class="s1">'only $M_V$ &lt; 0'</span><span class="p">)]:</span>
+    <span class="n">ax</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">s</span><span class="o">.</span><span class="n">dist</span><span class="p">,</span> <span class="n">s</span><span class="o">.</span><span class="n">absmag</span><span class="p">,</span> <span class="s1">'.'</span><span class="p">,</span> <span class="n">ms</span><span class="o">=</span><span class="mf">1.5</span><span class="p">,</span> <span class="n">alpha</span><span class="o">=</span><span class="mf">0.3</span><span class="p">)</span>
+    <span class="n">ax</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="n">xlabel</span><span class="o">=</span><span class="s1">'distance (pc)'</span><span class="p">,</span> <span class="n">title</span><span class="o">=</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">: N = </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">s</span><span class="p">)</span><span class="si">}</span><span class="s2">, ρ = </span><span class="si">{</span><span class="n">spearmanr</span><span class="p">(</span><span class="n">s</span><span class="o">.</span><span class="n">dist</span><span class="p">,</span><span class="w"> </span><span class="n">s</span><span class="o">.</span><span class="n">absmag</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span><span class="si">:</span><span class="s2">+.2f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="n">d</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">linspace</span><span class="p">(</span><span class="mi">5</span><span class="p">,</span> <span class="mi">400</span><span class="p">,</span> <span class="mi">300</span><span class="p">)</span>
+<span class="n">axes</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">d</span><span class="p">,</span> <span class="mi">9</span> <span class="o">-</span> <span class="mi">5</span><span class="o">*</span><span class="n">np</span><span class="o">.</span><span class="n">log10</span><span class="p">(</span><span class="n">d</span><span class="p">)</span> <span class="o">+</span> <span class="mi">5</span><span class="p">,</span> <span class="s1">'C3'</span><span class="p">,</span> <span class="n">lw</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="s1">'apparent magnitude V = 9'</span><span class="p">);</span> <span class="n">axes</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">legend</span><span class="p">(</span><span class="n">loc</span><span class="o">=</span><span class="s1">'lower right'</span><span class="p">)</span>
+<span class="n">axes</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">set_ylabel</span><span class="p">(</span><span class="s1">'$M_V$'</span><span class="p">);</span> <span class="n">axes</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">set_ylim</span><span class="p">(</span><span class="mi">14</span><span class="p">,</span> <span class="o">-</span><span class="mi">7</span><span class="p">);</span> <span class="n">plt</span><span class="o">.</span><span class="n">tight_layout</span><span class="p">();</span> <span class="n">plt</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="output_wrapper">
+<div class="output">
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_png output_subarea">
+<img alt="Figure 3" src="../../../assets/lessons/astrostatistics/en-correlation-03.png" loading="lazy" data-fig="3"/>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c012"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<p>A very strong correlation appeared: stars seem to become more luminous with distance. The cause, however, is the catalogue. Most stars fainter than an apparent magnitude of about 9 are not in it (red curve). <strong>Because we cannot see</strong> faint stars at large distances, only the bright ones remain in the list.</p>
+<p>This effect is called <strong>Malmquist bias</strong>. The solution is to choose a <strong>volume-limited</strong> sample: we use only stars bright enough to be seen over the whole distance range we consider. A star with $M_V &lt; 0$ has $V &lt; 8$ at 400 parsecs and is in the catalogue (we neglect interstellar extinction). In the plot on the right the correlation has disappeared.</p>
+<p>The same happens in quasar and galaxy catalogues: distant objects look "more luminous". When you read about a relation between luminosity and redshift, your first question should be the brightness limit of the sample.</p>
+<h2 id="5.-Second-pitfall:-a-common-cause,-and-partial-correlation">5. Second pitfall: a common cause, and partial correlation</h2><p>If both $X$ and $Y$ depend on a third variable $Z$, they change together even if there is no direct connection between them. The <strong>partial correlation</strong> measures the relation that remains after the effect of $Z$ is removed:</p>
+<ol>
+<li>Fit a straight line of $X$ against $Z$ and take the residuals.</li>
+<li>Do the same for $Y$.</li>
+<li>Compute the correlation between the two sets of residuals.</li>
+</ol>
+<p>If we use ranks instead of values, we obtain the partial Spearman coefficient. Let us look at some properties of planets and stars. Is the mass of a planet related to the temperature of its star?</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c013">
+<div class="input">
+<div class="prompt input_prompt">In [6]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="k">def</span><span class="w"> </span><span class="nf">partial</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="n">z</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Rank correlation of x and y after removing the effect of z"""</span>
+    <span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="n">z</span> <span class="o">=</span> <span class="n">rankdata</span><span class="p">(</span><span class="n">x</span><span class="p">),</span> <span class="n">rankdata</span><span class="p">(</span><span class="n">y</span><span class="p">),</span> <span class="n">rankdata</span><span class="p">(</span><span class="n">z</span><span class="p">)</span>
+    <span class="n">residual</span> <span class="o">=</span> <span class="k">lambda</span> <span class="n">a</span><span class="p">:</span> <span class="n">a</span> <span class="o">-</span> <span class="n">np</span><span class="o">.</span><span class="n">polyval</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">polyfit</span><span class="p">(</span><span class="n">z</span><span class="p">,</span> <span class="n">a</span><span class="p">,</span> <span class="mi">1</span><span class="p">),</span> <span class="n">z</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">pearsonr</span><span class="p">(</span><span class="n">residual</span><span class="p">(</span><span class="n">x</span><span class="p">),</span> <span class="n">residual</span><span class="p">(</span><span class="n">y</span><span class="p">))[</span><span class="mi">0</span><span class="p">]</span>
+
+<span class="n">cols</span> <span class="o">=</span> <span class="p">[</span><span class="s1">'mass'</span><span class="p">,</span> <span class="s1">'radius'</span><span class="p">,</span> <span class="s1">'period'</span><span class="p">,</span> <span class="s1">'star_teff'</span><span class="p">,</span> <span class="s1">'star_radius'</span><span class="p">,</span> <span class="s1">'star_mass'</span><span class="p">]</span>
+<span class="n">g</span> <span class="o">=</span> <span class="n">planet</span><span class="p">[</span><span class="n">cols</span><span class="p">]</span><span class="o">.</span><span class="n">dropna</span><span class="p">()</span>
+<span class="n">fig</span><span class="p">,</span> <span class="n">ax</span> <span class="o">=</span> <span class="n">plt</span><span class="o">.</span><span class="n">subplots</span><span class="p">(</span><span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mf">7.5</span><span class="p">,</span> <span class="mf">5.8</span><span class="p">))</span>
+<span class="n">sns</span><span class="o">.</span><span class="n">heatmap</span><span class="p">(</span><span class="n">g</span><span class="o">.</span><span class="n">corr</span><span class="p">(</span><span class="s1">'spearman'</span><span class="p">),</span> <span class="n">annot</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">fmt</span><span class="o">=</span><span class="s1">'.2f'</span><span class="p">,</span> <span class="n">cmap</span><span class="o">=</span><span class="s1">'RdBu_r'</span><span class="p">,</span> <span class="n">vmin</span><span class="o">=-</span><span class="mi">1</span><span class="p">,</span> <span class="n">vmax</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">ax</span><span class="o">=</span><span class="n">ax</span><span class="p">);</span> <span class="n">ax</span><span class="o">.</span><span class="n">set_title</span><span class="p">(</span><span class="sa">f</span><span class="s1">'Spearman ρ, N = </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">g</span><span class="p">)</span><span class="si">}</span><span class="s1">'</span><span class="p">);</span> <span class="n">plt</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"ρ(mass, star_teff)             = </span><span class="si">{</span><span class="n">spearmanr</span><span class="p">(</span><span class="n">g</span><span class="o">.</span><span class="n">mass</span><span class="p">,</span><span class="w"> </span><span class="n">g</span><span class="o">.</span><span class="n">star_teff</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span><span class="si">:</span><span class="s2">+.2f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"ρ(mass, star_teff | star_mass) = </span><span class="si">{</span><span class="n">partial</span><span class="p">(</span><span class="n">g</span><span class="o">.</span><span class="n">mass</span><span class="p">,</span><span class="w"> </span><span class="n">g</span><span class="o">.</span><span class="n">star_teff</span><span class="p">,</span><span class="w"> </span><span class="n">g</span><span class="o">.</span><span class="n">star_mass</span><span class="p">)</span><span class="si">:</span><span class="s2">+.2f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"ρ(mass, star_mass | star_teff) = </span><span class="si">{</span><span class="n">partial</span><span class="p">(</span><span class="n">g</span><span class="o">.</span><span class="n">mass</span><span class="p">,</span><span class="w"> </span><span class="n">g</span><span class="o">.</span><span class="n">star_mass</span><span class="p">,</span><span class="w"> </span><span class="n">g</span><span class="o">.</span><span class="n">star_teff</span><span class="p">)</span><span class="si">:</span><span class="s2">+.2f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="output_wrapper">
+<div class="output">
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_png output_subarea">
+<img alt="Figure 4" src="../../../assets/lessons/astrostatistics/en-correlation-04.png" loading="lazy" data-fig="4"/>
+</div>
+</div>
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_subarea output_stream output_stdout output_text">
+<pre>ρ(mass, star_teff)             = +0.42
+ρ(mass, star_teff | star_mass) = -0.04
+ρ(mass, star_mass | star_teff) = +0.28
+</pre>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c014"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<p>The heat map shows the correlation of all pairs together. It is a good first step when looking at data with many variables.</p>
+<p>The planet mass appears to be related both to the temperature and to the mass of the star. But when the mass of the star is held fixed, the relation with temperature almost disappears. The reverse is not true: when the temperature is held fixed, the relation with mass remains. This suggests that the real connection is with <strong>the mass of the star</strong>; temperature looks related because it depends on mass.</p>
+<p>Still, we should not stop here. It is harder to find a small planet around a large star, so part of this relation may also be a selection effect. Partial correlation controls only the variable <strong>you include</strong>.</p>
+<h2 id="6.-Third-pitfall:-derived-quantities">6. Third pitfall: derived quantities</h2><p>In quasars the black hole mass increases with luminosity. This relation is expected physically. But let us look at how the mass is measured:</p>
+<p>$$ \log M_{BH} = a + 0.5\log L + 2\log(\text{line width}) $$</p>
+<p>The mass <strong>was computed using the luminosity</strong>. So $M_{BH}$ and $L$ would be related even if the line width carried no information at all. How much of the correlation we see comes from this?</p>
+<p>We can measure it by shuffling. We distribute the part of the mass that does <em>not</em> come from the luminosity, $\log M_{BH} - 0.5\log L$, at random among the quasars. Each quasar then has the line width of another, and the physical connection is destroyed. The correlation that remains comes only from the formula.</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c015">
+<div class="input">
+<div class="prompt input_prompt">In [7]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="n">q</span> <span class="o">=</span> <span class="n">Table</span><span class="o">.</span><span class="n">read</span><span class="p">(</span><span class="n">data_file</span><span class="p">(</span><span class="s1">'QSO_cat_Shen.fit'</span><span class="p">))</span><span class="o">.</span><span class="n">to_pandas</span><span class="p">()</span><span class="o">.</span><span class="n">dropna</span><span class="p">(</span><span class="n">subset</span><span class="o">=</span><span class="p">[</span><span class="s1">'logBH'</span><span class="p">,</span> <span class="s1">'logLbol'</span><span class="p">])</span>
+<span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">s</span> <span class="ow">in</span> <span class="p">[(</span><span class="s1">'all quasars'</span><span class="p">,</span> <span class="n">q</span><span class="p">),</span> <span class="p">(</span><span class="s1">'1.0 &lt; z &lt; 1.2'</span><span class="p">,</span> <span class="n">q</span><span class="p">[</span><span class="n">q</span><span class="o">.</span><span class="n">z</span><span class="o">.</span><span class="n">between</span><span class="p">(</span><span class="mf">1.0</span><span class="p">,</span> <span class="mf">1.2</span><span class="p">)])]:</span>
+    <span class="n">L</span><span class="p">,</span> <span class="n">mass_part</span> <span class="o">=</span> <span class="n">s</span><span class="o">.</span><span class="n">logLbol</span><span class="o">.</span><span class="n">values</span><span class="p">,</span> <span class="p">(</span><span class="n">s</span><span class="o">.</span><span class="n">logBH</span> <span class="o">-</span> <span class="mf">0.5</span><span class="o">*</span><span class="n">s</span><span class="o">.</span><span class="n">logLbol</span><span class="p">)</span><span class="o">.</span><span class="n">values</span>
+    <span class="n">measured</span> <span class="o">=</span> <span class="n">spearmanr</span><span class="p">(</span><span class="n">s</span><span class="o">.</span><span class="n">logBH</span><span class="p">,</span> <span class="n">L</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span>
+    <span class="n">shuffled</span> <span class="o">=</span> <span class="p">[</span><span class="n">spearmanr</span><span class="p">(</span><span class="mf">0.5</span><span class="o">*</span><span class="n">L</span> <span class="o">+</span> <span class="n">rng</span><span class="o">.</span><span class="n">permutation</span><span class="p">(</span><span class="n">mass_part</span><span class="p">),</span> <span class="n">L</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span> <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">50</span><span class="p">)]</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">:</span><span class="s2">16s</span><span class="si">}</span><span class="s2">: N = </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">s</span><span class="p">)</span><span class="si">:</span><span class="s2">6d</span><span class="si">}</span><span class="s2">   measured ρ = </span><span class="si">{</span><span class="n">measured</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">   shuffled ρ = </span><span class="si">{</span><span class="n">np</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">shuffled</span><span class="p">)</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2"> ± </span><span class="si">{</span><span class="n">np</span><span class="o">.</span><span class="n">std</span><span class="p">(</span><span class="n">shuffled</span><span class="p">)</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="output_wrapper">
+<div class="output">
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_subarea output_stream output_stdout output_text">
+<pre>all quasars     : N = 104746   measured ρ = 0.65   shuffled ρ = 0.58 ± 0.002
+</pre>
+</div>
+</div>
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_subarea output_stream output_stdout output_text">
+<pre>1.0 &lt; z &lt; 1.2   : N =   9782   measured ρ = 0.46   shuffled ρ = 0.42 ± 0.005
+</pre>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c016"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<p>Although we destroyed the physical connection, most of the correlation stayed in place. So the value 0.65 cannot be taken as strong evidence for the claim "luminous quasars have larger black holes".</p>
+<p>This does not mean that the black hole masses of quasars are wrong. It only shows that we must be careful when <strong>comparing a quantity with another one that was used to compute it</strong>. The same happens when comparing $X/Y$ with $Y$, colour with magnitude, or two luminosities computed from the same distance.</p>
+<h2 id="7.-Explanatory-variables-that-depend-on-each-other">7. Explanatory variables that depend on each other</h2><p>In regression we want to explain a quantity with several variables. If these variables are strongly related to each other (<strong>multicollinearity</strong>), it becomes hard to tell which of them has the effect. In the heat map the coefficients between the temperature, radius and mass of the star were above 0.8. Let us repeat a regression that explains the planet mass with these variables on 1000 bootstrap samples.</p>
+<p>Because the variables have different units, we first <strong>standardise</strong> them: subtract the mean of each and divide by its standard deviation. The coefficients can then be compared.</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c017">
+<div class="input">
+<div class="prompt input_prompt">In [8]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="n">z</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">log10</span><span class="p">(</span><span class="n">g</span><span class="p">);</span> <span class="n">z</span> <span class="o">=</span> <span class="p">(</span><span class="n">z</span> <span class="o">-</span> <span class="n">z</span><span class="o">.</span><span class="n">mean</span><span class="p">())</span><span class="o">/</span><span class="n">z</span><span class="o">.</span><span class="n">std</span><span class="p">()</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">coefs</span><span class="p">(</span><span class="n">names</span><span class="p">,</span> <span class="n">repeats</span><span class="o">=</span><span class="mi">1000</span><span class="p">):</span>
+    <span class="n">X</span><span class="p">,</span> <span class="n">y</span> <span class="o">=</span> <span class="n">z</span><span class="p">[</span><span class="n">names</span><span class="p">]</span><span class="o">.</span><span class="n">values</span><span class="p">,</span> <span class="n">z</span><span class="o">.</span><span class="n">mass</span><span class="o">.</span><span class="n">values</span>
+    <span class="n">out</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">repeats</span><span class="p">):</span>
+        <span class="n">i</span> <span class="o">=</span> <span class="n">rng</span><span class="o">.</span><span class="n">integers</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">y</span><span class="p">),</span> <span class="nb">len</span><span class="p">(</span><span class="n">y</span><span class="p">))</span>
+        <span class="n">out</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">lstsq</span><span class="p">(</span><span class="n">X</span><span class="p">[</span><span class="n">i</span><span class="p">],</span> <span class="n">y</span><span class="p">[</span><span class="n">i</span><span class="p">],</span> <span class="n">rcond</span><span class="o">=</span><span class="kc">None</span><span class="p">)[</span><span class="mi">0</span><span class="p">])</span>
+    <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">out</span><span class="p">)</span>
+
+<span class="k">for</span> <span class="n">names</span> <span class="ow">in</span> <span class="p">[[</span><span class="s1">'star_mass'</span><span class="p">],</span> <span class="p">[</span><span class="s1">'star_mass'</span><span class="p">,</span> <span class="s1">'star_radius'</span><span class="p">,</span> <span class="s1">'star_teff'</span><span class="p">]]:</span>
+    <span class="n">b</span> <span class="o">=</span> <span class="n">coefs</span><span class="p">(</span><span class="n">names</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"  "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">m</span><span class="si">:</span><span class="s2">+.2f</span><span class="si">}</span><span class="s2"> ± </span><span class="si">{</span><span class="n">s</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">"</span> <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">m</span><span class="p">,</span> <span class="n">s</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">names</span><span class="p">,</span> <span class="n">b</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">),</span> <span class="n">b</span><span class="o">.</span><span class="n">std</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">))))</span>
+
+<span class="n">eigenvalues</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">eigvalsh</span><span class="p">(</span><span class="n">z</span><span class="p">[[</span><span class="s1">'star_mass'</span><span class="p">,</span> <span class="s1">'star_radius'</span><span class="p">,</span> <span class="s1">'star_teff'</span><span class="p">]]</span><span class="o">.</span><span class="n">corr</span><span class="p">())[::</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">Shares of the total variation in the three stellar variables:"</span><span class="p">,</span> <span class="p">(</span><span class="n">eigenvalues</span><span class="o">/</span><span class="n">eigenvalues</span><span class="o">.</span><span class="n">sum</span><span class="p">())</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="mi">2</span><span class="p">))</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="output_wrapper">
+<div class="output">
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_subarea output_stream output_stdout output_text">
+<pre>star_mass: +0.46 ± 0.05
+</pre>
+</div>
+</div>
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_subarea output_stream output_stdout output_text">
+<pre>star_mass: +0.31 ± 0.19  star_radius: +0.24 ± 0.10  star_teff: -0.08 ± 0.09
+
+Shares of the total variation in the three stellar variables: [0.92 0.06 0.02]
+</pre>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c018"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<p>When the mass of the star is used alone, its coefficient is well determined. When the three variables are used together the error of this coefficient grows about four times, because an increase in one can be compensated by a decrease in another. The model did not become worse, nor did its predictions; only the <strong>interpretation</strong> of the individual coefficients became unreliable.</p>
+<p>The last line shows why. About nine tenths of the total variation in the three variables is along a single direction: a more massive star is both hotter and larger. We have three columns, but they carry about one column's worth of information. The method that finds such common directions is called <strong>principal component analysis</strong> (PCA).</p>
+<h2 id="8.-Summary">8. Summary</h2><p>When you see a correlation, ask in order:</p>
+<ol>
+<li><strong>How was the sample selected?</strong> Could a brightness or distance limit produce this relation? Does it remain in a volume-limited sample?</li>
+<li><strong>Is there a common cause?</strong> Could distance, mass or age change both? Look at the partial correlation.</li>
+<li><strong>Was one computed from the other?</strong> Measure the share that comes from the formula by shuffling.</li>
+</ol>
+<p>Even when the answer to all three is "no", a correlation <strong>does not prove causation</strong>; it only shows a relation worth investigating.</p>
+<h2 id="9.-Exercises">9. Exercises</h2><ol>
+<li>For the stars within 100 pc in HYG with $0.3 &lt;$ B − V $&lt; 1.4$ and $M_V &gt; 3$, compute the Pearson and Spearman coefficients between colour and $M_V$. Find the confidence intervals with the bootstrap.</li>
+<li>Change the volume-limited sample to $M_V &lt; 2$ and keep 400 pc. Does the correlation come back? What is the apparent magnitude of a star with $M_V = 2$ at 400 pc?</li>
+<li>Generate random and independent $X$, $Y$, $Z$ (all positive). Compute the correlation of $X/Z$ with $Y/Z$. Why is it not zero?</li>
+<li>For the quasars compute $\rho(M_{BH}, L)$ with the effect of redshift removed, using <code>partial</code>. Compare it with the value in the slice 1.0 &lt; z &lt; 1.2.</li>
+<li>For the planets examine the relation between <code>mass</code> and <code>period</code> separately for M &lt; 100 and M &gt; 100 $M_\oplus$. The transit method has difficulty finding planets with long periods; how does this affect the result?</li>
+<li><strong>Multiple trials.</strong> Generate 20 random variables (N = 50) and test the correlation of all pairs. How many have p &lt; 0.05? Apply one of the corrections from the topic of hypothesis testing.</li>
+</ol>
+<h2 id="Data-sources-and-references">Data sources and references</h2><p><strong>Data</strong></p>
+<ul>
+<li><strong>Exoplanets</strong> (<code>otegezegenler.csv</code>): <a href="https://exoplanetarchive.ipac.caltech.edu/">NASA Exoplanet Archive</a>, Planetary Systems Composite Data table, downloaded on 31 December 2026, <a href="https://doi.org/10.26133/NEA13">doi:10.26133/NEA13</a>.</li>
+<li><strong>HYG star catalogue</strong> (<code>hyg_yildizlar.csv.gz</code>): HYG Database v4.1, D. Nash (astronexus), <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>, <a href="https://github.com/astronexus/HYG-Database">GitHub</a>; shortened for this course.</li>
+<li><strong>SDSS DR7 quasars</strong> (<code>QSO_cat_Shen.fit</code>): Shen, Y. et al. 2011, <em>ApJS</em>, 194, 45, <a href="https://doi.org/10.1088/0067-0049/194/2/45">doi:10.1088/0067-0049/194/2/45</a>; VizieR J/ApJS/194/45.</li>
+</ul>
+<p><strong>Reading</strong></p>
+<ul>
+<li>Vestergaard, M., Peterson, B. M. 2006, <em>ApJ</em>, 641, 689, <a href="https://doi.org/10.1086/500572">doi:10.1086/500572</a> (computing black hole masses from line width and luminosity).</li>
+<li>Malmquist, K. G. 1922, <em>Meddelanden från Lunds Astronomiska Observatorium</em>, Series I, 100, 1 (selection bias).</li>
+<li>Feigelson, E. D., Babu, G. J. 2012, <em>Modern Statistical Methods for Astronomy</em>, Cambridge University Press, <a href="https://doi.org/10.1017/CBO9781139015653">doi:10.1017/CBO9781139015653</a>.</li>
+</ul>
+<p><em>This lesson has made use of the NASA Exoplanet Archive, which is operated by the California Institute of Technology, under contract with the National Aeronautics and Space Administration.</em></p>
+</div>
+</div>
+</div>
+
+</article><div id="article-nav" class="article-nav"></div></main><div id="site-footer"></div>
+<script src="../../../assets/catalog.js"></script><script src="../../../assets/site.js"></script>
+<script>window.MathJax={tex:{inlineMath:[["$","$"]],displayMath:[["$$","$$"]]}};</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js" async></script></body></html>

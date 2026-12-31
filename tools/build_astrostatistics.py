@@ -24,7 +24,9 @@ from pathlib import Path
 import nbformat
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from build_winter_school import MATH, REPO, SITE, notebook_html
+from nbconvert.filters import markdown2html
+
+from build_winter_school import MATH, REPO, SITE, clean, notebook_html
 
 COURSE = "astrostatistics"
 NAME = "Astroistatistik"
@@ -32,6 +34,12 @@ MAT = "materials/astrostatistics"
 
 # id: adresteki ad (yayımlandıktan sonra değiştirmeyin; bağlantılar bozulur)
 LESSONS = [
+    dict(id="setup",
+         title=dict(tr="Kurulum", en="Setup"),
+         desc=dict(tr="Astroistatistik derslerinin Python ortamını kurun ve bilgisayarınızın hazır olduğunu sınayın.",
+                   en="Install the Python environment of the Astrostatistics lessons and check that your computer is ready."),
+         nb=dict(tr="00_Kurulum_Kontrolu.ipynb", en="00_Setup_Check.ipynb"),
+         guide=dict(tr="KURULUM.md", en="SETUP.md")),            # defterin üstünde gösterilen yönerge
     dict(id="python-data-tools",
          title=dict(tr="Python ile Astronomik Veri", en="Astronomical Data with Python"),
          desc=dict(tr="NumPy, Pandas, Matplotlib ve Astropy ile gerçek yıldız ve kuazar kataloglarını okuyun, süzün ve çizin.",
@@ -57,13 +65,42 @@ LESSONS = [
          desc=dict(tr="p-değeri ne söyler, ne söylemez? t, KS, χ² ve permütasyon testleri, gerçek astronomi sorularıyla.",
                    en="What does a p-value say, and what does it not? t, KS, χ² and permutation tests on real astronomical questions."),
          nb=dict(tr="05_Hipotez_Testleri.ipynb", en="05_Hypothesis_Testing.ipynb")),
+    dict(id="resampling-monte-carlo",
+         title=dict(tr="Yeniden Örnekleme ve Monte Carlo", en="Resampling and Monte Carlo"),
+         desc=dict(tr="Bootstrap, jackknife ve Monte Carlo ile belirsizlik: asteroitler, kuazarlar ve K2-18 b'nin yoğunluğu.",
+                   en="Uncertainty with the bootstrap, jackknife and Monte Carlo: asteroids, quasars and the density of K2-18 b."),
+         nb=dict(tr="06_Yeniden_Ornekleme.ipynb", en="06_Resampling.ipynb")),
+    dict(id="density-estimation",
+         title=dict(tr="Yoğunluk Tahmini", en="Density Estimation"),
+         desc=dict(tr="Histogram, KDE ve Gauss karışım modelleri: mavi ve kırmızı gökadaları ayırın, kaç topluluk olduğunu sınayın.",
+                   en="Histograms, KDE and Gaussian mixture models: separate blue and red galaxies and test how many populations there are."),
+         nb=dict(tr="07_Yogunluk_Tahmini.ipynb", en="07_Density_Estimation.ipynb")),
+    dict(id="likelihood",
+         title=dict(tr="Olabilirlik", en="Likelihood"),
+         desc=dict(tr="En büyük olabilirlik tahmini, az sayılı fotonlar, kesik örneklemler ve AIC/BIC ile model karşılaştırma.",
+                   en="Maximum likelihood estimation, low photon counts, truncated samples and model comparison with AIC/BIC."),
+         nb=dict(tr="08_Olabilirlik.ipynb", en="08_Likelihood.ipynb")),
+    dict(id="correlation",
+         title=dict(tr="Korelasyon", en="Correlation"),
+         desc=dict(tr="Korelasyon ne zaman gerçektir? Örneklem seçimi, ortak neden ve türetilmiş niceliklerin yanıltıcı etkileri.",
+                   en="When is a correlation real? The misleading effects of sample selection, common causes and derived quantities."),
+         nb=dict(tr="09_Korelasyon.ipynb", en="09_Correlation.ipynb")),
+    dict(id="model-fitting",
+         title=dict(tr="Model Uydurma ve Regresyon", en="Model Fitting and Regression"),
+         desc=dict(tr="lmfit ile Sefeidlerden uzaklık, 51 Pegasi'den gezegen: χ², artıklar, başlangıç değerleri ve aşırı uyum.",
+                   en="A distance from Cepheids and a planet from 51 Pegasi with lmfit: χ², residuals, starting values and overfitting."),
+         nb=dict(tr="10_Model_Uydurma_Regresyon.ipynb", en="10_Model_Fitting_Regression.ipynb")),
 ]
 
 T = {
     "en": dict(eyebrow="Astrostatistics", colab="Open in Colab", ipynb="Download notebook (.ipynb)", data="Data sources",
-               github="View on GitHub", toc="In this lesson", skip="Skip to content"),
+               github="View on GitHub", toc="In this lesson", skip="Skip to content",
+               on_page="On this page", guide="Installation guide", check="Setup check notebook",
+               check_text="Once the installation is finished, run this notebook on your own computer. Below you can see what it should look like."),
     "tr": dict(eyebrow="Astroistatistik", colab="Colab'da aç", ipynb="Defteri indir (.ipynb)", data="Veri kaynakları",
-               github="GitHub'da gör", toc="Bu derste", skip="İçeriğe geç"),
+               github="GitHub'da gör", toc="Bu derste", skip="İçeriğe geç",
+               on_page="Bu sayfada", guide="Kurulum yönergesi", check="Kurulum kontrolü defteri",
+               check_text="Kurulum bitince bu defteri kendi bilgisayarınızda çalıştırın. Aşağıda nasıl görünmesi gerektiğini görüyorsunuz."),
 }
 
 PAGE = '''<!doctype html>
@@ -77,7 +114,7 @@ PAGE = '''<!doctype html>
 <main id="main" class="wrap article-page" tabindex="-1">
 <article class="article notebook">
 <p class="eyebrow">{t[eyebrow]}</p>
-<div class="buttons lesson-actions"><a class="btn primary" href="{colab}" target="_blank" rel="noopener">{t[colab]}</a><a class="btn" href="{root}{nb}" download>{t[ipynb]}</a><a class="btn" href="{gh}/{mat}/DATA_SOURCES.md" target="_blank" rel="noopener">{t[data]}</a><a class="btn" href="{gh}/{nb}" target="_blank" rel="noopener">{t[github]}</a></div>
+<div class="buttons lesson-actions"><a class="btn primary" href="{colab}" target="_blank" rel="noopener">{t[colab]}</a><a class="btn" href="{root}{nb}" download>{t[ipynb]}</a>{extra}<a class="btn" href="{gh}/{nb}" target="_blank" rel="noopener">{t[github]}</a></div>
 {body}
 </article><div id="article-nav" class="article-nav"></div></main><div id="site-footer"></div>
 <script src="{root}assets/catalog.js"></script><script src="{root}assets/site.js"></script>{math}</body></html>
@@ -119,6 +156,8 @@ def build(src):
             shutil.rmtree(d)
         d.mkdir(parents=True)
     shutil.copyfile(src / "VERI_KAYNAKLARI.md", mat / "DATA_SOURCES.md")
+    for name in ("environment.yml", "requirements.txt"):
+        shutil.copyfile(src / name, mat / name)
     shutil.copytree(src / "veri", mat / "veri", ignore=shutil.ignore_patterns(".*"))
     for f in (mat / "veri").rglob("*"):
         f.chmod(0o755 if f.is_dir() else 0o644)
@@ -134,11 +173,21 @@ def build(src):
             me, alt = ("tr/" + path, path) if lang == "tr" else (path, "tr/" + path)
             up = "../" * me.count("/")
             body, nfig = notebook_html(nb, lang, L["id"], root, figdir, up, folder=COURSE)
+            t, gh = T[lang], f"https://github.com/{REPO}/blob/main"
+            if "guide" in L:
+                md = (src / L["guide"][lang]).read_text(encoding="utf-8")
+                body = (f'<nav class="on-page"><strong>{t["on_page"]}:</strong> <a href="#guide">{t["guide"]}</a> · '
+                        f'<a href="#check">{t["check"]}</a></nav><section id="guide" class="text_cell_render">{clean(markdown2html(md))}</section>'
+                        f'<section id="check"><div class="callout"><strong>{t["check"]}.</strong> {t["check_text"]}</div>{body}</section>')
+                extra = "".join(f'<a class="btn" href="{up}{MAT}/{f}" download>{f}</a>' for f in ("environment.yml", "requirements.txt"))
+            else:
+                body = add_toc(body, t["toc"])
+                extra = f'<a class="btn" href="{gh}/{MAT}/DATA_SOURCES.md" target="_blank" rel="noopener">{t["data"]}</a>'
             page = PAGE.format(
                 lang=lang, other=other, root=up, site=SITE, me=me, alt=alt, path=path, course=COURSE, id=L["id"],
-                title=htmllib.escape(L["title"][lang]), desc=htmllib.escape(L["desc"][lang]), t=T[lang], mat=MAT, nb=nbpath,
+                title=htmllib.escape(L["title"][lang]), desc=htmllib.escape(L["desc"][lang]), t=t, extra=extra, nb=nbpath,
                 colab=f"https://colab.research.google.com/github/{REPO}/blob/main/{nbpath}",
-                gh=f"https://github.com/{REPO}/blob/main", body=add_toc(body, T[lang]["toc"]),
+                gh=gh, body=body,
                 math=MATH if "$" in "".join(c.source for c in nb.cells if c.cell_type == "markdown") else "")
             out = root / me / "index.html"
             out.parent.mkdir(parents=True, exist_ok=True)

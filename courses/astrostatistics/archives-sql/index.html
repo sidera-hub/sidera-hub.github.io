@@ -16,7 +16,7 @@
 <h1 id="Getting-Data-from-Astronomical-Archives:-SQL,-ADQL-and-astroquery">Getting Data from Astronomical Archives: SQL, ADQL and astroquery</h1><p><strong>Astrostatistics</strong> · Dr. N. Filiz Ak, Erciyes University</p>
 <p><strong>The question of this lesson:</strong> <em>How do I select and download the stars or galaxies I need from an archive with billions of rows?</em></p>
 <p>So far our data came in ready-made files. In research, the most decisive step usually comes earlier: <strong>which objects did you select, and by which criteria?</strong> The third data release of Gaia contains 1.8 billion sources. You cannot download them all and filter them on your computer. Instead you send the archive a question, and the archive sends back only the answer.</p>
-<p>The language of that question has been the same for decades: <strong>SQL</strong>. Once you learn it, the doors of Gaia, SDSS, SIMBAD and VizieR open together. Moreover, the query you write is <em>a complete record of how you selected your sample</em>; if you put it in your paper, everyone can reproduce the same sample.</p>
+<p>The language of that question has been the same for decades: <strong>SQL</strong>. Once you learn it, you can use Gaia, SDSS, SIMBAD and VizieR. Moreover, the query you write is <em>a complete record of how you selected your sample</em>; if you put it in your paper, everyone can reproduce the same sample.</p>
 <div class="table-scroll"><table>
 <thead>
 <tr>
@@ -833,7 +833,7 @@
 <div class="cell border-box-sizing text_cell rendered" id="cell-id=c016"><div class="prompt input_prompt">
 </div><div class="inner_cell">
 <div class="text_cell_render border-box-sizing rendered_html">
-<h2 id="3.-ADQL:-SQL-for-the-sky">3. ADQL: SQL for the sky</h2><p>The most frequent question in astronomy is "what is there in this direction?", and ordinary SQL knows no spherical geometry. <strong>ADQL</strong> (Astronomical Data Query Language) adds it to SQL. It is the common language of the International Virtual Observatory Alliance (IVOA); Gaia, SIMBAD, VizieR and many other archives accept it through a common gate called <strong>TAP</strong>.</p>
+<h2 id="3.-ADQL:-SQL-for-the-sky">3. ADQL: SQL for the sky</h2><p>The most frequent question in astronomy is "what is there in this direction?", and ordinary SQL knows no spherical geometry. <strong>ADQL</strong> (Astronomical Data Query Language) adds it to SQL. It is the common language of the International Virtual Observatory Alliance (IVOA); Gaia, SIMBAD, VizieR and many other archives accept ADQL queries through a common protocol called <strong>TAP</strong>.</p>
 <div class="highlight"><pre><span></span><span class="c1">-- Stars within 10 degrees of the centre of the Hyades, with well-measured parallaxes, between 33 and 67 pc</span>
 <span class="k">SELECT</span><span class="w"> </span><span class="n">source_id</span><span class="p">,</span><span class="w"> </span><span class="n">ra</span><span class="p">,</span><span class="w"> </span><span class="nb">dec</span><span class="p">,</span><span class="w"> </span><span class="n">parallax</span><span class="p">,</span><span class="w"> </span><span class="n">pmra</span><span class="p">,</span><span class="w"> </span><span class="n">pmdec</span><span class="p">,</span><span class="w"> </span><span class="n">phot_g_mean_mag</span><span class="p">,</span><span class="w"> </span><span class="n">bp_rp</span>
 <span class="k">FROM</span><span class="w"> </span><span class="n">gaiadr3</span><span class="p">.</span><span class="n">gaia_source</span>
@@ -870,7 +870,7 @@
 <blockquote>
 <p><strong><code>TOP n</code> is not a random sample.</strong> The server returns the first n rows it finds, and these may all come from one corner of the sky. For a random sample in Gaia, add <code>ORDER BY random_index</code>.</p>
 </blockquote>
-<p>Ready-made examples: <a href="https://gea.esac.esa.int/archive-help/adql/examples/">Gaia ADQL examples</a> · <a href="https://skyserver.sdss.org/dr18/SearchTools/sqlsearch">SDSS SQL page</a></p>
+<p>Ready-made examples: <a href="https://gea.esac.esa.int/archive-help/adql/examples/">Gaia ADQL examples</a> · <a href="https://skyserver.sdss.org/dr18/SearchTools/sql">SDSS SQL page</a></p>
 <h2 id="4.-Connecting-to-archives-with-astroquery">4. Connecting to archives with <code>astroquery</code></h2><p><code>astroquery</code> lets you talk to archives from Python. First we write a small helper: it downloads the result once and saves it to disk, and reads it from disk in later runs. Sending the same query every time keeps you waiting and burdens a server that everybody uses.</p>
 </div>
 </div>
@@ -896,7 +896,7 @@
 <div class="cell border-box-sizing text_cell rendered" id="cell-id=c018"><div class="prompt input_prompt">
 </div><div class="inner_cell">
 <div class="text_cell_render border-box-sizing rendered_html">
-<h3 id="4.1-SIMBAD:-%22What-is-this-object?%22">4.1 SIMBAD: "What is this object?"</h3><p>SIMBAD keeps the identity cards of objects that have appeared in papers: position, type, spectrum, distance, velocity. It is the first place to look when you hear the name of an object.</p>
+<h3 id="4.1-SIMBAD:-%22What-is-this-object?%22">4.1 SIMBAD: "What is this object?"</h3><p>SIMBAD collects the basic information on objects that have appeared in papers: position, type, spectrum, distance, velocity. It is the first place to look when you hear the name of an object.</p>
 </div>
 </div>
 </div>
@@ -1216,7 +1216,7 @@
 <blockquote>
 <p>A few field stars are still in the list. The circle of 40 mas/yr that we drew in proper motion was a decision made by hand. How to leave this decision to the data is the subject of <strong>clustering</strong>.</p>
 </blockquote>
-<h3 id="4.4-Gaia:-a-complete-portrait-of-the-stars-around-the-Sun">4.4 Gaia: a complete portrait of the stars around the Sun</h3><p>This time we ask for a random 40 thousand of the stars within 100 parsecs. The quality cuts in the query follow the H-R diagram study of the Gaia team (Gaia Collaboration, Babusiaux et al. 2018). Every line has a reason:</p>
+<h3 id="4.4-Gaia:-the-stars-around-the-Sun">4.4 Gaia: the stars around the Sun</h3><p>This time we ask for a random 40 thousand of the stars within 100 parsecs. The quality cuts in the query follow the H-R diagram study of the Gaia team (Gaia Collaboration, Babusiaux et al. 2018). Every line has a reason:</p>
 <div class="table-scroll"><table>
 <thead>
 <tr>
@@ -1299,7 +1299,7 @@
 <div class="cell border-box-sizing text_cell rendered" id="cell-id=c028"><div class="prompt input_prompt">
 </div><div class="inner_cell">
 <div class="text_cell_render border-box-sizing rendered_html">
-<p>In the diagram drawn from Hipparcos, giants were numerous and faint stars were rare. Here the opposite is true: the great majority of stars are the <strong>red dwarfs</strong> at the lower right, and the giants are a thin sprinkling. This is a much more realistic portrait of our neighbourhood in the Galaxy. The sky has not changed; <em>the limit of the instrument</em> has.</p>
+<p>In the diagram drawn from Hipparcos, giants were numerous and faint stars were rare. Here the opposite is true: the great majority of stars are the <strong>red dwarfs</strong> at the lower right, and there are very few giants. This diagram represents the stars around the Sun much better. The sky has not changed; <em>the limit of the instrument</em> has.</p>
 <h3 id="4.5-SDSS:-two-kinds-of-galaxies">4.5 SDSS: two kinds of galaxies</h3><p>SDSS accepts SQL directly. Spectral information is in the table <code>SpecObj</code>, magnitudes are in <code>PhotoObj</code>; we combine the two with <code>JOIN</code>. Let us look at the $u-r$ colour of 20 thousand galaxies with redshifts between 0.02 and 0.12.</p>
 </div>
 </div>

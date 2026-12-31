@@ -15,7 +15,7 @@
 <div class="text_cell_render border-box-sizing rendered_html">
 <h1 id="Olas%C4%B1l%C4%B1k-Da%C4%9F%C4%B1l%C4%B1mlar%C4%B1:-PMF,-PDF,-CDF-ve-Astronomideki-Yerleri">Olasılık Dağılımları: PMF, PDF, CDF ve Astronomideki Yerleri</h1><p><strong>Astroistatistik</strong> · Dr. N. Filiz Ak, Erciyes Üniversitesi</p>
 <p><strong>Dersin sorusu:</strong> <em>Ölçümlerim hangi rastgele süreçten geliyor? Süreci tanırsam neyi hesaplayabilirim?</em></p>
-<p>Betimsel istatistikte elimizdeki veriyi özetledik. Şimdi bir adım geri çekilip <strong>veriyi üreten süreci</strong> düşünüyoruz. Aynı gökyüzü parçasını aynı teleskopla iki kez gözleseniz iki farklı foton sayısı bulursunuz. İkisi de "doğru"dur; ikisi de aynı rastgele sürecin ürünüdür. <strong>Olasılık dağılımı</strong> o sürecin kimlik kartıdır: hangi sonucun ne sıklıkta geleceğini söyler.</p>
+<p>Betimsel istatistikte elimizdeki veriyi özetledik. Şimdi bir adım geri çekilip <strong>veriyi üreten süreci</strong> düşünüyoruz. Aynı gökyüzü parçasını aynı teleskopla iki kez gözleseniz iki farklı foton sayısı bulursunuz. İkisi de "doğru"dur; ikisi de aynı rastgele sürecin ürünüdür. <strong>Olasılık dağılımı</strong> hangi sonucun ne sıklıkta geleceğini söyler.</p>
 <p>Dağılımı bilmek size çok pratik üç şey kazandırır: belirsizliği <em>gözlemden önce</em> hesaplayabilirsiniz, "bu şaşırtıcı mı?" sorusunu sayıyla yanıtlayabilirsiniz ve gerçekçi yapay veri üretebilirsiniz.</p>
 <div class="table-scroll"><table>
 <thead>
@@ -71,7 +71,7 @@
 <div class="cell border-box-sizing text_cell rendered" id="cell-id=c002"><div class="prompt input_prompt">
 </div><div class="inner_cell">
 <div class="text_cell_render border-box-sizing rendered_html">
-<nav class="toc" aria-label="Bu derste"><strong>Bu derste</strong><ol><li><a href="#Haz%C4%B1rl%C4%B1k">Hazırlık</a></li><li><a href="#1.-Da%C4%9F%C4%B1l%C4%B1m%C4%B1n-%C3%BC%C3%A7-y%C3%BCz%C3%BC:-PMF,-PDF,-CDF">1. Dağılımın üç yüzü: PMF, PDF, CDF</a></li><li><a href="#2.-Gauss-neden-her-yerde?-Merkezi-limit-teoremi">2. Gauss neden her yerde? Merkezi limit teoremi</a></li><li><a href="#3.-Binom:-n-denemede-k-ba%C5%9Far%C4%B1">3. Binom: n denemede k başarı</a></li><li><a href="#4.-Poisson:-foton-saymak">4. Poisson: foton saymak</a></li><li><a href="#5.-Log-normal:-%C3%A7arp%C4%B1mlar%C4%B1n-da%C4%9F%C4%B1l%C4%B1m%C4%B1">5. Log-normal: çarpımların dağılımı</a></li><li><a href="#6.-Kuvvet-yasas%C4%B1:-y%C4%B1ld%C4%B1zlar%C4%B1n-k%C3%BCtleleri">6. Kuvvet yasası: yıldızların kütleleri</a></li><li><a href="#7.-CDF'nin-pratik-g%C3%BCc%C3%BC:-katalog-nerede-eksik?">7. CDF'nin pratik gücü: katalog nerede eksik?</a></li><li><a href="#8.-%C3%96zet">8. Özet</a></li><li><a href="#9.-Al%C4%B1%C5%9Ft%C4%B1rmalar">9. Alıştırmalar</a></li><li><a href="#Veri-kaynaklar%C4%B1-ve-kaynak%C3%A7a">Veri kaynakları ve kaynakça</a></li></ol></nav><h2 id="Haz%C4%B1rl%C4%B1k">Hazırlık</h2><p>Dersin verilerini bulan ve grafik ayarlarını yapan hücre. İlk sırada bir kez çalıştırın.</p>
+<nav class="toc" aria-label="Bu derste"><strong>Bu derste</strong><ol><li><a href="#Haz%C4%B1rl%C4%B1k">Hazırlık</a></li><li><a href="#1.-Da%C4%9F%C4%B1l%C4%B1m%C4%B1-g%C3%B6stermenin-%C3%BC%C3%A7-yolu:-PMF,-PDF,-CDF">1. Dağılımı göstermenin üç yolu: PMF, PDF, CDF</a></li><li><a href="#2.-Gauss-neden-her-yerde?-Merkezi-limit-teoremi">2. Gauss neden her yerde? Merkezi limit teoremi</a></li><li><a href="#3.-Binom:-n-denemede-k-ba%C5%9Far%C4%B1">3. Binom: n denemede k başarı</a></li><li><a href="#4.-Poisson:-foton-saymak">4. Poisson: foton saymak</a></li><li><a href="#5.-Log-normal:-%C3%A7arp%C4%B1mlar%C4%B1n-da%C4%9F%C4%B1l%C4%B1m%C4%B1">5. Log-normal: çarpımların dağılımı</a></li><li><a href="#6.-Kuvvet-yasas%C4%B1:-y%C4%B1ld%C4%B1zlar%C4%B1n-k%C3%BCtleleri">6. Kuvvet yasası: yıldızların kütleleri</a></li><li><a href="#7.-CDF'nin-pratik-g%C3%BCc%C3%BC:-katalog-nerede-eksik?">7. CDF'nin pratik gücü: katalog nerede eksik?</a></li><li><a href="#8.-%C3%96zet">8. Özet</a></li><li><a href="#9.-Al%C4%B1%C5%9Ft%C4%B1rmalar">9. Alıştırmalar</a></li><li><a href="#Veri-kaynaklar%C4%B1-ve-kaynak%C3%A7a">Veri kaynakları ve kaynakça</a></li></ol></nav><h2 id="Haz%C4%B1rl%C4%B1k">Hazırlık</h2><p>Dersin verilerini bulan ve grafik ayarlarını yapan hücre. İlk sırada bir kez çalıştırın.</p>
 </div>
 </div>
 </div>
@@ -111,7 +111,7 @@
 <div class="cell border-box-sizing text_cell rendered" id="cell-id=c004"><div class="prompt input_prompt">
 </div><div class="inner_cell">
 <div class="text_cell_render border-box-sizing rendered_html">
-<h2 id="1.-Da%C4%9F%C4%B1l%C4%B1m%C4%B1n-%C3%BC%C3%A7-y%C3%BCz%C3%BC:-PMF,-PDF,-CDF">1. Dağılımın üç yüzü: PMF, PDF, CDF</h2><p>Zarla başlayalım, çünkü yanıtı hepimiz biliyoruz. Bin kez zar atıp üç grafik çiziyoruz:</p>
+<h2 id="1.-Da%C4%9F%C4%B1l%C4%B1m%C4%B1-g%C3%B6stermenin-%C3%BC%C3%A7-yolu:-PMF,-PDF,-CDF">1. Dağılımı göstermenin üç yolu: PMF, PDF, CDF</h2><p>Zarla başlayalım, çünkü yanıtı hepimiz biliyoruz. Bin kez zar atıp üç grafik çiziyoruz:</p>
 <ul>
 <li><strong>Histogram:</strong> Her yüz <em>kaç kez</em> geldi? Atış sayısını değiştirirseniz değişir.</li>
 <li><strong>PMF</strong> (olasılık kütle fonksiyonu): Her yüzün <em>olasılığı</em>. Sayıların toplama bölünmüş hâli; toplamı 1'dir.</li>
@@ -256,7 +256,7 @@
 </div><div class="inner_cell">
 <div class="text_cell_render border-box-sizing rendered_html">
 <p>İki zarda üçgen, beş zarda çan eğrisi görünmeye başladı; otuz zarda histogramı kırmızı Gauss eğrisinden ayırmak zor.</p>
-<p>Alttaki sayılar meslek hayatınız boyunca karşınıza çıkacak. "3σ'lık sonuç" demek, yalnızca gürültü olsaydı böyle uç bir değerin yaklaşık 370 ölçümde bir görüleceği demektir. Fizik ve astronomide "keşif" için sıkça 5σ istenir: yaklaşık 1,7 milyonda bir. Bu sayılar <strong>gürültü gerçekten Gauss ise</strong> geçerlidir; gerçek dedektörlerde kuyruklar çoğunlukla daha ağırdır.</p>
+<p>Alttaki sayılarla makalelerde sık karşılaşacaksınız. "3σ'lık sonuç" demek, yalnızca gürültü olsaydı böyle uç bir değerin yaklaşık 370 ölçümde bir görüleceği demektir. Fizik ve astronomide "keşif" için sıkça 5σ istenir: yaklaşık 1,7 milyonda bir. Bu sayılar <strong>gürültü gerçekten Gauss ise</strong> geçerlidir; gerçek dedektörlerde kuyruklar çoğunlukla daha ağırdır.</p>
 <h2 id="3.-Binom:-n-denemede-k-ba%C5%9Far%C4%B1">3. Binom: n denemede k başarı</h2><p>Yanıtı "evet" ya da "hayır" olan bir soruyu $n$ kez sorarsak "evet"lerin sayısı <strong>binom</strong> dağılır:</p>
 <p>$$ P(k) = \binom{n}{k} p^k (1-p)^{n-k} $$</p>
 <p><strong>Soru:</strong> Yakın Güneş benzeri yıldızların yaklaşık %45'inin en az bir yoldaşı vardır (Raghavan ve ark. 2010). Rastgele 20 Güneş benzeri yıldız gözlesek kaçı çift ya da çoklu çıkar?</p>
@@ -307,7 +307,7 @@ P(k ≥ 14) = 0.021
 <p><code>sf(13)</code> yazdığımıza dikkat edin: <code>sf</code> "13'ten büyük" demektir, yani 14 ve üstü.</p>
 <h2 id="4.-Poisson:-foton-saymak">4. Poisson: foton saymak</h2><p>Astronomların büyük bölümü sonuçta foton sayar. Fotonlar birbirinden habersiz, ama belirli bir ortalama hızla gelir. Belirli bir sürede beklenen sayı $\lambda$ ise gerçekte sayılan $k$ <strong>Poisson</strong> dağılır:</p>
 <p>$$ P(k) = \frac{\lambda^k e^{-\lambda}}{k!}, \qquad \text{ortalama} = \lambda, \quad \text{standart sapma} = \sqrt{\lambda} $$</p>
-<p>Doğa bize burada büyük bir iyilik yapar: gürültü ayrı bir parametre değildir, sinyalin kendisinden hesaplanır. 10 000 foton saydıysanız gürültünüz 100'dür (%1). Sinyal/gürültü oranı $S/N = \lambda/\sqrt\lambda = \sqrt\lambda$.</p>
+<p>Poisson dağılımında gürültü ayrı bir parametre değildir, sinyalin kendisinden hesaplanır. 10 000 foton saydıysanız gürültünüz 100'dür (%1). Sinyal/gürültü oranı $S/N = \lambda/\sqrt\lambda = \sqrt\lambda$.</p>
 </div>
 </div>
 </div>
@@ -396,7 +396,7 @@ Sönük yıldız, 360 × 10 s : S/N = 14.5   (toplam süre aynı)
 <div class="cell border-box-sizing text_cell rendered" id="cell-id=c015"><div class="prompt input_prompt">
 </div><div class="inner_cell">
 <div class="text_cell_render border-box-sizing rendered_html">
-<p>Parlak yıldız hemen $\sqrt\lambda$ çizgisine oturur: tek düşmanı kendi foton gürültüsüdür. Sönük yıldızda ise kısa pozlarda okuma gürültüsü baskındır ve eğri dikleşir. Bu yüzden sönük bir cisimde <strong>tek uzun poz, aynı toplam süreli çok sayıda kısa pozdan iyidir</strong>. Uygulamada kozmik ışınlar ve doygunluk yüzünden yine de birkaç parçaya böleriz.</p>
+<p>Parlak yıldız hemen $\sqrt\lambda$ çizgisine oturur: gürültüsünün neredeyse tamamı kendi fotonlarından gelir. Sönük yıldızda ise kısa pozlarda okuma gürültüsü baskındır ve eğri dikleşir. Bu yüzden sönük bir cisimde <strong>tek uzun poz, aynı toplam süreli çok sayıda kısa pozdan iyidir</strong>. Uygulamada kozmik ışınlar ve doygunluk yüzünden yine de birkaç parçaya böleriz.</p>
 <h3 id="Uygulama-2:-Bu-bir-kaynak-m%C4%B1?">Uygulama 2: Bu bir kaynak mı?</h3><p>X-ışını görüntüsünde bir noktada 10 foton saydınız. Arka plandan beklenen ortalama 5. Bir kaynak mı buldunuz? Soruyu dağılıma çevirelim: <em>yalnızca arka plan olsaydı, 10 ya da daha çok foton gelme olasılığı neydi?</em></p>
 </div>
 </div>
@@ -539,7 +539,7 @@ Bütün görüntüde yaklaşık 1 ya da daha az sahte kaynak için eşik: k ≥ 
 <div class="cell border-box-sizing text_cell rendered" id="cell-id=c021"><div class="prompt input_prompt">
 </div><div class="inner_cell">
 <div class="text_cell_render border-box-sizing rendered_html">
-<p>Süpernova olarak patlayacak yıldızlar sayıca yalnızca %2 dolayında, ama kütlenin dörtte birinden fazlasını taşıyorlar. Gökadaların kimyasal zenginleşmesini bu azınlık yönetir. "Az sayıda büyük, çok sayıda küçük" yapısı kuvvet yasasının imzasıdır; Güneş parlamalarının enerjilerinde ve Ay kraterlerinin boylarında da görülür.</p>
+<p>Süpernova olarak patlayacak yıldızlar sayıca yalnızca %2 dolayında, ama kütlenin dörtte birinden fazlasını taşıyorlar. Gökadaların kimyasal zenginleşmesini bu azınlık yönetir. "Az sayıda büyük, çok sayıda küçük" yapısı kuvvet yasasına özgüdür; Güneş parlamalarının enerjilerinde ve Ay kraterlerinin boylarında da görülür.</p>
 <h3 id="%C3%9Cstel-nas%C4%B1l-%C3%B6l%C3%A7%C3%BCl%C3%BCr?">Üstel nasıl ölçülür?</h3><p>Akla ilk gelen, log-log histograma doğru uydurmaktır. Ama sonuç kutu seçimine bağlıdır ve seyrek kuyruktaki kutular sonucu bozar; bu yol <strong>yanlıdır</strong>. Doğrusu, histogram kullanmadan her yıldızın kendisinden hesaplamaktır (en çok olabilirlik kestirimi):</p>
 <p>$$ \hat\alpha = 1 + N\left[\sum_i \ln\frac{M_i}{M_\text{min}}\right]^{-1}, \qquad \sigma_{\hat\alpha} \approx \frac{\hat\alpha - 1}{\sqrt N} $$</p>
 <p>Bu formülün nereden geldiğini <strong>olabilirlik konusunda</strong> çıkaracağız.</p>

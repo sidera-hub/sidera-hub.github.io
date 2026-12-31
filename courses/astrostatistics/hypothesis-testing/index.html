@@ -99,12 +99,12 @@
 <div class="cell border-box-sizing text_cell rendered" id="cell-id=c004"><div class="prompt input_prompt">
 </div><div class="inner_cell">
 <div class="text_cell_render border-box-sizing rendered_html">
-<h2 id="1.-The-logic:-%22If-the-null-hypothesis-were-true%E2%80%A6%22">1. The logic: "If the null hypothesis were true…"</h2><p>A test works like a court. The defendant is presumed innocent; the presumption is given up if the evidence makes it ridiculous.</p>
+<h2 id="1.-The-logic:-%22If-the-null-hypothesis-were-true%E2%80%A6%22">1. The logic: "If the null hypothesis were true…"</h2><p>A test starts from the assumption "there is no difference". If the data would be very rare under this assumption, the assumption is given up.</p>
 <ol>
 <li>State the <strong>null hypothesis</strong> $H_0$: "there is no difference, no effect".</li>
 <li>Compute a <strong>test statistic</strong> from the data: a single number that measures the difference.</li>
 <li>Find the <strong>p-value</strong>: <em>the probability of seeing a statistic at least this extreme if $H_0$ were true.</em></li>
-<li>If p is smaller than a threshold α, chosen <strong>before looking at the data</strong>, $H_0$ is <strong>rejected</strong>. If not, we say "we could not reject it". We do not say "we accepted it": lack of evidence is not evidence of innocence.</li>
+<li>If p is smaller than a threshold α, chosen <strong>before looking at the data</strong>, $H_0$ is <strong>rejected</strong>. If not, we say "we could not reject it". We do not say "we accepted it": not seeing a difference does not show that there is none.</li>
 </ol>
 <p><strong>What should the threshold be?</strong> In many fields α = 0.05 is customary, but this is weak evidence: even with no effect at all, one trial in twenty passes this threshold. For an important claim it is safer to choose a much stricter threshold (0.0001, for example). In physics and astronomy the threshold is usually given in σ: 3σ is p ≈ 0.003, 5σ is p ≈ 0.0000006.</p>
 <blockquote>
@@ -225,7 +225,7 @@
 <div class="cell border-box-sizing text_cell rendered" id="cell-id=c008"><div class="prompt input_prompt">
 </div><div class="inner_cell">
 <div class="text_cell_render border-box-sizing rendered_html">
-<p><strong>The values of $\mu_0$ that are not rejected make up exactly the 95% confidence interval.</strong> The test and the confidence interval are two sides of the same coin. The interval carries more information: it does not just say "we could not reject 2.0", it shows <em>which values</em> are consistent with the data. In a paper, give the interval next to the p-value whenever you can.</p>
+<p><strong>The values of $\mu_0$ that are not rejected make up exactly the 95% confidence interval.</strong> The test and the confidence interval rest on the same calculation. The interval carries more information: it does not just say "we could not reject 2.0", it shows <em>which values</em> are consistent with the data. In a paper, give the interval next to the p-value whenever you can.</p>
 <h2 id="3.-Kolmogorov%E2%80%93Smirnov:-are-two-distributions-the-same?">3. Kolmogorov–Smirnov: are two distributions the same?</h2><p>Two distributions with equal means can have very different shapes. The KS test looks not only at the mean but at <strong>the whole distribution</strong>: the test statistic is $D$, the <strong>largest vertical distance</strong> between the CDFs of the two samples.</p>
 <h3 id="Application:-do-stars-speed-up-as-they-get-older?">Application: do stars speed up as they get older?</h3><p>A star born in the disc of the Galaxy passes by giant molecular clouds and spiral arms for billions of years; each encounter disturbs its orbit a little. If this is true, <strong>the velocities of old stellar populations should be more scattered</strong>.</p>
 <p>We cannot measure age directly, but we have a good proxy. Blue stars on the main sequence (B − V &lt; 0.3) are short-lived, so they are <em>young</em>. Sun-like stars (0.6 &lt; B − V &lt; 0.8) can live for ten billion years and are a mixture of <em>all ages</em>. Since most radial velocities in HYG are not measured, we use the <strong>tangential velocity</strong> in the plane of the sky:</p>
@@ -326,7 +326,7 @@ Levene (are variances equal?): p = 4e-06   (σ = 1.80 and 1.19)
 <div class="cell border-box-sizing text_cell rendered" id="cell-id=c012"><div class="prompt input_prompt">
 </div><div class="inner_cell">
 <div class="text_cell_render border-box-sizing rendered_html">
-<p>Two tests look at the same data and speak with different certainty. KS gave a borderline result (p ≈ 0.02), while Levene spoke very clearly. This is because <strong>every test is skilled at seeing a particular kind of difference.</strong> Levene compares the spread directly; KS looks for any difference but is sensitive to the middle of the distribution and does not see the tails well. (Also, since we computed the medians from the same data and subtracted them, the KS p-value here is only approximate.)</p>
+<p>The two tests gave results of different strength from the same data. KS gave a borderline result (p ≈ 0.02), while the result of Levene is very clear. This is because <strong>every test is sensitive to a different kind of difference.</strong> Levene compares the spread directly; KS looks for any difference but is sensitive to the middle of the distribution and does not see the tails well. (Also, since we computed the medians from the same data and subtracted them, the KS p-value here is only approximate.)</p>
 <p>The conclusion: the distribution of the M31 sample is <strong>narrower</strong>. One end of the distribution may have been cut off because the survey misses faint clusters in M31. The two populations may also be truly different. <strong>A rejected hypothesis is not the end of the research but the beginning of the next question.</strong></p>
 <h3 id="Are-the-data-normal?">Are the data normal?</h3><p>Many methods, such as the t-test, require approximate normality. A <strong>Q-Q plot</strong> compares the percentiles of the data with those of a Gaussian: if the points lie on the line, the distribution is close to normal. The Shapiro–Wilk test answers the same question with a p-value.</p>
 </div>
@@ -534,7 +534,7 @@ FDR (5%)                    32       32       0
 <div class="cell border-box-sizing text_cell rendered" id="cell-id=c020"><div class="prompt input_prompt">
 </div><div class="inner_cell">
 <div class="text_cell_render border-box-sizing rendered_html">
-<p>The great majority of the uncorrected source list is false: we found almost all real sources, but among hundreds of ghosts. With Bonferroni there are practically no ghosts, but we missed most of the real sources. FDR lies in between; it is <strong>a deliberate compromise</strong>, and this is why it is common in large surveys (Miller et al. 2001).</p>
+<p>The great majority of the uncorrected source list is false: we found almost all real sources, but together with hundreds of false ones. With Bonferroni there are practically no false sources, but we missed most of the real sources. FDR lies in between; it is <strong>a deliberate compromise</strong>, and this is why it is common in large surveys (Miller et al. 2001).</p>
 <p>The plot shows where the false alarms come from: when $H_0$ is true, p-values are distributed <strong>uniformly</strong> between 0 and 1. The 5% share that falls in the region p &lt; 0.05 is therefore always there; the more tests you do, the more false alarms you collect.</p>
 <blockquote>
 <p><strong>Trials the reader is not told about.</strong> Suppose you selected your sample in twenty different ways (another brightness limit, another colour range…) and repeated the test each time. If you publish only the selection that gave p &lt; 0.05, you have done twenty tests but appear to have done one. The reader cannot know about the other nineteen and takes the result to be more reliable than it is. So <strong>state in your paper how many selections and how many tests you tried.</strong></p>

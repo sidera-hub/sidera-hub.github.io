@@ -9,6 +9,9 @@ The files used in the Astrostatistics notebooks are in the `veri/` folder. If yo
 | `astroid.dat` | 27 asteroidin yoğunluğu ve hatası / Densities of 27 asteroids with errors | Britt, D. T. et al. 2002, *Asteroids III*, p. 485; Behrend, R. et al. 2006, A&A, 446, 1177, [doi:10.1051/0004-6361:20053709](https://doi.org/10.1051/0004-6361:20053709); Marchis, F. et al. 2006, Nature, 439, 565, [doi:10.1038/nature04350](https://doi.org/10.1038/nature04350). [Penn State Center for Astrostatistics](https://sites.psu.edu/astrostatistics/datasets-asteroid-densities/) |
 | `hyg_yildizlar.csv.gz` | Yakın ve parlak yıldızlar: uzaklık, kadir, renk, özhareket / Nearby and bright stars: distance, magnitude, colour, proper motion | [HYG Database v4.1](https://github.com/astronexus/HYG-Database), D. Nash (astronexus), CC BY-SA 4.0; Hipparcos: van Leeuwen, F. 2007, A&A, 474, 653, [doi:10.1051/0004-6361:20078357](https://doi.org/10.1051/0004-6361:20078357) |
 | `QSO_cat_Shen.fit` | SDSS DR7 kuazarları, seçilmiş sütunlar / SDSS DR7 quasars, selected columns | Shen, Y. et al. 2011, ApJS, 194, 45, [doi:10.1088/0067-0049/194/2/45](https://doi.org/10.1088/0067-0049/194/2/45); VizieR J/ApJS/194/45 |
+| `ogle_sefeidler.csv` | Büyük Macellan Bulutu'nda 3034 klasik Sefeid: kip, V, I, dönem (gün) / 3034 classical Cepheids in the Large Magellanic Cloud: mode, V, I, period (days) | OGLE-III: Soszyński, I. et al. 2008, Acta Astronomica, 58, 163; [VizieR J/AcA/58/163](https://cdsarc.cds.unistra.fr/viz-bin/cat/J/AcA/58/163) |
+| `51peg_hiz.csv` | 51 Pegasi'nin 153 ELODIE radyal hızı (m/s) / 153 ELODIE radial velocities of 51 Pegasi (m/s) | Naef, D. et al. 2004, A&A, 414, 351, [doi:10.1051/0004-6361:20034091](https://doi.org/10.1051/0004-6361:20034091); VizieR J/A+A/414/351 |
+| `otegezegenler.csv` | Kütlesi ve yarıçapı ölçülmüş 1584 gezegen (Dünya birimleri) / 1584 planets with measured mass and radius (Earth units) | [NASA Exoplanet Archive](https://exoplanetarchive.ipac.caltech.edu/), Planetary Systems Composite Data, 31.12.2026, [doi:10.26133/NEA13](https://doi.org/10.26133/NEA13) |
 
 ## Arşivlerden indirilen örnekler / Samples downloaded from archives
 
@@ -26,3 +29,8 @@ In `veri/onbellek/`; downloaded on 31 December 2026. The queries themselves are 
 
 - `hyg_yildizlar.csv.gz`, HYG Database'den uyarlanmıştır: Güneş ve uzaklığı bilinmeyen yıldızlar çıkarılmış, sütun sayısı azaltılmıştır. Özgün veri gibi [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) ile paylaşılır. / Adapted from the HYG Database: the Sun and stars with unknown distances were removed and the number of columns was reduced. Shared, like the original, under CC BY-SA 4.0.
 - `QSO_cat_Shen.fit`, VizieR tablosunun seçilmiş sütunlarıdır. / Selected columns of the VizieR table.
+- `ogle_sefeidler.csv`: yalnızca F ve 1O kipindeki, V ve I parlaklığı olan yıldızlar. / Only stars in the F and 1O modes with V and I magnitudes.
+- `51peg_hiz.csv`: hızlar km/s'den m/s'ye çevrildi. / Velocities converted from km/s to m/s.
+- `otegezegenler.csv`: yalnızca gerçek kütlesi ölçülmüş gezegenler ve seçilmiş sütunlar. Tabloda her değer ayrı bir yayından gelebilir; bir gezegeni ayrıntılı incelerken arşivdeki özgün makaleye bakın. / Only planets with a measured true mass, and selected columns. Each value in the table can come from a different paper; when studying one planet in detail, see the original paper in the archive.
+
+This course has made use of the NASA Exoplanet Archive, which is operated by the California Institute of Technology, under contract with the National Aeronautics and Space Administration under the Exoplanet Exploration Program.

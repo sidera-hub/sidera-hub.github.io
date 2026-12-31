@@ -1,0 +1,589 @@
+<!doctype html>
+<!-- Bu sayfayı tools/build_astrostatistics.py üretir; elle değiştirmeyin. / Generated file; do not edit by hand. -->
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#101c30">
+<meta name="description" content="A distance from Cepheids and a planet from 51 Pegasi with lmfit: χ², residuals, starting values and overfitting."><title>Model Fitting and Regression | SIDERA</title>
+<link rel="canonical" href="https://sidera-hub.github.io/courses/astrostatistics/model-fitting/"><link rel="alternate" hreflang="tr" href="https://sidera-hub.github.io/tr/courses/astrostatistics/model-fitting/">
+<link rel="icon" href="../../../assets/favicon.png" type="image/png"><link rel="stylesheet" href="../../../assets/style.css"><link rel="stylesheet" href="../../../assets/notebook.css"></head>
+<body data-lang="en" data-root="../../../" data-page="article" data-course="astrostatistics" data-lesson="model-fitting" data-path="courses/astrostatistics/model-fitting/">
+<a class="skip" href="#main">Skip to content</a><div id="site-header"></div>
+<main id="main" class="wrap article-page" tabindex="-1">
+<article class="article notebook">
+<p class="eyebrow">Astrostatistics</p>
+<div class="buttons lesson-actions"><a class="btn primary" href="https://colab.research.google.com/github/sidera-hub/sidera-hub.github.io/blob/main/materials/astrostatistics/en/10_Model_Fitting_Regression.ipynb" target="_blank" rel="noopener">Open in Colab</a><a class="btn" href="../../../materials/astrostatistics/en/10_Model_Fitting_Regression.ipynb" download>Download notebook (.ipynb)</a><a class="btn" href="https://github.com/sidera-hub/sidera-hub.github.io/blob/main/materials/astrostatistics/DATA_SOURCES.md" target="_blank" rel="noopener">Data sources</a><a class="btn" href="https://github.com/sidera-hub/sidera-hub.github.io/blob/main/materials/astrostatistics/en/10_Model_Fitting_Regression.ipynb" target="_blank" rel="noopener">View on GitHub</a></div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c001"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h1 id="Model-Fitting-and-Regression">Model Fitting and Regression</h1><p><strong>Astrostatistics</strong> · Dr. N. Filiz Ak, Erciyes University</p>
+<p><strong>The question of this lesson:</strong> <em>How do I fit a physical model to my data, how do I find the errors of the parameters, and how do I know whether the model is adequate?</em></p>
+<p>An astronomer is interested less in the measured points themselves than in the numbers behind them: the centre of a line gives a velocity, the slope of a line a distance, the amplitude of a sine the mass of a planet. <strong>Model fitting</strong> is the work of finding these numbers and their errors from the data. <strong>Regression</strong> is the form of the same work that aims to explain one quantity with others.</p>
+<p>In this lesson we will work with two real data sets: the Cepheids in the Large Magellanic Cloud, and 51 Pegasi, the first Sun-like star found to have a planet.</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th>Section</th>
+<th>What you will gain</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Residuals and χ²</td>
+<td>Understanding the measure of agreement</td>
+</tr>
+<tr>
+<td>Cepheids</td>
+<td>Fitting a line, outliers, multiple regression</td>
+</tr>
+<tr>
+<td>Spectral line</td>
+<td>A nonlinear model and its physical interpretation</td>
+</tr>
+<tr>
+<td>51 Pegasi</td>
+<td>Starting values, reduced χ², checking the errors</td>
+</tr>
+<tr>
+<td>Model complexity</td>
+<td>Underfitting and overfitting, cross-validation</td>
+</tr>
+</tbody>
+</table></div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c002"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<nav class="toc" aria-label="In this lesson"><strong>In this lesson</strong><ol><li><a href="#Preparation">Preparation</a></li><li><a href="#1.-Residuals-and-%CF%87%C2%B2">1. Residuals and χ²</a></li><li><a href="#2.-Cepheids:-from-a-line-to-a-distance">2. Cepheids: from a line to a distance</a></li><li><a href="#3.-A-nonlinear-model:-a-spectral-line">3. A nonlinear model: a spectral line</a></li><li><a href="#4.-51-Pegasi:-the-trace-of-a-planet">4. 51 Pegasi: the trace of a planet</a></li><li><a href="#5.-How-complex-should-the-model-be?">5. How complex should the model be?</a></li><li><a href="#6.-Summary">6. Summary</a></li><li><a href="#7.-Exercises">7. Exercises</a></li><li><a href="#Data-sources-and-references">Data sources and references</a></li></ol></nav><h2 id="Preparation">Preparation</h2><p>This cell finds the data of the lesson and sets the plot style. Run it once, first. We will do the fits with the <code>lmfit</code> package; if it is not installed, as in Colab, the cell installs it too.</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c003">
+<div class="input">
+<div class="prompt input_prompt">In [1]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="c1"># Course data: if a file is not on your computer, it is downloaded once from the SIDERA site</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">urllib.request</span><span class="w"> </span><span class="kn">import</span> <span class="n">urlretrieve</span>
+
+<span class="n">DATA</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="s1">'../veri'</span><span class="p">)</span> <span class="k">if</span> <span class="n">Path</span><span class="p">(</span><span class="s1">'../veri'</span><span class="p">)</span><span class="o">.</span><span class="n">exists</span><span class="p">()</span> <span class="k">else</span> <span class="n">Path</span><span class="p">(</span><span class="s1">'veri'</span><span class="p">)</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">data_file</span><span class="p">(</span><span class="n">name</span><span class="p">):</span>
+    <span class="n">path</span> <span class="o">=</span> <span class="n">DATA</span> <span class="o">/</span> <span class="n">name</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">path</span><span class="o">.</span><span class="n">exists</span><span class="p">():</span>
+        <span class="n">path</span><span class="o">.</span><span class="n">parent</span><span class="o">.</span><span class="n">mkdir</span><span class="p">(</span><span class="n">parents</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">exist_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+        <span class="n">urlretrieve</span><span class="p">(</span><span class="s1">'https://sidera-hub.github.io/materials/astrostatistics/veri/'</span> <span class="o">+</span> <span class="n">name</span><span class="p">,</span> <span class="n">path</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">path</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">warnings</span>
+<span class="n">warnings</span><span class="o">.</span><span class="n">filterwarnings</span><span class="p">(</span><span class="s1">'ignore'</span><span class="p">)</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">matplotlib.pyplot</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">plt</span>
+<span class="k">try</span><span class="p">:</span>
+    <span class="kn">import</span><span class="w"> </span><span class="nn">lmfit</span>
+<span class="k">except</span> <span class="ne">ImportError</span><span class="p">:</span>
+    <span class="o">%</span><span class="k">pip</span> install -q lmfit
+    <span class="kn">import</span><span class="w"> </span><span class="nn">lmfit</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">lmfit</span><span class="w"> </span><span class="kn">import</span> <span class="n">Model</span>
+
+<span class="n">plt</span><span class="o">.</span><span class="n">rcParams</span><span class="o">.</span><span class="n">update</span><span class="p">({</span><span class="s1">'figure.figsize'</span><span class="p">:</span> <span class="p">(</span><span class="mf">8.5</span><span class="p">,</span> <span class="mf">4.6</span><span class="p">),</span> <span class="s1">'axes.grid'</span><span class="p">:</span> <span class="kc">True</span><span class="p">,</span> <span class="s1">'grid.alpha'</span><span class="p">:</span> <span class="mf">0.3</span><span class="p">,</span> <span class="s1">'font.size'</span><span class="p">:</span> <span class="mi">11</span><span class="p">,</span>
+                     <span class="s1">'axes.spines.top'</span><span class="p">:</span> <span class="kc">False</span><span class="p">,</span> <span class="s1">'axes.spines.right'</span><span class="p">:</span> <span class="kc">False</span><span class="p">})</span>
+<span class="n">rng</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">default_rng</span><span class="p">(</span><span class="mi">4</span><span class="p">)</span>           <span class="c1"># so that everyone sees the same random numbers</span>
+</pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c004"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h2 id="1.-Residuals-and-%CF%87%C2%B2">1. Residuals and χ²</h2><p>The <strong>residual</strong> of a model at point $i$ is the difference between measurement and model: $y_i - f(x_i)$. We cannot simply add the residuals, because positive and negative ones cancel. Their squares are used; if each point is weighted by its own error we obtain</p>
+<p>$$ \chi^2 = \sum_i\left(\frac{y_i - f(x_i)}{\sigma_i}\right)^2 $$</p>
+<p>We saw in the topic of likelihood that, if the errors are Gaussian, the parameters that minimise χ² are those that maximise the likelihood.</p>
+<p>The <strong>reduced χ²</strong>, $\chi^2_\nu = \chi^2/(N - k)$, judges the fit with a single number ($k$: number of parameters):</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th>$\chi^2_\nu$</th>
+<th>Possible meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>$\approx 1$</td>
+<td>Residuals as large as the measurement errors; the model is adequate</td>
+</tr>
+<tr>
+<td>$\gg 1$</td>
+<td>The model is incomplete, or the errors were underestimated</td>
+</tr>
+<tr>
+<td>$\ll 1$</td>
+<td>The errors were overestimated, or the model is too flexible</td>
+</tr>
+</tbody>
+</table></div>
+<p>If the errors are unknown, this test cannot be made. In that case the scatter of the residuals is used as an estimate of the error.</p>
+<h2 id="2.-Cepheids:-from-a-line-to-a-distance">2. Cepheids: from a line to a distance</h2><p>Cepheids are giant stars that expand and contract regularly. In 1912 Henrietta Leavitt showed that, for 25 Cepheids in the Small Magellanic Cloud, the brightness increases with the period. Since all stars in the Cloud are at about the same distance from us, differences in apparent brightness are real differences in luminosity. This relation is still the basis of the distance scale of the universe.</p>
+<p>Let us fit the line</p>
+<p>$$ m = a\,(\log P - 1) + b $$</p>
+<p>to 1800 Cepheids measured by the OGLE project in the Large Magellanic Cloud (LMC). We subtracted 1 from $\log P$, so $b$ is the magnitude of a Cepheid with a period of 10 days. Choosing a point inside the data instead of $P = 1$ day also reduces the connection between $a$ and $b$.</p>
+<p>We use three magnitudes: the V band, the I band, and the <strong>Wesenheit</strong> magnitude $W_I = I - 1.55\,(V - I)$. Interstellar dust both dims and reddens light; $W_I$ is defined so that these two effects cancel.</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c005">
+<div class="input">
+<div class="prompt input_prompt">In [2]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="n">cepheid</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">read_csv</span><span class="p">(</span><span class="n">data_file</span><span class="p">(</span><span class="s1">'ogle_sefeidler.csv'</span><span class="p">))</span><span class="o">.</span><span class="n">query</span><span class="p">(</span><span class="s2">"mode == 'F'"</span><span class="p">)</span>       <span class="c1"># F: fundamental-mode pulsators</span>
+<span class="n">cepheid</span><span class="p">[</span><span class="s1">'logP'</span><span class="p">]</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">log10</span><span class="p">(</span><span class="n">cepheid</span><span class="o">.</span><span class="n">period</span><span class="p">)</span>
+<span class="n">cepheid</span><span class="p">[</span><span class="s1">'W'</span><span class="p">]</span> <span class="o">=</span> <span class="n">cepheid</span><span class="o">.</span><span class="n">I</span> <span class="o">-</span> <span class="mf">1.55</span><span class="o">*</span><span class="p">(</span><span class="n">cepheid</span><span class="o">.</span><span class="n">V</span> <span class="o">-</span> <span class="n">cepheid</span><span class="o">.</span><span class="n">I</span><span class="p">)</span>
+
+<span class="n">line_model</span> <span class="o">=</span> <span class="n">Model</span><span class="p">(</span><span class="k">lambda</span> <span class="n">x</span><span class="p">,</span> <span class="n">a</span><span class="p">,</span> <span class="n">b</span><span class="p">:</span> <span class="n">a</span><span class="o">*</span><span class="p">(</span><span class="n">x</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)</span> <span class="o">+</span> <span class="n">b</span><span class="p">)</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">clip</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="n">limit</span><span class="o">=</span><span class="mi">3</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Fits the line; removes points beyond 3σ and repeats until nothing changes."""</span>
+    <span class="n">keep</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">ones</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">x</span><span class="p">),</span> <span class="nb">bool</span><span class="p">)</span>
+    <span class="k">while</span> <span class="kc">True</span><span class="p">:</span>
+        <span class="n">result</span> <span class="o">=</span> <span class="n">line_model</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">y</span><span class="p">[</span><span class="n">keep</span><span class="p">],</span> <span class="n">x</span><span class="o">=</span><span class="n">x</span><span class="p">[</span><span class="n">keep</span><span class="p">],</span> <span class="n">a</span><span class="o">=-</span><span class="mi">3</span><span class="p">,</span> <span class="n">b</span><span class="o">=</span><span class="mi">15</span><span class="p">)</span>
+        <span class="n">residual</span> <span class="o">=</span> <span class="n">y</span> <span class="o">-</span> <span class="n">result</span><span class="o">.</span><span class="n">eval</span><span class="p">(</span><span class="n">x</span><span class="o">=</span><span class="n">x</span><span class="p">)</span>
+        <span class="n">new</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">residual</span><span class="p">)</span> <span class="o">&lt;</span> <span class="n">limit</span><span class="o">*</span><span class="n">residual</span><span class="p">[</span><span class="n">keep</span><span class="p">]</span><span class="o">.</span><span class="n">std</span><span class="p">()</span>
+        <span class="k">if</span> <span class="p">(</span><span class="n">new</span> <span class="o">==</span> <span class="n">keep</span><span class="p">)</span><span class="o">.</span><span class="n">all</span><span class="p">():</span> <span class="k">return</span> <span class="n">result</span><span class="p">,</span> <span class="n">keep</span><span class="p">,</span> <span class="n">residual</span><span class="p">[</span><span class="n">keep</span><span class="p">]</span><span class="o">.</span><span class="n">std</span><span class="p">()</span>
+        <span class="n">keep</span> <span class="o">=</span> <span class="n">new</span>
+
+<span class="n">fig</span><span class="p">,</span> <span class="n">axes</span> <span class="o">=</span> <span class="n">plt</span><span class="o">.</span><span class="n">subplots</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mi">16</span><span class="p">,</span> <span class="mi">5</span><span class="p">),</span> <span class="n">sharex</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="n">fits</span> <span class="o">=</span> <span class="p">{}</span>
+<span class="k">for</span> <span class="n">ax</span><span class="p">,</span> <span class="n">band</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">axes</span><span class="p">,</span> <span class="p">[</span><span class="s1">'V'</span><span class="p">,</span> <span class="s1">'I'</span><span class="p">,</span> <span class="s1">'W'</span><span class="p">]):</span>
+    <span class="n">x</span><span class="p">,</span> <span class="n">y</span> <span class="o">=</span> <span class="n">cepheid</span><span class="o">.</span><span class="n">logP</span><span class="o">.</span><span class="n">values</span><span class="p">,</span> <span class="n">cepheid</span><span class="p">[</span><span class="n">band</span><span class="p">]</span><span class="o">.</span><span class="n">values</span>
+    <span class="n">fits</span><span class="p">[</span><span class="n">band</span><span class="p">],</span> <span class="n">keep</span><span class="p">,</span> <span class="n">sd</span> <span class="o">=</span> <span class="n">clip</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="p">)</span>
+    <span class="n">p</span> <span class="o">=</span> <span class="n">fits</span><span class="p">[</span><span class="n">band</span><span class="p">]</span><span class="o">.</span><span class="n">params</span>
+    <span class="n">ax</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">x</span><span class="p">[</span><span class="n">keep</span><span class="p">],</span> <span class="n">y</span><span class="p">[</span><span class="n">keep</span><span class="p">],</span> <span class="s1">'.'</span><span class="p">,</span> <span class="n">ms</span><span class="o">=</span><span class="mi">3</span><span class="p">,</span> <span class="n">alpha</span><span class="o">=</span><span class="mf">0.4</span><span class="p">);</span> <span class="n">ax</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">x</span><span class="p">[</span><span class="o">~</span><span class="n">keep</span><span class="p">],</span> <span class="n">y</span><span class="p">[</span><span class="o">~</span><span class="n">keep</span><span class="p">],</span> <span class="s1">'x'</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="s1">'0.5'</span><span class="p">,</span> <span class="n">ms</span><span class="o">=</span><span class="mi">4</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="sa">f</span><span class="s1">'removed: </span><span class="si">{</span><span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="o">~</span><span class="n">keep</span><span class="p">)</span><span class="si">}</span><span class="s1">'</span><span class="p">)</span>
+    <span class="n">g</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="n">x</span><span class="o">.</span><span class="n">min</span><span class="p">(),</span> <span class="n">x</span><span class="o">.</span><span class="n">max</span><span class="p">()]);</span> <span class="n">ax</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">g</span><span class="p">,</span> <span class="n">fits</span><span class="p">[</span><span class="n">band</span><span class="p">]</span><span class="o">.</span><span class="n">eval</span><span class="p">(</span><span class="n">x</span><span class="o">=</span><span class="n">g</span><span class="p">),</span> <span class="s1">'C3'</span><span class="p">,</span> <span class="n">lw</span><span class="o">=</span><span class="mi">2</span><span class="p">);</span> <span class="n">ax</span><span class="o">.</span><span class="n">invert_yaxis</span><span class="p">()</span>
+    <span class="n">ax</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="n">xlabel</span><span class="o">=</span><span class="s1">'log P (days)'</span><span class="p">,</span> <span class="n">ylabel</span><span class="o">=</span><span class="p">{</span><span class="s1">'W'</span><span class="p">:</span> <span class="s1">'$W_I$'</span><span class="p">}</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">band</span><span class="p">,</span> <span class="n">band</span><span class="p">),</span> <span class="n">title</span><span class="o">=</span><span class="sa">f</span><span class="s2">"a = </span><span class="si">{</span><span class="n">p</span><span class="p">[</span><span class="s1">'a'</span><span class="p">]</span><span class="o">.</span><span class="n">value</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2"> ± </span><span class="si">{</span><span class="n">p</span><span class="p">[</span><span class="s1">'a'</span><span class="p">]</span><span class="o">.</span><span class="n">stderr</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="se">\n</span><span class="s2">scatter = </span><span class="si">{</span><span class="n">sd</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2"> mag"</span><span class="p">);</span> <span class="n">ax</span><span class="o">.</span><span class="n">legend</span><span class="p">(</span><span class="n">loc</span><span class="o">=</span><span class="s1">'lower right'</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">tight_layout</span><span class="p">();</span> <span class="n">plt</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"W_I: b = </span><span class="si">{</span><span class="n">fits</span><span class="p">[</span><span class="s1">'W'</span><span class="p">]</span><span class="o">.</span><span class="n">params</span><span class="p">[</span><span class="s1">'b'</span><span class="p">]</span><span class="o">.</span><span class="n">value</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2"> ± </span><span class="si">{</span><span class="n">fits</span><span class="p">[</span><span class="s1">'W'</span><span class="p">]</span><span class="o">.</span><span class="n">params</span><span class="p">[</span><span class="s1">'b'</span><span class="p">]</span><span class="o">.</span><span class="n">stderr</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="output_wrapper">
+<div class="output">
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_png output_subarea">
+<img alt="Figure 1" src="../../../assets/lessons/astrostatistics/en-model-fitting-01.png" loading="lazy" data-fig="1"/>
+</div>
+</div>
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_subarea output_stream output_stdout output_text">
+<pre>W_I: b = 12.579 ± 0.004
+</pre>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c006"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<p>From the V band to $W_I$ the scatter drops to about a third. Most of the scatter in V and I is not measurement error: the amount of dust in front of each star and the temperatures of the stars differ. Choosing the right variable can be more effective than collecting more data.</p>
+<p><strong>The removed points.</strong> Some of them are blended with another star, some lie where the dust is very dense. In a study always report this criterion and how many points you removed.</p>
+<h3 id="Distance">Distance</h3><p>The distance of the LMC has been measured independently with eclipsing binaries: distance modulus $18.477$ (Pietrzyński et al. 2019). This converts our line to absolute magnitude, so it can be used in other galaxies. Suppose, for example, that you found a Cepheid with a period of 20 days and $W_I = 21.0$ in a galaxy:</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c007">
+<div class="input">
+<div class="prompt input_prompt">In [3]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="n">M_W</span> <span class="o">=</span> <span class="n">fits</span><span class="p">[</span><span class="s1">'W'</span><span class="p">]</span><span class="o">.</span><span class="n">eval</span><span class="p">(</span><span class="n">x</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">log10</span><span class="p">(</span><span class="mi">20</span><span class="p">))</span> <span class="o">-</span> <span class="mf">18.477</span>
+<span class="n">mod</span> <span class="o">=</span> <span class="mf">21.0</span> <span class="o">-</span> <span class="n">M_W</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"M_W = </span><span class="si">{</span><span class="n">M_W</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">  →  m − M = </span><span class="si">{</span><span class="n">mod</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">  →  d = </span><span class="si">{</span><span class="mi">10</span><span class="o">**</span><span class="p">(</span><span class="n">mod</span><span class="o">/</span><span class="mi">5</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="p">)</span><span class="o">/</span><span class="mf">1e6</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2"> Mpc"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Error from a single star: 0.077 mag  →  </span><span class="si">{</span><span class="mi">100</span><span class="o">*</span><span class="mf">0.077</span><span class="o">*</span><span class="n">np</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="mi">10</span><span class="p">)</span><span class="o">/</span><span class="mi">5</span><span class="si">:</span><span class="s2">.1f</span><span class="si">}</span><span class="s2"> %"</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="output_wrapper">
+<div class="output">
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_subarea output_stream output_stdout output_text">
+<pre>M_W = -6.90  →  m − M = 27.90  →  d = 3.79 Mpc
+Error from a single star: 0.077 mag  →  3.5 %
+</pre>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c008"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h3 id="Multiple-regression:-finding-the-coefficient-from-the-data">Multiple regression: finding the coefficient from the data</h3><p>We knew the coefficient 1.55 in $W_I$ from the properties of dust. If we had not known it, would the data have told us? Let us explain the I magnitude with two variables at once:</p>
+<p>$$ I = a\,(\log P - 1) + c\,(V - I) + b $$</p>
+<p>This is called <strong>multiple regression</strong>. The coefficient $c$ says how much the I magnitude changes when the colour changes by one magnitude at a fixed period. A number often used to judge the fit is <strong>$R^2$</strong>: the ratio of the variation explained by the model to the total variation.</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c009">
+<div class="input">
+<div class="prompt input_prompt">In [4]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="n">keep</span> <span class="o">=</span> <span class="n">clip</span><span class="p">(</span><span class="n">cepheid</span><span class="o">.</span><span class="n">logP</span><span class="o">.</span><span class="n">values</span><span class="p">,</span> <span class="n">cepheid</span><span class="o">.</span><span class="n">W</span><span class="o">.</span><span class="n">values</span><span class="p">)[</span><span class="mi">1</span><span class="p">]</span>
+<span class="n">s</span> <span class="o">=</span> <span class="n">cepheid</span><span class="p">[</span><span class="n">keep</span><span class="p">]</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">regression</span><span class="p">(</span><span class="n">columns</span><span class="p">,</span> <span class="n">y</span><span class="p">):</span>
+    <span class="n">X</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">column_stack</span><span class="p">([</span><span class="n">np</span><span class="o">.</span><span class="n">ones</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">y</span><span class="p">))]</span> <span class="o">+</span> <span class="n">columns</span><span class="p">)</span>
+    <span class="n">c</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">lstsq</span><span class="p">(</span><span class="n">X</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="n">rcond</span><span class="o">=</span><span class="kc">None</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span>
+    <span class="n">r</span> <span class="o">=</span> <span class="n">y</span> <span class="o">-</span> <span class="n">X</span> <span class="o">@</span> <span class="n">c</span>
+    <span class="n">s2</span> <span class="o">=</span> <span class="n">r</span> <span class="o">@</span> <span class="n">r</span><span class="o">/</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">y</span><span class="p">)</span> <span class="o">-</span> <span class="n">X</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">])</span>
+    <span class="k">return</span> <span class="n">c</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">diag</span><span class="p">(</span><span class="n">s2</span><span class="o">*</span><span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">inv</span><span class="p">(</span><span class="n">X</span><span class="o">.</span><span class="n">T</span> <span class="o">@</span> <span class="n">X</span><span class="p">))),</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">s2</span><span class="p">),</span> <span class="mi">1</span> <span class="o">-</span> <span class="n">r</span><span class="o">.</span><span class="n">var</span><span class="p">()</span><span class="o">/</span><span class="n">y</span><span class="o">.</span><span class="n">var</span><span class="p">()</span>
+
+<span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">columns</span> <span class="ow">in</span> <span class="p">[(</span><span class="s1">'I ~ logP'</span><span class="p">,</span> <span class="p">[</span><span class="n">s</span><span class="o">.</span><span class="n">logP</span> <span class="o">-</span> <span class="mi">1</span><span class="p">]),</span> <span class="p">(</span><span class="s1">'I ~ logP + (V−I)'</span><span class="p">,</span> <span class="p">[</span><span class="n">s</span><span class="o">.</span><span class="n">logP</span> <span class="o">-</span> <span class="mi">1</span><span class="p">,</span> <span class="n">s</span><span class="o">.</span><span class="n">V</span> <span class="o">-</span> <span class="n">s</span><span class="o">.</span><span class="n">I</span><span class="p">])]:</span>
+    <span class="n">c</span><span class="p">,</span> <span class="n">e</span><span class="p">,</span> <span class="n">sd</span><span class="p">,</span> <span class="n">R2</span> <span class="o">=</span> <span class="n">regression</span><span class="p">(</span><span class="n">columns</span><span class="p">,</span> <span class="n">s</span><span class="o">.</span><span class="n">I</span><span class="o">.</span><span class="n">values</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">:</span><span class="s2">18s</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span> <span class="s2">"  "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">a</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2"> ± </span><span class="si">{</span><span class="n">b</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2">"</span> <span class="k">for</span> <span class="n">a</span><span class="p">,</span> <span class="n">b</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">c</span><span class="p">,</span> <span class="n">e</span><span class="p">)),</span> <span class="sa">f</span><span class="s2">"   scatter = </span><span class="si">{</span><span class="n">sd</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2">   R² = </span><span class="si">{</span><span class="n">R2</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="output_wrapper">
+<div class="output">
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_subarea output_stream output_stdout output_text">
+<pre>I ~ logP           13.943 ± 0.010  -2.956 ± 0.022    scatter = 0.189   R² = 0.915
+I ~ logP + (V−I)   12.587 ± 0.015  -3.311 ± 0.010  1.541 ± 0.017    scatter = 0.077   R² = 0.986
+</pre>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c010"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<p>The last coefficient came out very close to 1.55: the data themselves showed the effect of dust.</p>
+<p>There is also a warning here. In the first model the coefficient of the period was different. Cepheids with long periods are cooler and redder; if we do not include the colour, its effect is mixed into the coefficient of the period. <strong>A regression coefficient depends on which other variables are in the model.</strong> Moreover, since the colour is computed using I itself, the warning about derived quantities from the topic of correlation applies here too.</p>
+<h2 id="3.-A-nonlinear-model:-a-spectral-line">3. A nonlinear model: a spectral line</h2><p>Let us describe the Hα absorption line in the spectrum of a star with a Gaussian. The centre of the line gives the velocity of the star: $v = c\,(\mu - \lambda_0)/\lambda_0$. The data are artificial; the true velocity is 30 km/s.</p>
+<p>In <code>lmfit</code> a model is an ordinary function whose first variable is $x$. We give the starting values, and we can put limits on the parameters.</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c011">
+<div class="input">
+<div class="prompt input_prompt">In [5]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="k">def</span><span class="w"> </span><span class="nf">spectral_line</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">C</span><span class="p">,</span> <span class="n">A</span><span class="p">,</span> <span class="n">mu</span><span class="p">,</span> <span class="n">sigma</span><span class="p">):</span> <span class="k">return</span> <span class="n">C</span> <span class="o">-</span> <span class="n">A</span><span class="o">*</span><span class="n">np</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="o">-</span><span class="p">(</span><span class="n">x</span> <span class="o">-</span> <span class="n">mu</span><span class="p">)</span><span class="o">**</span><span class="mi">2</span><span class="o">/</span><span class="p">(</span><span class="mi">2</span><span class="o">*</span><span class="n">sigma</span><span class="o">**</span><span class="mi">2</span><span class="p">))</span>
+<span class="n">lam0</span> <span class="o">=</span> <span class="mf">656.281</span>                                                  <span class="c1"># Hα, nm</span>
+<span class="n">wave</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="mf">655.3</span><span class="p">,</span> <span class="mf">657.4</span><span class="p">,</span> <span class="mf">0.02</span><span class="p">)</span>
+<span class="n">flux</span> <span class="o">=</span> <span class="n">spectral_line</span><span class="p">(</span><span class="n">wave</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">,</span> <span class="n">lam0</span><span class="o">*</span><span class="p">(</span><span class="mi">1</span> <span class="o">+</span> <span class="mi">30</span><span class="o">/</span><span class="mf">299792.458</span><span class="p">),</span> <span class="mf">0.12</span><span class="p">)</span> <span class="o">+</span> <span class="n">rng</span><span class="o">.</span><span class="n">normal</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mf">0.04</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">wave</span><span class="p">))</span>
+
+<span class="n">model</span> <span class="o">=</span> <span class="n">Model</span><span class="p">(</span><span class="n">spectral_line</span><span class="p">)</span>
+<span class="n">par</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">make_params</span><span class="p">(</span><span class="n">C</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">A</span><span class="o">=</span><span class="mf">0.4</span><span class="p">,</span> <span class="n">mu</span><span class="o">=</span><span class="n">wave</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">argmin</span><span class="p">(</span><span class="n">flux</span><span class="p">)],</span> <span class="n">sigma</span><span class="o">=</span><span class="mf">0.1</span><span class="p">)</span>
+<span class="n">par</span><span class="p">[</span><span class="s1">'sigma'</span><span class="p">]</span><span class="o">.</span><span class="n">min</span> <span class="o">=</span> <span class="mi">0</span>
+<span class="n">result</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">flux</span><span class="p">,</span> <span class="n">par</span><span class="p">,</span> <span class="n">x</span><span class="o">=</span><span class="n">wave</span><span class="p">,</span> <span class="n">weights</span><span class="o">=</span><span class="mi">1</span><span class="o">/</span><span class="mf">0.04</span><span class="p">,</span> <span class="n">scale_covar</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+
+<span class="n">fig</span><span class="p">,</span> <span class="n">axes</span> <span class="o">=</span> <span class="n">plt</span><span class="o">.</span><span class="n">subplots</span><span class="p">(</span><span class="mi">2</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mi">9</span><span class="p">,</span> <span class="mf">5.6</span><span class="p">),</span> <span class="n">sharex</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">height_ratios</span><span class="o">=</span><span class="p">[</span><span class="mi">3</span><span class="p">,</span> <span class="mi">1</span><span class="p">])</span>
+<span class="n">axes</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">wave</span><span class="p">,</span> <span class="n">flux</span><span class="p">,</span> <span class="s1">'.'</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="s1">'0.5'</span><span class="p">);</span> <span class="n">axes</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">wave</span><span class="p">,</span> <span class="n">result</span><span class="o">.</span><span class="n">best_fit</span><span class="p">,</span> <span class="s1">'C3'</span><span class="p">,</span> <span class="n">lw</span><span class="o">=</span><span class="mi">2</span><span class="p">);</span> <span class="n">axes</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">axvline</span><span class="p">(</span><span class="n">lam0</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="s1">'k'</span><span class="p">,</span> <span class="n">ls</span><span class="o">=</span><span class="s1">':'</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="s1">'laboratory'</span><span class="p">);</span> <span class="n">axes</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">set_ylabel</span><span class="p">(</span><span class="s1">'flux'</span><span class="p">);</span> <span class="n">axes</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">legend</span><span class="p">()</span>
+<span class="n">axes</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">wave</span><span class="p">,</span> <span class="n">flux</span> <span class="o">-</span> <span class="n">result</span><span class="o">.</span><span class="n">best_fit</span><span class="p">,</span> <span class="s1">'.'</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="s1">'0.5'</span><span class="p">);</span> <span class="n">axes</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">axhline</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="s1">'k'</span><span class="p">,</span> <span class="n">lw</span><span class="o">=</span><span class="mi">1</span><span class="p">);</span> <span class="n">axes</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="n">xlabel</span><span class="o">=</span><span class="s1">'wavelength (nm)'</span><span class="p">,</span> <span class="n">ylabel</span><span class="o">=</span><span class="s1">'residual'</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">tight_layout</span><span class="p">();</span> <span class="n">plt</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
+<span class="n">mu</span> <span class="o">=</span> <span class="n">result</span><span class="o">.</span><span class="n">params</span><span class="p">[</span><span class="s1">'mu'</span><span class="p">]</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"reduced χ² = </span><span class="si">{</span><span class="n">result</span><span class="o">.</span><span class="n">redchi</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"v = </span><span class="si">{</span><span class="mf">299792.458</span><span class="o">*</span><span class="p">(</span><span class="n">mu</span><span class="o">.</span><span class="n">value</span><span class="o">/</span><span class="n">lam0</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">1</span><span class="p">)</span><span class="si">:</span><span class="s2">.1f</span><span class="si">}</span><span class="s2"> ± </span><span class="si">{</span><span class="mf">299792.458</span><span class="o">*</span><span class="n">mu</span><span class="o">.</span><span class="n">stderr</span><span class="o">/</span><span class="n">lam0</span><span class="si">:</span><span class="s2">.1f</span><span class="si">}</span><span class="s2"> km/s   (true: 30)"</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="output_wrapper">
+<div class="output">
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_png output_subarea">
+<img alt="Figure 2" src="../../../assets/lessons/astrostatistics/en-model-fitting-02.png" loading="lazy" data-fig="2"/>
+</div>
+</div>
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_subarea output_stream output_stdout output_text">
+<pre>reduced χ² = 1.02
+v = 28.4 ± 1.9 km/s   (true: 30)
+</pre>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c012"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<p>The residuals are scattered at random around zero and $\chi^2_\nu$ is close to 1: the model is adequate. <strong>Always plot the residuals.</strong> If there is a pattern in them, something is missing in the model even if $\chi^2_\nu$ looks good.</p>
+<p>The centre was determined much better than the pixel spacing (0.02 nm, about 9 km/s), because all the points in the line were used together.</p>
+<blockquote>
+<p><strong>Two details.</strong> (1) Since $\sigma$ appears squared in the formula, it can also come out negative; <code>min = 0</code> prevents this. (2) By default <code>lmfit</code> multiplies the parameter errors by $\sqrt{\chi^2_\nu}$. If you trust your measurement errors, write <code>scale_covar=False</code>; if you do not, the default behaviour is more suitable.</p>
+</blockquote>
+<h2 id="4.-51-Pegasi:-the-trace-of-a-planet">4. 51 Pegasi: the trace of a planet</h2><p>In 1995 Michel Mayor and Didier Queloz showed that the velocity of 51 Pegasi repeats every 4.2 days, and the discovery brought them the 2019 Nobel Prize in Physics. We have 153 velocity measurements taken with the same instrument, ELODIE. For a circular orbit the model is a sine:</p>
+<p>$$ v(t) = \gamma + K\sin\left(\frac{2\pi t}{P} + \phi\right) $$</p>
+<h3 id="The-trap-of-the-starting-value">The trap of the starting value</h3><p>Let us fit the same model with different starting periods.</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c013">
+<div class="input">
+<div class="prompt input_prompt">In [6]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="n">velocity</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">read_csv</span><span class="p">(</span><span class="n">data_file</span><span class="p">(</span><span class="s1">'51peg_hiz.csv'</span><span class="p">))</span>
+<span class="n">t</span> <span class="o">=</span> <span class="p">(</span><span class="n">velocity</span><span class="o">.</span><span class="n">bjd</span> <span class="o">-</span> <span class="n">velocity</span><span class="o">.</span><span class="n">bjd</span><span class="o">.</span><span class="n">min</span><span class="p">())</span><span class="o">.</span><span class="n">values</span><span class="p">;</span> <span class="n">v</span> <span class="o">=</span> <span class="p">(</span><span class="n">velocity</span><span class="o">.</span><span class="n">rv</span> <span class="o">-</span> <span class="n">velocity</span><span class="o">.</span><span class="n">rv</span><span class="o">.</span><span class="n">mean</span><span class="p">())</span><span class="o">.</span><span class="n">values</span><span class="p">;</span> <span class="n">e</span> <span class="o">=</span> <span class="n">velocity</span><span class="o">.</span><span class="n">rv_err</span><span class="o">.</span><span class="n">values</span>
+<span class="n">sine</span> <span class="o">=</span> <span class="n">Model</span><span class="p">(</span><span class="k">lambda</span> <span class="n">t</span><span class="p">,</span> <span class="n">K</span><span class="p">,</span> <span class="n">P</span><span class="p">,</span> <span class="n">phi</span><span class="p">,</span> <span class="n">gamma</span><span class="p">:</span> <span class="n">gamma</span> <span class="o">+</span> <span class="n">K</span><span class="o">*</span><span class="n">np</span><span class="o">.</span><span class="n">sin</span><span class="p">(</span><span class="mi">2</span><span class="o">*</span><span class="n">np</span><span class="o">.</span><span class="n">pi</span><span class="o">*</span><span class="n">t</span><span class="o">/</span><span class="n">P</span> <span class="o">+</span> <span class="n">phi</span><span class="p">),</span> <span class="n">independent_vars</span><span class="o">=</span><span class="p">[</span><span class="s1">'t'</span><span class="p">])</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">fit_planet</span><span class="p">(</span><span class="n">t</span><span class="p">,</span> <span class="n">v</span><span class="p">,</span> <span class="n">e</span><span class="p">,</span> <span class="n">P0</span><span class="p">):</span>
+    <span class="c1"># start from four phases, keep the best</span>
+    <span class="k">return</span> <span class="nb">min</span><span class="p">((</span><span class="n">sine</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">v</span><span class="p">,</span> <span class="n">t</span><span class="o">=</span><span class="n">t</span><span class="p">,</span> <span class="n">K</span><span class="o">=</span><span class="mi">50</span><span class="p">,</span> <span class="n">P</span><span class="o">=</span><span class="n">P0</span><span class="p">,</span> <span class="n">phi</span><span class="o">=</span><span class="n">f</span><span class="p">,</span> <span class="n">gamma</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">weights</span><span class="o">=</span><span class="mi">1</span><span class="o">/</span><span class="n">e</span><span class="p">)</span> <span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="mf">1.5</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="mf">4.5</span><span class="p">]),</span> <span class="n">key</span><span class="o">=</span><span class="k">lambda</span> <span class="n">s</span><span class="p">:</span> <span class="n">s</span><span class="o">.</span><span class="n">chisqr</span><span class="p">)</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">t</span><span class="p">)</span><span class="si">}</span><span class="s2"> measurements, </span><span class="si">{</span><span class="n">t</span><span class="o">.</span><span class="n">max</span><span class="p">()</span><span class="si">:</span><span class="s2">.0f</span><span class="si">}</span><span class="s2"> days</span><span class="se">\n</span><span class="s2">"</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">P0</span> <span class="ow">in</span> <span class="p">[</span><span class="mf">3.0</span><span class="p">,</span> <span class="mf">4.0</span><span class="p">,</span> <span class="mf">4.2</span><span class="p">,</span> <span class="mf">4.23</span><span class="p">,</span> <span class="mf">10.0</span><span class="p">]:</span>
+    <span class="n">s</span> <span class="o">=</span> <span class="n">fit_planet</span><span class="p">(</span><span class="n">t</span><span class="p">,</span> <span class="n">v</span><span class="p">,</span> <span class="n">e</span><span class="p">,</span> <span class="n">P0</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"start P = </span><span class="si">{</span><span class="n">P0</span><span class="si">:</span><span class="s2">5.2f</span><span class="si">}</span><span class="s2">  →  P = </span><span class="si">{</span><span class="n">s</span><span class="o">.</span><span class="n">params</span><span class="p">[</span><span class="s1">'P'</span><span class="p">]</span><span class="o">.</span><span class="n">value</span><span class="si">:</span><span class="s2">8.4f</span><span class="si">}</span><span class="s2">,  K = </span><span class="si">{</span><span class="nb">abs</span><span class="p">(</span><span class="n">s</span><span class="o">.</span><span class="n">params</span><span class="p">[</span><span class="s1">'K'</span><span class="p">]</span><span class="o">.</span><span class="n">value</span><span class="p">)</span><span class="si">:</span><span class="s2">5.1f</span><span class="si">}</span><span class="s2"> m/s,  reduced χ² = </span><span class="si">{</span><span class="n">s</span><span class="o">.</span><span class="n">redchi</span><span class="si">:</span><span class="s2">5.1f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="output_wrapper">
+<div class="output">
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_subarea output_stream output_stdout output_text">
+<pre>153 measurements, 3277 days
+
+start P =  3.00  →  P =   3.0000,  K =   5.3 m/s,  reduced χ² =  33.8
+start P =  4.00  →  P =   3.9964,  K =  18.6 m/s,  reduced χ² =  30.6
+start P =  4.20  →  P =   4.1996,  K =   9.4 m/s,  reduced χ² =  33.2
+start P =  4.23  →  P =   4.2308,  K =  57.3 m/s,  reduced χ² =   2.7
+start P = 10.00  →  P =   9.9817,  K =   7.4 m/s,  reduced χ² =  33.5
+</pre>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c014"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<p>Even the fit starting from 4.20 days fails! The measurements are spread over 9 years, that is, more than 770 orbits. Over this time an error of one part in a thousand in the period shifts the phase by about three quarters of a turn. So χ² drops only in a very narrow range of the period, and an algorithm that starts outside this range cannot find it.</p>
+<p>The solution is first to <strong>scan the period on a fine grid</strong>. When the period is fixed, the model is linear in $K\sin\phi$ and $K\cos\phi$; at each step a regression that needs no starting value is enough.</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c015">
+<div class="input">
+<div class="prompt input_prompt">In [7]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="k">def</span><span class="w"> </span><span class="nf">chi2_at</span><span class="p">(</span><span class="n">P</span><span class="p">):</span>
+    <span class="n">w</span> <span class="o">=</span> <span class="mi">2</span><span class="o">*</span><span class="n">np</span><span class="o">.</span><span class="n">pi</span><span class="o">*</span><span class="n">t</span><span class="o">/</span><span class="n">P</span>
+    <span class="n">X</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">column_stack</span><span class="p">([</span><span class="n">np</span><span class="o">.</span><span class="n">sin</span><span class="p">(</span><span class="n">w</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">cos</span><span class="p">(</span><span class="n">w</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">ones_like</span><span class="p">(</span><span class="n">t</span><span class="p">)])</span><span class="o">/</span><span class="n">e</span><span class="p">[:,</span> <span class="kc">None</span><span class="p">]</span>
+    <span class="n">c</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">lstsq</span><span class="p">(</span><span class="n">X</span><span class="p">,</span> <span class="n">v</span><span class="o">/</span><span class="n">e</span><span class="p">,</span> <span class="n">rcond</span><span class="o">=</span><span class="kc">None</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span>
+    <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">((</span><span class="n">v</span><span class="o">/</span><span class="n">e</span> <span class="o">-</span> <span class="n">X</span> <span class="o">@</span> <span class="n">c</span><span class="p">)</span><span class="o">**</span><span class="mi">2</span><span class="p">)</span>
+
+<span class="n">freq</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="mi">1</span><span class="o">/</span><span class="mi">20</span><span class="p">,</span> <span class="mi">1</span><span class="o">/</span><span class="mf">1.5</span><span class="p">,</span> <span class="mf">0.1</span><span class="o">/</span><span class="n">t</span><span class="o">.</span><span class="n">max</span><span class="p">())</span>                       <span class="c1"># the phase shifts by at most 0.1 turn per step</span>
+<span class="n">periods</span> <span class="o">=</span> <span class="mi">1</span><span class="o">/</span><span class="n">freq</span>
+<span class="n">chi</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="n">chi2_at</span><span class="p">(</span><span class="n">P</span><span class="p">)</span> <span class="k">for</span> <span class="n">P</span> <span class="ow">in</span> <span class="n">periods</span><span class="p">])</span>
+<span class="n">P0</span> <span class="o">=</span> <span class="n">periods</span><span class="p">[</span><span class="n">chi</span><span class="o">.</span><span class="n">argmin</span><span class="p">()]</span>
+<span class="n">result</span> <span class="o">=</span> <span class="n">fit_planet</span><span class="p">(</span><span class="n">t</span><span class="p">,</span> <span class="n">v</span><span class="p">,</span> <span class="n">e</span><span class="p">,</span> <span class="n">P0</span><span class="p">)</span>
+<span class="n">K</span><span class="p">,</span> <span class="n">P</span> <span class="o">=</span> <span class="nb">abs</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">params</span><span class="p">[</span><span class="s1">'K'</span><span class="p">]</span><span class="o">.</span><span class="n">value</span><span class="p">),</span> <span class="n">result</span><span class="o">.</span><span class="n">params</span><span class="p">[</span><span class="s1">'P'</span><span class="p">]</span><span class="o">.</span><span class="n">value</span>
+
+<span class="n">fig</span><span class="p">,</span> <span class="n">axes</span> <span class="o">=</span> <span class="n">plt</span><span class="o">.</span><span class="n">subplots</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mi">17</span><span class="p">,</span> <span class="mf">4.6</span><span class="p">))</span>
+<span class="n">axes</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">periods</span><span class="p">,</span> <span class="n">chi</span><span class="o">/</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">t</span><span class="p">)</span> <span class="o">-</span> <span class="mi">4</span><span class="p">),</span> <span class="n">lw</span><span class="o">=</span><span class="mf">0.6</span><span class="p">);</span> <span class="n">axes</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">set_xscale</span><span class="p">(</span><span class="s1">'log'</span><span class="p">);</span> <span class="n">axes</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">set_xticks</span><span class="p">([</span><span class="mi">2</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="mi">4</span><span class="p">,</span> <span class="mi">6</span><span class="p">,</span> <span class="mi">10</span><span class="p">,</span> <span class="mi">20</span><span class="p">],</span> <span class="p">[</span><span class="s1">'2'</span><span class="p">,</span> <span class="s1">'3'</span><span class="p">,</span> <span class="s1">'4'</span><span class="p">,</span> <span class="s1">'6'</span><span class="p">,</span> <span class="s1">'10'</span><span class="p">,</span> <span class="s1">'20'</span><span class="p">])</span>
+<span class="n">axes</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="n">xlabel</span><span class="o">=</span><span class="s1">'P (days)'</span><span class="p">,</span> <span class="n">ylabel</span><span class="o">=</span><span class="s1">'$</span><span class="se">\\</span><span class="s1">chi^2_</span><span class="se">\\</span><span class="s1">nu$'</span><span class="p">,</span> <span class="n">title</span><span class="o">=</span><span class="sa">f</span><span class="s1">'period scan: minimum </span><span class="si">{</span><span class="n">P0</span><span class="si">:</span><span class="s1">.4f</span><span class="si">}</span><span class="s1">'</span><span class="p">)</span>
+<span class="n">o</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">argsort</span><span class="p">(</span><span class="n">t</span> <span class="o">%</span> <span class="n">P</span><span class="p">);</span> <span class="n">residual</span> <span class="o">=</span> <span class="n">v</span> <span class="o">-</span> <span class="n">result</span><span class="o">.</span><span class="n">best_fit</span><span class="p">;</span> <span class="n">ph</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">linspace</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">P</span><span class="p">,</span> <span class="mi">300</span><span class="p">)</span>
+<span class="n">axes</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">errorbar</span><span class="p">(</span><span class="n">t</span> <span class="o">%</span> <span class="n">P</span><span class="o">/</span><span class="n">P</span><span class="p">,</span> <span class="n">v</span><span class="p">,</span> <span class="n">e</span><span class="p">,</span> <span class="n">fmt</span><span class="o">=</span><span class="s1">'o'</span><span class="p">,</span> <span class="n">ms</span><span class="o">=</span><span class="mi">3</span><span class="p">,</span> <span class="n">alpha</span><span class="o">=</span><span class="mf">0.5</span><span class="p">);</span> <span class="n">axes</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">ph</span><span class="o">/</span><span class="n">P</span><span class="p">,</span> <span class="n">result</span><span class="o">.</span><span class="n">eval</span><span class="p">(</span><span class="n">t</span><span class="o">=</span><span class="n">ph</span><span class="p">),</span> <span class="s1">'C3'</span><span class="p">,</span> <span class="n">lw</span><span class="o">=</span><span class="mi">2</span><span class="p">);</span> <span class="n">axes</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="n">xlabel</span><span class="o">=</span><span class="s1">'phase'</span><span class="p">,</span> <span class="n">ylabel</span><span class="o">=</span><span class="s1">'v − ⟨v⟩ (m/s)'</span><span class="p">,</span> <span class="n">title</span><span class="o">=</span><span class="sa">f</span><span class="s1">'P = </span><span class="si">{</span><span class="n">P</span><span class="si">:</span><span class="s1">.5f</span><span class="si">}</span><span class="s1"> days'</span><span class="p">)</span>
+<span class="n">axes</span><span class="p">[</span><span class="mi">2</span><span class="p">]</span><span class="o">.</span><span class="n">errorbar</span><span class="p">(</span><span class="n">t</span><span class="p">,</span> <span class="n">residual</span><span class="p">,</span> <span class="n">e</span><span class="p">,</span> <span class="n">fmt</span><span class="o">=</span><span class="s1">'o'</span><span class="p">,</span> <span class="n">ms</span><span class="o">=</span><span class="mi">3</span><span class="p">,</span> <span class="n">alpha</span><span class="o">=</span><span class="mf">0.5</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="s1">'0.4'</span><span class="p">);</span> <span class="n">axes</span><span class="p">[</span><span class="mi">2</span><span class="p">]</span><span class="o">.</span><span class="n">axhline</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="s1">'k'</span><span class="p">);</span> <span class="n">axes</span><span class="p">[</span><span class="mi">2</span><span class="p">]</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="n">xlabel</span><span class="o">=</span><span class="s1">'time (days)'</span><span class="p">,</span> <span class="n">title</span><span class="o">=</span><span class="s1">'residuals (m/s)'</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">tight_layout</span><span class="p">();</span> <span class="n">plt</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
+<span class="n">q</span> <span class="o">=</span> <span class="n">result</span><span class="o">.</span><span class="n">params</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"K = </span><span class="si">{</span><span class="n">K</span><span class="si">:</span><span class="s2">.1f</span><span class="si">}</span><span class="s2"> ± </span><span class="si">{</span><span class="n">q</span><span class="p">[</span><span class="s1">'K'</span><span class="p">]</span><span class="o">.</span><span class="n">stderr</span><span class="si">:</span><span class="s2">.1f</span><span class="si">}</span><span class="s2"> m/s,  P = </span><span class="si">{</span><span class="n">P</span><span class="si">:</span><span class="s2">.5f</span><span class="si">}</span><span class="s2"> ± </span><span class="si">{</span><span class="n">q</span><span class="p">[</span><span class="s1">'P'</span><span class="p">]</span><span class="o">.</span><span class="n">stderr</span><span class="si">:</span><span class="s2">.5f</span><span class="si">}</span><span class="s2">,  reduced χ² = </span><span class="si">{</span><span class="n">result</span><span class="o">.</span><span class="n">redchi</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"scatter of residuals = </span><span class="si">{</span><span class="n">residual</span><span class="o">.</span><span class="n">std</span><span class="p">()</span><span class="si">:</span><span class="s2">.1f</span><span class="si">}</span><span class="s2"> m/s,  mean measurement error = </span><span class="si">{</span><span class="n">e</span><span class="o">.</span><span class="n">mean</span><span class="p">()</span><span class="si">:</span><span class="s2">.1f</span><span class="si">}</span><span class="s2"> m/s"</span><span class="p">)</span>
+<span class="n">m_sini</span> <span class="o">=</span> <span class="n">K</span><span class="o">/</span><span class="mf">28.43</span><span class="o">*</span><span class="p">(</span><span class="n">P</span><span class="o">/</span><span class="mf">365.25</span><span class="p">)</span><span class="o">**</span><span class="p">(</span><span class="mi">1</span><span class="o">/</span><span class="mi">3</span><span class="p">)</span><span class="o">*</span><span class="mf">1.1</span><span class="o">**</span><span class="p">(</span><span class="mi">2</span><span class="o">/</span><span class="mi">3</span><span class="p">)</span>                    <span class="c1"># Jupiter masses; star of 1.1 solar masses</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"m sin i = </span><span class="si">{</span><span class="n">m_sini</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2"> Jupiter masses"</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="output_wrapper">
+<div class="output">
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_png output_subarea">
+<img alt="Figure 3" src="../../../assets/lessons/astrostatistics/en-model-fitting-03.png" loading="lazy" data-fig="3"/>
+</div>
+</div>
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_subarea output_stream output_stdout output_text">
+<pre>K = 57.3 ± 1.4 m/s,  P = 4.23077 ± 0.00007,  reduced χ² = 2.72
+scatter of residuals = 11.8 m/s,  mean measurement error = 7.3 m/s
+m sin i = 0.49 Jupiter masses
+</pre>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c016"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<p>The planet is clearly visible: an object of about half the mass of Jupiter, orbiting its star in 4.2 days. Because we do not know the inclination of the orbit, only $m\sin i$, the minimum mass, is found.</p>
+<h3 id="Why-is-$%5Cchi%5E2_%5Cnu$-not-1?">Why is $\chi^2_\nu$ not 1?</h3><p>The scatter of the residuals is clearly larger than the measurement errors. Possible reasons:</p>
+<ul>
+<li>The given errors contain only photon noise; the small drifts of the instrument over the years are missing.</li>
+<li>Motions on the surface of the star add a few m/s to the velocity (<strong>jitter</strong>).</li>
+<li>The model is incomplete: the orbit may be slightly eccentric, or there is another body.</li>
+</ul>
+<p>$\chi^2_\nu$ alone does not tell which of these is right. But it has an important consequence: parameter errors computed from the raw measurement errors are too small. The errors above follow the default behaviour of <code>lmfit</code>, that is, they are enlarged by $\sqrt{\chi^2_\nu}$. Let us check with the bootstrap whether they have the right size: we choose the measurements with replacement and repeat the fit each time.</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c017">
+<div class="input">
+<div class="prompt input_prompt">In [8]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="n">b</span> <span class="o">=</span> <span class="p">[]</span>
+<span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">400</span><span class="p">):</span>
+    <span class="n">i</span> <span class="o">=</span> <span class="n">rng</span><span class="o">.</span><span class="n">integers</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">t</span><span class="p">),</span> <span class="nb">len</span><span class="p">(</span><span class="n">t</span><span class="p">))</span>
+    <span class="n">r</span> <span class="o">=</span> <span class="n">sine</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">v</span><span class="p">[</span><span class="n">i</span><span class="p">],</span> <span class="n">result</span><span class="o">.</span><span class="n">params</span><span class="p">,</span> <span class="n">t</span><span class="o">=</span><span class="n">t</span><span class="p">[</span><span class="n">i</span><span class="p">],</span> <span class="n">weights</span><span class="o">=</span><span class="mi">1</span><span class="o">/</span><span class="n">e</span><span class="p">[</span><span class="n">i</span><span class="p">])</span>
+    <span class="n">b</span><span class="o">.</span><span class="n">append</span><span class="p">([</span><span class="n">r</span><span class="o">.</span><span class="n">params</span><span class="p">[</span><span class="s1">'K'</span><span class="p">]</span><span class="o">.</span><span class="n">value</span><span class="p">,</span> <span class="n">r</span><span class="o">.</span><span class="n">params</span><span class="p">[</span><span class="s1">'P'</span><span class="p">]</span><span class="o">.</span><span class="n">value</span><span class="p">])</span>
+<span class="n">b</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">std</span><span class="p">(</span><span class="n">b</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+<span class="n">f</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">redchi</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="s1">''</span><span class="si">:</span><span class="s2">34s</span><span class="si">}{</span><span class="s1">'σ_K (m/s)'</span><span class="si">:</span><span class="s2">&gt;10s</span><span class="si">}{</span><span class="s1">'σ_P (day)'</span><span class="si">:</span><span class="s2">&gt;13s</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="s1">'from raw measurement errors'</span><span class="si">:</span><span class="s2">34s</span><span class="si">}{</span><span class="n">q</span><span class="p">[</span><span class="s1">'K'</span><span class="p">]</span><span class="o">.</span><span class="n">stderr</span><span class="o">/</span><span class="n">f</span><span class="si">:</span><span class="s2">10.2f</span><span class="si">}{</span><span class="n">q</span><span class="p">[</span><span class="s1">'P'</span><span class="p">]</span><span class="o">.</span><span class="n">stderr</span><span class="o">/</span><span class="n">f</span><span class="si">:</span><span class="s2">13.6f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="s1">'enlarged by √(reduced χ²)'</span><span class="si">:</span><span class="s2">34s</span><span class="si">}{</span><span class="n">q</span><span class="p">[</span><span class="s1">'K'</span><span class="p">]</span><span class="o">.</span><span class="n">stderr</span><span class="si">:</span><span class="s2">10.2f</span><span class="si">}{</span><span class="n">q</span><span class="p">[</span><span class="s1">'P'</span><span class="p">]</span><span class="o">.</span><span class="n">stderr</span><span class="si">:</span><span class="s2">13.6f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="s1">'bootstrap'</span><span class="si">:</span><span class="s2">34s</span><span class="si">}{</span><span class="n">b</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="si">:</span><span class="s2">10.2f</span><span class="si">}{</span><span class="n">b</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="si">:</span><span class="s2">13.6f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="output_wrapper">
+<div class="output">
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_subarea output_stream output_stdout output_text">
+<pre>                                   σ_K (m/s)    σ_P (day)
+from raw measurement errors             0.84     0.000045
+enlarged by √(reduced χ²)               1.38     0.000075
+bootstrap                               1.33     0.000065
+</pre>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c018"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<p>The bootstrap gave a result close to the enlarged errors; the raw errors were too optimistic. <strong>When $\chi^2_\nu \gg 1$, do not publish the raw parameter errors.</strong></p>
+<h2 id="5.-How-complex-should-the-model-be?">5. How complex should the model be?</h2><p>As we add parameters, the model fits the data better. Beyond some point, however, it begins to describe the noise instead of the signal.</p>
+<ul>
+<li><strong>Underfitting:</strong> the model is too simple and cannot capture the structure in the data.</li>
+<li><strong>Overfitting:</strong> the model is too flexible; it fits the available points very well and predicts new points badly.</li>
+</ul>
+<p>Let us describe the main sequence of nearby stars with polynomials. We fit with 40 random stars from HYG and test with thousands of stars <strong>not used</strong> in the fit.</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c019">
+<div class="input">
+<div class="prompt input_prompt">In [9]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="n">h</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">read_csv</span><span class="p">(</span><span class="n">data_file</span><span class="p">(</span><span class="s1">'hyg_yildizlar.csv.gz'</span><span class="p">))</span><span class="o">.</span><span class="n">query</span><span class="p">(</span><span class="s1">'dist &lt; 60 and 0 &lt; ci &lt; 1.5'</span><span class="p">)</span>
+<span class="n">h</span> <span class="o">=</span> <span class="n">h</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">h</span><span class="o">.</span><span class="n">absmag</span> <span class="o">-</span> <span class="p">(</span><span class="mf">0.9</span> <span class="o">+</span> <span class="mf">5.6</span><span class="o">*</span><span class="n">h</span><span class="o">.</span><span class="n">ci</span><span class="p">))</span> <span class="o">&lt;</span> <span class="mf">1.5</span><span class="p">]</span>                   <span class="c1"># roughly the main sequence</span>
+<span class="n">Poly</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">polynomial</span><span class="o">.</span><span class="n">Polynomial</span>
+<span class="n">degrees</span> <span class="o">=</span> <span class="nb">range</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">13</span><span class="p">)</span>
+<span class="n">train_err</span><span class="p">,</span> <span class="n">test_err</span> <span class="o">=</span> <span class="p">[],</span> <span class="p">[]</span>
+<span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">200</span><span class="p">):</span>
+    <span class="n">i</span> <span class="o">=</span> <span class="n">rng</span><span class="o">.</span><span class="n">permutation</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">h</span><span class="p">));</span> <span class="n">a</span><span class="p">,</span> <span class="n">c</span> <span class="o">=</span> <span class="n">h</span><span class="o">.</span><span class="n">iloc</span><span class="p">[</span><span class="n">i</span><span class="p">[:</span><span class="mi">40</span><span class="p">]],</span> <span class="n">h</span><span class="o">.</span><span class="n">iloc</span><span class="p">[</span><span class="n">i</span><span class="p">[</span><span class="mi">40</span><span class="p">:]]</span>
+    <span class="n">c</span> <span class="o">=</span> <span class="n">c</span><span class="p">[</span><span class="n">c</span><span class="o">.</span><span class="n">ci</span><span class="o">.</span><span class="n">between</span><span class="p">(</span><span class="n">a</span><span class="o">.</span><span class="n">ci</span><span class="o">.</span><span class="n">min</span><span class="p">(),</span> <span class="n">a</span><span class="o">.</span><span class="n">ci</span><span class="o">.</span><span class="n">max</span><span class="p">())]</span>                  <span class="c1"># no extrapolation</span>
+    <span class="n">fs</span> <span class="o">=</span> <span class="p">[</span><span class="n">Poly</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">a</span><span class="o">.</span><span class="n">ci</span><span class="p">,</span> <span class="n">a</span><span class="o">.</span><span class="n">absmag</span><span class="p">,</span> <span class="n">d</span><span class="p">)</span> <span class="k">for</span> <span class="n">d</span> <span class="ow">in</span> <span class="n">degrees</span><span class="p">]</span>
+    <span class="n">train_err</span><span class="o">.</span><span class="n">append</span><span class="p">([</span><span class="n">np</span><span class="o">.</span><span class="n">std</span><span class="p">(</span><span class="n">a</span><span class="o">.</span><span class="n">absmag</span> <span class="o">-</span> <span class="n">f</span><span class="p">(</span><span class="n">a</span><span class="o">.</span><span class="n">ci</span><span class="p">))</span> <span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="n">fs</span><span class="p">]);</span> <span class="n">test_err</span><span class="o">.</span><span class="n">append</span><span class="p">([</span><span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">median</span><span class="p">((</span><span class="n">c</span><span class="o">.</span><span class="n">absmag</span> <span class="o">-</span> <span class="n">f</span><span class="p">(</span><span class="n">c</span><span class="o">.</span><span class="n">ci</span><span class="p">))</span><span class="o">**</span><span class="mi">2</span><span class="p">))</span><span class="o">/</span><span class="mf">0.6745</span> <span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="n">fs</span><span class="p">])</span>
+<span class="n">fig</span><span class="p">,</span> <span class="n">axes</span> <span class="o">=</span> <span class="n">plt</span><span class="o">.</span><span class="n">subplots</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mi">14</span><span class="p">,</span> <span class="mf">4.8</span><span class="p">))</span>
+<span class="n">gx</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">linspace</span><span class="p">(</span><span class="n">a</span><span class="o">.</span><span class="n">ci</span><span class="o">.</span><span class="n">min</span><span class="p">(),</span> <span class="n">a</span><span class="o">.</span><span class="n">ci</span><span class="o">.</span><span class="n">max</span><span class="p">(),</span> <span class="mi">400</span><span class="p">)</span>
+<span class="n">axes</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">c</span><span class="o">.</span><span class="n">ci</span><span class="p">,</span> <span class="n">c</span><span class="o">.</span><span class="n">absmag</span><span class="p">,</span> <span class="s1">'.'</span><span class="p">,</span> <span class="n">ms</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="s1">'0.85'</span><span class="p">);</span> <span class="n">axes</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">a</span><span class="o">.</span><span class="n">ci</span><span class="p">,</span> <span class="n">a</span><span class="o">.</span><span class="n">absmag</span><span class="p">,</span> <span class="s1">'ko'</span><span class="p">,</span> <span class="n">ms</span><span class="o">=</span><span class="mi">4</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">d</span> <span class="ow">in</span> <span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="mi">12</span><span class="p">]:</span> <span class="n">axes</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">gx</span><span class="p">,</span> <span class="n">fs</span><span class="p">[</span><span class="n">d</span><span class="o">-</span><span class="mi">1</span><span class="p">](</span><span class="n">gx</span><span class="p">),</span> <span class="n">lw</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="sa">f</span><span class="s1">'degree </span><span class="si">{</span><span class="n">d</span><span class="si">}</span><span class="s1">'</span><span class="p">)</span>
+<span class="n">axes</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="n">xlabel</span><span class="o">=</span><span class="s1">'B − V'</span><span class="p">,</span> <span class="n">ylabel</span><span class="o">=</span><span class="s1">'$M_V$'</span><span class="p">,</span> <span class="n">ylim</span><span class="o">=</span><span class="p">(</span><span class="mf">9.5</span><span class="p">,</span> <span class="o">-</span><span class="mf">0.5</span><span class="p">));</span> <span class="n">axes</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">legend</span><span class="p">()</span>
+<span class="n">axes</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">degrees</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">median</span><span class="p">(</span><span class="n">train_err</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">),</span> <span class="s1">'o-'</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="s1">'the 40 stars used in the fit'</span><span class="p">);</span> <span class="n">axes</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">degrees</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">median</span><span class="p">(</span><span class="n">test_err</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">),</span> <span class="s1">'s-'</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="s1">'new stars'</span><span class="p">)</span>
+<span class="n">axes</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="n">xlabel</span><span class="o">=</span><span class="s1">'degree of the polynomial'</span><span class="p">,</span> <span class="n">ylabel</span><span class="o">=</span><span class="s1">'scatter (mag)'</span><span class="p">);</span> <span class="n">axes</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">legend</span><span class="p">();</span> <span class="n">plt</span><span class="o">.</span><span class="n">tight_layout</span><span class="p">();</span> <span class="n">plt</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"new stars, degree 1–12:"</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">median</span><span class="p">(</span><span class="n">test_err</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="mi">3</span><span class="p">))</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="output_wrapper">
+<div class="output">
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_png output_subarea">
+<img alt="Figure 4" src="../../../assets/lessons/astrostatistics/en-model-fitting-04.png" loading="lazy" data-fig="4"/>
+</div>
+</div>
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_subarea output_stream output_stdout output_text">
+<pre>new stars, degree 1–12: [0.461 0.453 0.45  0.45  0.457 0.467 0.478 0.485 0.497 0.509 0.524 0.531]
+</pre>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c020"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<p>The scatter of the stars used in the fit always decreases with the degree. That of the new stars begins to <strong>increase</strong> after a few degrees. The right complexity is where the error on new data is smallest.</p>
+<p>If there is no separate test set, <strong>cross-validation</strong> is used: the data are divided into parts and each part is kept once for testing. We chose the bandwidth in density estimation this way. AIC and BIC from the topic of likelihood serve the same purpose by penalising extra parameters.</p>
+<blockquote>
+<p><strong>Do not go outside the data.</strong> High-degree polynomials run to meaningless values just outside the range of the data. If you have a physical model, use it instead of a polynomial.</p>
+</blockquote>
+<h2 id="6.-Summary">6. Summary</h2><ol>
+<li><strong>Plot.</strong> Do not choose a model without looking at the data.</li>
+<li><strong>Think about the starting value.</strong> For periodic models scan first; for others try several different values.</li>
+<li><strong>Weight.</strong> If the measurement errors are known, use them: <code>weights=1/σ</code>.</li>
+<li><strong>Look at the residuals.</strong> If there is a pattern, the model is incomplete.</li>
+<li><strong>Interpret $\chi^2_\nu$.</strong> If it is much larger than 1, do not trust the raw parameter errors.</li>
+<li><strong>Check the error.</strong> Compare the bootstrap result with the error of the fit.</li>
+</ol>
+<h2 id="7.-Exercises">7. Exercises</h2><ol>
+<li>Repeat the Cepheid fit for the stars with <code>mode == '1O'</code> (first overtone). Which group is brighter at the same period? Find the difference in magnitudes.</li>
+<li>Set the clipping limit to 2.5σ and 4σ instead of 3σ. Do the slope and constant of $W_I$ change by much more than their errors?</li>
+<li>Fit the Cepheid line separately for $\log P &lt; 1$ and $\log P &gt; 1$. Are the slopes the same within their errors?</li>
+<li>In the spectral line example set the noise to 0.01, 0.04 and 0.12. How does the error of the velocity change with the noise?</li>
+<li>In the 51 Pegasi fit add $s$ in quadrature to the measurement errors ($\sigma_i^2 + s^2$). What must $s$ be, in m/s, for $\chi^2_\nu = 1$? How do $K$ and its error change?</li>
+<li>Use only the first 20 measurements of 51 Pegasi. Is the minimum of the period scan still at 4.23 days? By what factor does the error of the period grow?</li>
+</ol>
+<h2 id="Data-sources-and-references">Data sources and references</h2><p><strong>Data</strong></p>
+<ul>
+<li><strong>LMC Cepheids</strong> (<code>ogle_sefeidler.csv</code>): Soszyński, I. et al. 2008, <em>Acta Astronomica</em>, 58, 163; <a href="https://cdsarc.cds.unistra.fr/viz-bin/cat/J/AcA/58/163">VizieR J/AcA/58/163</a>. Stars of the OGLE-III catalogue in the F and 1O modes with V and I magnitudes.</li>
+<li><strong>51 Pegasi velocities</strong> (<code>51peg_hiz.csv</code>): Naef, D. et al. 2004, <em>A&amp;A</em>, 414, 351, <a href="https://doi.org/10.1051/0004-6361:20034091">doi:10.1051/0004-6361:20034091</a>; VizieR J/A+A/414/351.</li>
+<li><strong>HYG star catalogue</strong> (<code>hyg_yildizlar.csv.gz</code>): HYG Database v4.1, D. Nash (astronexus), <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>, <a href="https://github.com/astronexus/HYG-Database">GitHub</a>; shortened for this course.</li>
+<li>The Hα line is artificial data generated for this lesson.</li>
+</ul>
+<p><strong>Reading</strong></p>
+<ul>
+<li>Leavitt, H. S., Pickering, E. C. 1912, <em>Harvard College Observatory Circular</em>, 173, 1 (the period–luminosity relation).</li>
+<li>Mayor, M., Queloz, D. 1995, <em>Nature</em>, 378, 355, <a href="https://doi.org/10.1038/378355a0">doi:10.1038/378355a0</a> (the discovery of 51 Pegasi b).</li>
+<li>Pietrzyński, G. et al. 2019, <em>Nature</em>, 567, 200, <a href="https://doi.org/10.1038/s41586-019-0999-4">doi:10.1038/s41586-019-0999-4</a> (the distance of the LMC).</li>
+<li>Hogg, D. W., Bovy, J., Lang, D. 2010, <a href="https://arxiv.org/abs/1008.4686">arXiv:1008.4686</a> (the details of fitting a line).</li>
+<li><code>lmfit</code> documentation: <a href="https://lmfit.github.io/lmfit-py/">lmfit.github.io/lmfit-py</a>.</li>
+</ul>
+</div>
+</div>
+</div>
+
+</article><div id="article-nav" class="article-nav"></div></main><div id="site-footer"></div>
+<script src="../../../assets/catalog.js"></script><script src="../../../assets/site.js"></script>
+<script>window.MathJax={tex:{inlineMath:[["$","$"]],displayMath:[["$$","$$"]]}};</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js" async></script></body></html>

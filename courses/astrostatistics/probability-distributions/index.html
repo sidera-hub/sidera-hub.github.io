@@ -15,7 +15,7 @@
 <div class="text_cell_render border-box-sizing rendered_html">
 <h1 id="Probability-Distributions:-PMF,-PDF,-CDF-and-Their-Place-in-Astronomy">Probability Distributions: PMF, PDF, CDF and Their Place in Astronomy</h1><p><strong>Astrostatistics</strong> · Dr. N. Filiz Ak, Erciyes University</p>
 <p><strong>The question of this lesson:</strong> <em>Which random process do my measurements come from? If I know the process, what can I calculate?</em></p>
-<p>In descriptive statistics we summarised the data we have. Now we take a step back and think about <strong>the process that produced the data</strong>. If you observe the same patch of sky twice with the same telescope, you find two different numbers of photons. Both are "right"; both are products of the same random process. A <strong>probability distribution</strong> is the identity card of that process: it tells how often each outcome will occur.</p>
+<p>In descriptive statistics we summarised the data we have. Now we take a step back and think about <strong>the process that produced the data</strong>. If you observe the same patch of sky twice with the same telescope, you find two different numbers of photons. Both are "right"; both are products of the same random process. A <strong>probability distribution</strong> tells us how often each outcome will occur.</p>
 <p>Knowing the distribution gives you three very practical things: you can compute the uncertainty <em>before the observation</em>, you can answer "is this surprising?" with a number, and you can generate realistic artificial data.</p>
 <div class="table-scroll"><table>
 <thead>
@@ -71,7 +71,7 @@
 <div class="cell border-box-sizing text_cell rendered" id="cell-id=c002"><div class="prompt input_prompt">
 </div><div class="inner_cell">
 <div class="text_cell_render border-box-sizing rendered_html">
-<nav class="toc" aria-label="In this lesson"><strong>In this lesson</strong><ol><li><a href="#Preparation">Preparation</a></li><li><a href="#1.-Three-faces-of-a-distribution:-PMF,-PDF,-CDF">1. Three faces of a distribution: PMF, PDF, CDF</a></li><li><a href="#2.-Why-is-the-Gaussian-everywhere?-The-central-limit-theorem">2. Why is the Gaussian everywhere? The central limit theorem</a></li><li><a href="#3.-Binomial:-k-successes-in-n-trials">3. Binomial: k successes in n trials</a></li><li><a href="#4.-Poisson:-counting-photons">4. Poisson: counting photons</a></li><li><a href="#5.-Log-normal:-the-distribution-of-products">5. Log-normal: the distribution of products</a></li><li><a href="#6.-Power-law:-the-masses-of-stars">6. Power law: the masses of stars</a></li><li><a href="#7.-The-practical-power-of-the-CDF:-where-is-the-catalogue-incomplete?">7. The practical power of the CDF: where is the catalogue incomplete?</a></li><li><a href="#8.-Summary">8. Summary</a></li><li><a href="#9.-Exercises">9. Exercises</a></li><li><a href="#Data-sources-and-references">Data sources and references</a></li></ol></nav><h2 id="Preparation">Preparation</h2><p>This cell finds the data of the lesson and sets the plot style. Run it once, first.</p>
+<nav class="toc" aria-label="In this lesson"><strong>In this lesson</strong><ol><li><a href="#Preparation">Preparation</a></li><li><a href="#1.-Three-ways-to-describe-a-distribution:-PMF,-PDF,-CDF">1. Three ways to describe a distribution: PMF, PDF, CDF</a></li><li><a href="#2.-Why-is-the-Gaussian-everywhere?-The-central-limit-theorem">2. Why is the Gaussian everywhere? The central limit theorem</a></li><li><a href="#3.-Binomial:-k-successes-in-n-trials">3. Binomial: k successes in n trials</a></li><li><a href="#4.-Poisson:-counting-photons">4. Poisson: counting photons</a></li><li><a href="#5.-Log-normal:-the-distribution-of-products">5. Log-normal: the distribution of products</a></li><li><a href="#6.-Power-law:-the-masses-of-stars">6. Power law: the masses of stars</a></li><li><a href="#7.-The-practical-power-of-the-CDF:-where-is-the-catalogue-incomplete?">7. The practical power of the CDF: where is the catalogue incomplete?</a></li><li><a href="#8.-Summary">8. Summary</a></li><li><a href="#9.-Exercises">9. Exercises</a></li><li><a href="#Data-sources-and-references">Data sources and references</a></li></ol></nav><h2 id="Preparation">Preparation</h2><p>This cell finds the data of the lesson and sets the plot style. Run it once, first.</p>
 </div>
 </div>
 </div>
@@ -111,7 +111,7 @@
 <div class="cell border-box-sizing text_cell rendered" id="cell-id=c004"><div class="prompt input_prompt">
 </div><div class="inner_cell">
 <div class="text_cell_render border-box-sizing rendered_html">
-<h2 id="1.-Three-faces-of-a-distribution:-PMF,-PDF,-CDF">1. Three faces of a distribution: PMF, PDF, CDF</h2><p>Let us begin with a die, because we all know the answer. We throw it a thousand times and draw three plots:</p>
+<h2 id="1.-Three-ways-to-describe-a-distribution:-PMF,-PDF,-CDF">1. Three ways to describe a distribution: PMF, PDF, CDF</h2><p>Let us begin with a die, because we all know the answer. We throw it a thousand times and draw three plots:</p>
 <ul>
 <li><strong>Histogram:</strong> <em>How many times</em> did each face come up? It changes if you change the number of throws.</li>
 <li><strong>PMF</strong> (probability mass function): the <em>probability</em> of each face. The counts divided by the total; the sum is 1.</li>
@@ -256,7 +256,7 @@
 </div><div class="inner_cell">
 <div class="text_cell_render border-box-sizing rendered_html">
 <p>With two dice we see a triangle, with five a bell curve begins to appear; with thirty it is hard to tell the histogram from the red Gaussian.</p>
-<p>The numbers below the figure will follow you throughout your career. "A 3σ result" means that if there were only noise, such an extreme value would be seen about once in 370 measurements. In physics and astronomy a "discovery" often requires 5σ: about once in 1.7 million. These numbers hold <strong>if the noise is truly Gaussian</strong>; in real detectors the tails are usually heavier.</p>
+<p>You will often meet the numbers below the figure in papers. "A 3σ result" means that if there were only noise, such an extreme value would be seen about once in 370 measurements. In physics and astronomy a "discovery" often requires 5σ: about once in 1.7 million. These numbers hold <strong>if the noise is truly Gaussian</strong>; in real detectors the tails are usually heavier.</p>
 <h2 id="3.-Binomial:-k-successes-in-n-trials">3. Binomial: k successes in n trials</h2><p>If we ask a yes/no question $n$ times, the number of "yes" answers follows the <strong>binomial</strong> distribution:</p>
 <p>$$ P(k) = \binom{n}{k} p^k (1-p)^{n-k} $$</p>
 <p><strong>Question:</strong> About 45% of nearby Sun-like stars have at least one companion (Raghavan et al. 2010). If we observe 20 random Sun-like stars, how many will turn out to be binary or multiple?</p>
@@ -307,7 +307,7 @@ P(k ≥ 14) = 0.021
 <p>Note that we wrote <code>sf(13)</code>: <code>sf</code> means "greater than 13", that is, 14 or more.</p>
 <h2 id="4.-Poisson:-counting-photons">4. Poisson: counting photons</h2><p>In the end, most astronomers count photons. Photons arrive unaware of each other but at a certain average rate. If the expected number in a given time is $\lambda$, the number actually counted, $k$, follows the <strong>Poisson</strong> distribution:</p>
 <p>$$ P(k) = \frac{\lambda^k e^{-\lambda}}{k!}, \qquad \text{mean} = \lambda, \quad \text{standard deviation} = \sqrt{\lambda} $$</p>
-<p>Nature does us a great favour here: the noise is not a separate parameter, it can be computed from the signal itself. If you counted 10,000 photons your noise is 100 (1%). The signal-to-noise ratio is $S/N = \lambda/\sqrt\lambda = \sqrt\lambda$.</p>
+<p>In the Poisson distribution the noise is not a separate parameter; it is computed from the signal itself. If you counted 10,000 photons your noise is 100 (1%). The signal-to-noise ratio is $S/N = \lambda/\sqrt\lambda = \sqrt\lambda$.</p>
 </div>
 </div>
 </div>
@@ -396,7 +396,7 @@ Faint star, 360 × 10 s : S/N = 14.5   (same total time)
 <div class="cell border-box-sizing text_cell rendered" id="cell-id=c015"><div class="prompt input_prompt">
 </div><div class="inner_cell">
 <div class="text_cell_render border-box-sizing rendered_html">
-<p>The bright star immediately follows the $\sqrt\lambda$ line: its only enemy is its own photon noise. For the faint star, read-out noise dominates at short exposures and the curve is steeper. For a faint object, therefore, <strong>one long exposure is better than many short ones with the same total time</strong>. In practice we still split it into a few pieces because of cosmic rays and saturation.</p>
+<p>The bright star immediately follows the $\sqrt\lambda$ line: almost all of its noise comes from its own photons. For the faint star, read-out noise dominates at short exposures and the curve is steeper. For a faint object, therefore, <strong>one long exposure is better than many short ones with the same total time</strong>. In practice we still split it into a few pieces because of cosmic rays and saturation.</p>
 <h3 id="Application-2:-is-this-a-source?">Application 2: is this a source?</h3><p>You counted 10 photons at one position in an X-ray image. The mean expected from the background is 5. Did you find a source? Let us translate the question into the distribution: <em>if there were only background, what would be the probability of 10 or more photons?</em></p>
 </div>
 </div>
@@ -539,7 +539,7 @@ Threshold for about 1 false source or fewer in the whole image: k ≥ 16
 <div class="cell border-box-sizing text_cell rendered" id="cell-id=c021"><div class="prompt input_prompt">
 </div><div class="inner_cell">
 <div class="text_cell_render border-box-sizing rendered_html">
-<p>Stars that will explode as supernovae are only about 2% by number, but they carry more than a quarter of the mass. This minority controls the chemical enrichment of galaxies. The "few large, many small" structure is the signature of a power law; it is also seen in the energies of solar flares and in the sizes of lunar craters.</p>
+<p>Stars that will explode as supernovae are only about 2% by number, but they carry more than a quarter of the mass. This minority controls the chemical enrichment of galaxies. The "few large, many small" structure is characteristic of a power law; it is also seen in the energies of solar flares and in the sizes of lunar craters.</p>
 <h3 id="How-do-we-measure-the-exponent?">How do we measure the exponent?</h3><p>The first idea is to fit a line to the log-log histogram. But the result depends on the choice of bins, and the bins in the sparse tail spoil it; this approach is <strong>biased</strong>. The right way is to use every star directly, without a histogram (maximum likelihood estimation):</p>
 <p>$$ \hat\alpha = 1 + N\left[\sum_i \ln\frac{M_i}{M_\text{min}}\right]^{-1}, \qquad \sigma_{\hat\alpha} \approx \frac{\hat\alpha - 1}{\sqrt N} $$</p>
 <p>We will derive this formula in the topic of <strong>likelihood</strong>.</p>

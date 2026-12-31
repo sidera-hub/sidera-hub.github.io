@@ -1,0 +1,561 @@
+<!doctype html>
+<!-- Bu sayfayı tools/build_astrostatistics.py üretir; elle değiştirmeyin. / Generated file; do not edit by hand. -->
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#101c30">
+<meta name="description" content="Maximum likelihood estimation, low photon counts, truncated samples and model comparison with AIC/BIC."><title>Likelihood | SIDERA</title>
+<link rel="canonical" href="https://sidera-hub.github.io/courses/astrostatistics/likelihood/"><link rel="alternate" hreflang="tr" href="https://sidera-hub.github.io/tr/courses/astrostatistics/likelihood/">
+<link rel="icon" href="../../../assets/favicon.png" type="image/png"><link rel="stylesheet" href="../../../assets/style.css"><link rel="stylesheet" href="../../../assets/notebook.css"></head>
+<body data-lang="en" data-root="../../../" data-page="article" data-course="astrostatistics" data-lesson="likelihood" data-path="courses/astrostatistics/likelihood/">
+<a class="skip" href="#main">Skip to content</a><div id="site-header"></div>
+<main id="main" class="wrap article-page" tabindex="-1">
+<article class="article notebook">
+<p class="eyebrow">Astrostatistics</p>
+<div class="buttons lesson-actions"><a class="btn primary" href="https://colab.research.google.com/github/sidera-hub/sidera-hub.github.io/blob/main/materials/astrostatistics/en/08_Likelihood.ipynb" target="_blank" rel="noopener">Open in Colab</a><a class="btn" href="../../../materials/astrostatistics/en/08_Likelihood.ipynb" download>Download notebook (.ipynb)</a><a class="btn" href="https://github.com/sidera-hub/sidera-hub.github.io/blob/main/materials/astrostatistics/DATA_SOURCES.md" target="_blank" rel="noopener">Data sources</a><a class="btn" href="https://github.com/sidera-hub/sidera-hub.github.io/blob/main/materials/astrostatistics/en/08_Likelihood.ipynb" target="_blank" rel="noopener">View on GitHub</a></div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c001"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h1 id="Likelihood-and-Maximum-Likelihood-Estimation">Likelihood and Maximum Likelihood Estimation</h1><p><strong>Astrostatistics</strong> · Dr. N. Filiz Ak, Erciyes University</p>
+<p><strong>The question of this lesson:</strong> <em>My data are given. Which parameter value agrees best with these data, and how precise is this estimate?</em></p>
+<p>When studying probability distributions we knew the parameters and computed the data: "if 3 photons arrive on average, what is the probability of seeing 5?" In research the situation is reversed. We have the data and do not know the parameter: "I saw 5 photons; what could the average be?"</p>
+<p>The tool that answers this question is the <strong>likelihood</strong> function. Least squares, χ² fitting and Bayesian analysis are all based on the same function. This topic is therefore the foundation of the ones that follow.</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th>Section</th>
+<th>What you will gain</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Bernoulli, Poisson, Gauss</td>
+<td>Writing a likelihood, finding the best value and its error</td>
+</tr>
+<tr>
+<td>Data with few counts</td>
+<td>Seeing why χ² gives a wrong result</td>
+</tr>
+<tr>
+<td>Truncated data</td>
+<td>Including the observing limit in the model</td>
+</tr>
+<tr>
+<td>AIC and BIC</td>
+<td>Comparing models with different numbers of parameters</td>
+</tr>
+</tbody>
+</table></div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c002"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<nav class="toc" aria-label="In this lesson"><strong>In this lesson</strong><ol><li><a href="#Preparation">Preparation</a></li><li><a href="#1.-Probability-and-likelihood">1. Probability and likelihood</a></li><li><a href="#2.-Why-the-logarithm?">2. Why the logarithm?</a></li><li><a href="#3.-How-precise-is-the-estimate?-The-width-of-the-curve">3. How precise is the estimate? The width of the curve</a></li><li><a href="#4.-Data-with-few-counts:-why-Poisson-and-not-%CF%87%C2%B2?">4. Data with few counts: why Poisson and not χ²?</a></li><li><a href="#5.-The-exponent-of-a-power-law">5. The exponent of a power law</a></li><li><a href="#6.-The-Gaussian-likelihood-and-least-squares">6. The Gaussian likelihood and least squares</a></li><li><a href="#7.-Including-what-we-cannot-see-in-the-model">7. Including what we cannot see in the model</a></li><li><a href="#8.-One-line-or-two?-AIC-and-BIC">8. One line or two? AIC and BIC</a></li><li><a href="#9.-Summary">9. Summary</a></li><li><a href="#10.-Exercises">10. Exercises</a></li><li><a href="#Data-sources-and-references">Data sources and references</a></li></ol></nav><h2 id="Preparation">Preparation</h2><p>This cell finds the data of the lesson and sets the plot style. Run it once, first.</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c003">
+<div class="input">
+<div class="prompt input_prompt">In [1]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="c1"># Course data: if a file is not on your computer, it is downloaded once from the SIDERA site</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">urllib.request</span><span class="w"> </span><span class="kn">import</span> <span class="n">urlretrieve</span>
+
+<span class="n">DATA</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="s1">'../veri'</span><span class="p">)</span> <span class="k">if</span> <span class="n">Path</span><span class="p">(</span><span class="s1">'../veri'</span><span class="p">)</span><span class="o">.</span><span class="n">exists</span><span class="p">()</span> <span class="k">else</span> <span class="n">Path</span><span class="p">(</span><span class="s1">'veri'</span><span class="p">)</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">data_file</span><span class="p">(</span><span class="n">name</span><span class="p">):</span>
+    <span class="n">path</span> <span class="o">=</span> <span class="n">DATA</span> <span class="o">/</span> <span class="n">name</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">path</span><span class="o">.</span><span class="n">exists</span><span class="p">():</span>
+        <span class="n">path</span><span class="o">.</span><span class="n">parent</span><span class="o">.</span><span class="n">mkdir</span><span class="p">(</span><span class="n">parents</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">exist_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+        <span class="n">urlretrieve</span><span class="p">(</span><span class="s1">'https://sidera-hub.github.io/materials/astrostatistics/veri/'</span> <span class="o">+</span> <span class="n">name</span><span class="p">,</span> <span class="n">path</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">path</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">warnings</span>
+<span class="n">warnings</span><span class="o">.</span><span class="n">filterwarnings</span><span class="p">(</span><span class="s1">'ignore'</span><span class="p">)</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">matplotlib.pyplot</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">plt</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">scipy</span><span class="w"> </span><span class="kn">import</span> <span class="n">stats</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">scipy.optimize</span><span class="w"> </span><span class="kn">import</span> <span class="n">minimize</span><span class="p">,</span> <span class="n">minimize_scalar</span><span class="p">,</span> <span class="n">curve_fit</span>
+
+<span class="n">plt</span><span class="o">.</span><span class="n">rcParams</span><span class="o">.</span><span class="n">update</span><span class="p">({</span><span class="s1">'figure.figsize'</span><span class="p">:</span> <span class="p">(</span><span class="mf">8.5</span><span class="p">,</span> <span class="mf">4.6</span><span class="p">),</span> <span class="s1">'axes.grid'</span><span class="p">:</span> <span class="kc">True</span><span class="p">,</span> <span class="s1">'grid.alpha'</span><span class="p">:</span> <span class="mf">0.3</span><span class="p">,</span> <span class="s1">'font.size'</span><span class="p">:</span> <span class="mi">11</span><span class="p">,</span>
+                     <span class="s1">'axes.spines.top'</span><span class="p">:</span> <span class="kc">False</span><span class="p">,</span> <span class="s1">'axes.spines.right'</span><span class="p">:</span> <span class="kc">False</span><span class="p">})</span>
+<span class="n">rng</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">default_rng</span><span class="p">(</span><span class="mi">42</span><span class="p">)</span>          <span class="c1"># so that everyone sees the same random numbers</span>
+</pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c004"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h2 id="1.-Probability-and-likelihood">1. Probability and likelihood</h2><p>What fraction of Sun-like stars have another star as a companion? You observed 20 stars and found a companion for 9. If the probability of each star having a companion is $p$, the probability of this result is proportional to</p>
+<p>$$ L(p) = p^{k}(1-p)^{n-k}, \qquad n = 20,\; k = 9 $$</p>
+<p>The same formula can be read in two ways:</p>
+<ul>
+<li><strong>Probability:</strong> $p$ is fixed, the data vary. "If $p = 0.5$, what is the probability of seeing 9 companions?"</li>
+<li><strong>Likelihood:</strong> the data are fixed, $p$ varies. "I saw 9 companions; which $p$ agrees better with this result?"</li>
+</ul>
+<p>The value that maximises $L(p)$ is called the <strong>maximum likelihood estimate</strong> (MLE) and is written $\hat p$.</p>
+<blockquote>
+<p>The likelihood is <strong>not</strong> the probability distribution of $p$; the area under it need not be 1. What has meaning is not a single value but the <strong>ratio</strong> of two values.</p>
+</blockquote>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c005">
+<div class="input">
+<div class="prompt input_prompt">In [2]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="n">n</span><span class="p">,</span> <span class="n">k</span> <span class="o">=</span> <span class="mi">20</span><span class="p">,</span> <span class="mi">9</span>
+<span class="n">likelihood</span> <span class="o">=</span> <span class="k">lambda</span> <span class="n">p</span><span class="p">:</span> <span class="n">p</span><span class="o">**</span><span class="n">k</span> <span class="o">*</span> <span class="p">(</span><span class="mi">1</span> <span class="o">-</span> <span class="n">p</span><span class="p">)</span><span class="o">**</span><span class="p">(</span><span class="n">n</span> <span class="o">-</span> <span class="n">k</span><span class="p">)</span>
+<span class="n">p</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">linspace</span><span class="p">(</span><span class="mf">0.001</span><span class="p">,</span> <span class="mf">0.999</span><span class="p">,</span> <span class="mi">999</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">p</span><span class="p">,</span> <span class="n">likelihood</span><span class="p">(</span><span class="n">p</span><span class="p">));</span> <span class="n">plt</span><span class="o">.</span><span class="n">axvline</span><span class="p">(</span><span class="n">p</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">argmax</span><span class="p">(</span><span class="n">likelihood</span><span class="p">(</span><span class="n">p</span><span class="p">))],</span> <span class="n">color</span><span class="o">=</span><span class="s1">'C3'</span><span class="p">,</span> <span class="n">ls</span><span class="o">=</span><span class="s1">'--'</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="sa">f</span><span class="s1">'MLE = </span><span class="si">{</span><span class="n">p</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">argmax</span><span class="p">(</span><span class="n">likelihood</span><span class="p">(</span><span class="n">p</span><span class="p">))]</span><span class="si">:</span><span class="s1">.2f</span><span class="si">}</span><span class="s1">'</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">xlabel</span><span class="p">(</span><span class="s1">'p (fraction of stars with a companion)'</span><span class="p">);</span> <span class="n">plt</span><span class="o">.</span><span class="n">ylabel</span><span class="p">(</span><span class="s1">'L(p)'</span><span class="p">);</span> <span class="n">plt</span><span class="o">.</span><span class="n">legend</span><span class="p">();</span> <span class="n">plt</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"L(0.45)/L(0.60) = </span><span class="si">{</span><span class="n">likelihood</span><span class="p">(</span><span class="mf">0.45</span><span class="p">)</span><span class="o">/</span><span class="n">likelihood</span><span class="p">(</span><span class="mf">0.60</span><span class="p">)</span><span class="si">:</span><span class="s2">.1f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"L(0.45)/L(0.90) = </span><span class="si">{</span><span class="n">likelihood</span><span class="p">(</span><span class="mf">0.45</span><span class="p">)</span><span class="o">/</span><span class="n">likelihood</span><span class="p">(</span><span class="mf">0.90</span><span class="p">)</span><span class="si">:</span><span class="s2">.0f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="output_wrapper">
+<div class="output">
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_png output_subarea">
+<img alt="Figure 1" src="../../../assets/lessons/astrostatistics/en-likelihood-01.png" loading="lazy" data-fig="1"/>
+</div>
+</div>
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_subarea output_stream output_stdout output_text">
+<pre>L(0.45)/L(0.60) = 2.5
+L(0.45)/L(0.90) = 272094
+</pre>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c006"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<p>The maximum is at $p = 0.45 = 9/20$, the observed fraction. The data agree with $p = 0.45$ about 2.5 times better than with $p = 0.60$; this is a small difference and 0.60 is not excluded. $p = 0.90$, however, is incompatible with these data.</p>
+<h2 id="2.-Why-the-logarithm?">2. Why the logarithm?</h2><p>In practice we work with the logarithm $\ln\mathcal L$ instead of $L$. The logarithm is an increasing function; it does not move the maximum. But it solves two problems.</p>
+<p><strong>The first is numerical.</strong> The product of many small numbers falls below the smallest number a computer can represent (about $10^{-308}$), and the result becomes zero.</p>
+<p><strong>The second is mathematical.</strong> Products become sums and taking derivatives becomes easy:</p>
+<p>$$ \ln L = k\ln p + (n-k)\ln(1-p), \qquad \frac{d\ln L}{dp} = \frac{k}{p} - \frac{n-k}{1-p} = 0 \;\Rightarrow\; \hat p = \frac{k}{n} $$</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c007">
+<div class="input">
+<div class="prompt input_prompt">In [3]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="n">n</span><span class="p">,</span> <span class="n">k</span> <span class="o">=</span> <span class="mi">5000</span><span class="p">,</span> <span class="mi">2250</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"5000 stars:  L(0.45) = </span><span class="si">{</span><span class="n">likelihood</span><span class="p">(</span><span class="mf">0.45</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"             ln L(0.45) = </span><span class="si">{</span><span class="n">k</span><span class="o">*</span><span class="n">np</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="mf">0.45</span><span class="p">)</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="p">(</span><span class="n">n</span><span class="o">-</span><span class="n">k</span><span class="p">)</span><span class="o">*</span><span class="n">np</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="mf">0.55</span><span class="p">)</span><span class="si">:</span><span class="s2">.1f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="output_wrapper">
+<div class="output">
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_subarea output_stream output_stdout output_text">
+<pre>5000 stars:  L(0.45) = 0.0
+             ln L(0.45) = -3440.7
+</pre>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c008"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<p>$L$ appeared as zero, while $\ln\mathcal L$ was computed without trouble.</p>
+<h2 id="3.-How-precise-is-the-estimate?-The-width-of-the-curve">3. How precise is the estimate? The width of the curve</h2><p>Let us measure the same fraction with different numbers of stars. Raghavan et al. (2010) studied 454 Sun-like stars within 25 parsecs of the Sun and found at least one companion for 44%. We compare the curve for this number with samples of 20 and 100 stars.</p>
+<p>The maximum of each curve was shifted to 0. The two points where the line $\Delta\ln\mathcal L = -0.5$ cuts the curve give the <strong>68% confidence interval</strong> for one parameter.</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c009">
+<div class="input">
+<div class="prompt input_prompt">In [4]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="k">for</span> <span class="n">n</span> <span class="ow">in</span> <span class="p">[</span><span class="mi">20</span><span class="p">,</span> <span class="mi">100</span><span class="p">,</span> <span class="mi">454</span><span class="p">]:</span>
+    <span class="n">k</span> <span class="o">=</span> <span class="nb">round</span><span class="p">(</span><span class="mf">0.44</span><span class="o">*</span><span class="n">n</span><span class="p">)</span>
+    <span class="n">lnL</span> <span class="o">=</span> <span class="n">k</span><span class="o">*</span><span class="n">np</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="n">p</span><span class="p">)</span> <span class="o">+</span> <span class="p">(</span><span class="n">n</span> <span class="o">-</span> <span class="n">k</span><span class="p">)</span><span class="o">*</span><span class="n">np</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="mi">1</span> <span class="o">-</span> <span class="n">p</span><span class="p">);</span> <span class="n">lnL</span> <span class="o">-=</span> <span class="n">lnL</span><span class="o">.</span><span class="n">max</span><span class="p">()</span>
+    <span class="n">lo</span><span class="p">,</span> <span class="n">hi</span> <span class="o">=</span> <span class="n">p</span><span class="p">[</span><span class="n">lnL</span> <span class="o">&gt;</span> <span class="o">-</span><span class="mf">0.5</span><span class="p">][[</span><span class="mi">0</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">]]</span>
+    <span class="n">plt</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">p</span><span class="p">,</span> <span class="n">lnL</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="sa">f</span><span class="s1">'n = </span><span class="si">{</span><span class="n">n</span><span class="si">}</span><span class="s1">:  </span><span class="si">{</span><span class="n">k</span><span class="o">/</span><span class="n">n</span><span class="si">:</span><span class="s1">.2f</span><span class="si">}</span><span class="s1">  [</span><span class="si">{</span><span class="n">lo</span><span class="si">:</span><span class="s1">.2f</span><span class="si">}</span><span class="s1">, </span><span class="si">{</span><span class="n">hi</span><span class="si">:</span><span class="s1">.2f</span><span class="si">}</span><span class="s1">]'</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"n = </span><span class="si">{</span><span class="n">n</span><span class="si">:</span><span class="s2">3d</span><span class="si">}</span><span class="s2">: half of the interval = </span><span class="si">{</span><span class="p">(</span><span class="n">hi</span><span class="o">-</span><span class="n">lo</span><span class="p">)</span><span class="o">/</span><span class="mi">2</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2">,   √(p(1−p)/n) = </span><span class="si">{</span><span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">k</span><span class="o">/</span><span class="n">n</span><span class="o">*</span><span class="p">(</span><span class="mi">1</span><span class="o">-</span><span class="n">k</span><span class="o">/</span><span class="n">n</span><span class="p">)</span><span class="o">/</span><span class="n">n</span><span class="p">)</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">axhline</span><span class="p">(</span><span class="o">-</span><span class="mf">0.5</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="s1">'k'</span><span class="p">,</span> <span class="n">ls</span><span class="o">=</span><span class="s1">'--'</span><span class="p">,</span> <span class="n">lw</span><span class="o">=</span><span class="mi">1</span><span class="p">);</span> <span class="n">plt</span><span class="o">.</span><span class="n">ylim</span><span class="p">(</span><span class="o">-</span><span class="mi">5</span><span class="p">,</span> <span class="mf">0.3</span><span class="p">);</span> <span class="n">plt</span><span class="o">.</span><span class="n">xlim</span><span class="p">(</span><span class="mf">0.1</span><span class="p">,</span> <span class="mf">1.05</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">xlabel</span><span class="p">(</span><span class="s1">'p'</span><span class="p">);</span> <span class="n">plt</span><span class="o">.</span><span class="n">ylabel</span><span class="p">(</span><span class="s1">'$</span><span class="se">\\</span><span class="s1">Delta </span><span class="se">\\</span><span class="s1">ln L$'</span><span class="p">);</span> <span class="n">plt</span><span class="o">.</span><span class="n">legend</span><span class="p">(</span><span class="n">title</span><span class="o">=</span><span class="s1">'68</span><span class="si">% i</span><span class="s1">nterval'</span><span class="p">,</span> <span class="n">loc</span><span class="o">=</span><span class="s1">'center right'</span><span class="p">);</span> <span class="n">plt</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="output_wrapper">
+<div class="output">
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_subarea output_stream output_stdout output_text">
+<pre>n =  20: half of the interval = 0.110,   √(p(1−p)/n) = 0.111
+n = 100: half of the interval = 0.049,   √(p(1−p)/n) = 0.050
+n = 454: half of the interval = 0.023,   √(p(1−p)/n) = 0.023
+</pre>
+</div>
+</div>
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_png output_subarea">
+<img alt="Figure 2" src="../../../assets/lessons/astrostatistics/en-likelihood-02.png" loading="lazy" data-fig="2"/>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c010"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<p>As the number of stars grows the curve becomes narrower: values far from the truth are quickly excluded. The change of slope around the maximum, that is, the second derivative, gives the error directly:</p>
+<p>$$ \sigma_{\hat\theta}^2 \approx \left[-\frac{d^2\ln\mathcal L}{d\theta^2}\right]^{-1}_{\theta = \hat\theta} $$</p>
+<p>The quantity in square brackets is called the <strong>Fisher information</strong>. For Bernoulli this formula gives $\sqrt{\hat p(1-\hat p)/n}$; we saw above that the two ways agree.</p>
+<h2 id="4.-Data-with-few-counts:-why-Poisson-and-not-%CF%87%C2%B2?">4. Data with few counts: why Poisson and not χ²?</h2><p>In X-ray and gamma-ray observations often only a few photons fall into a bin. We want to find the rate of a constant source from $n$ measurements. When studying probability distributions we said that taking $\sigma = \sqrt{n}$ causes trouble for small numbers. Now we can compare the two ways.</p>
+<p><strong>Poisson likelihood.</strong> Dropping the constant terms,</p>
+<p>$$ \ln\mathcal L(\lambda) = \sum_i\left(n_i\ln\lambda - \lambda\right) \;\Rightarrow\; \hat\lambda = \bar n $$</p>
+<p><strong>The χ² method.</strong> Each bin gets the error $\sigma_i = \sqrt{n_i}$ and the weighted mean is taken ($\sigma = 1$ is used for empty bins).</p>
+<p>We test with simulations in which we know the true rate: 3000 observations of 50 bins each.</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c011">
+<div class="input">
+<div class="prompt input_prompt">In [5]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="n">fig</span><span class="p">,</span> <span class="n">axes</span> <span class="o">=</span> <span class="n">plt</span><span class="o">.</span><span class="n">subplots</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mi">15</span><span class="p">,</span> <span class="mi">4</span><span class="p">))</span>
+<span class="k">for</span> <span class="n">ax</span><span class="p">,</span> <span class="n">true_rate</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">axes</span><span class="p">,</span> <span class="p">[</span><span class="mi">2</span><span class="p">,</span> <span class="mi">10</span><span class="p">,</span> <span class="mi">100</span><span class="p">]):</span>
+    <span class="n">counts</span> <span class="o">=</span> <span class="n">rng</span><span class="o">.</span><span class="n">poisson</span><span class="p">(</span><span class="n">true_rate</span><span class="p">,</span> <span class="p">(</span><span class="mi">3000</span><span class="p">,</span> <span class="mi">50</span><span class="p">))</span>
+    <span class="n">w</span> <span class="o">=</span> <span class="mi">1</span><span class="o">/</span><span class="n">np</span><span class="o">.</span><span class="n">maximum</span><span class="p">(</span><span class="n">counts</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>
+    <span class="n">poisson</span><span class="p">,</span> <span class="n">chi2</span> <span class="o">=</span> <span class="n">counts</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">),</span> <span class="p">(</span><span class="n">counts</span><span class="o">*</span><span class="n">w</span><span class="p">)</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span><span class="o">/</span><span class="n">w</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">y</span><span class="p">,</span> <span class="n">name</span> <span class="ow">in</span> <span class="p">[(</span><span class="n">poisson</span><span class="p">,</span> <span class="s1">'Poisson'</span><span class="p">),</span> <span class="p">(</span><span class="n">chi2</span><span class="p">,</span> <span class="s1">'χ², σ = √n'</span><span class="p">)]:</span> <span class="n">ax</span><span class="o">.</span><span class="n">hist</span><span class="p">(</span><span class="n">y</span><span class="p">,</span> <span class="n">bins</span><span class="o">=</span><span class="mi">40</span><span class="p">,</span> <span class="n">alpha</span><span class="o">=</span><span class="mf">0.6</span><span class="p">,</span> <span class="n">density</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s1">: </span><span class="si">{</span><span class="n">y</span><span class="o">.</span><span class="n">mean</span><span class="p">()</span><span class="si">:</span><span class="s1">.2f</span><span class="si">}</span><span class="s1">'</span><span class="p">)</span>
+    <span class="n">ax</span><span class="o">.</span><span class="n">axvline</span><span class="p">(</span><span class="n">true_rate</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="s1">'k'</span><span class="p">,</span> <span class="n">lw</span><span class="o">=</span><span class="mi">2</span><span class="p">);</span> <span class="n">ax</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="n">title</span><span class="o">=</span><span class="sa">f</span><span class="s1">'true rate = </span><span class="si">{</span><span class="n">true_rate</span><span class="si">}</span><span class="s1">'</span><span class="p">,</span> <span class="n">xlabel</span><span class="o">=</span><span class="s1">'rate found (photons/bin)'</span><span class="p">);</span> <span class="n">ax</span><span class="o">.</span><span class="n">set_yticks</span><span class="p">([]);</span> <span class="n">ax</span><span class="o">.</span><span class="n">legend</span><span class="p">(</span><span class="n">fontsize</span><span class="o">=</span><span class="mi">9</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">tight_layout</span><span class="p">();</span> <span class="n">plt</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="output_wrapper">
+<div class="output">
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_png output_subarea">
+<img alt="Figure 3" src="../../../assets/lessons/astrostatistics/en-likelihood-03.png" loading="lazy" data-fig="3"/>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c012"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<p>The χ² method always finds a rate that is <strong>too small</strong>. The reason is this: a bin that by chance received few photons also gets a small error $\sqrt n$, and therefore a larger weight. The deviation is about 1 photon; it is unimportant when the rate is 100, but it is 30% when the rate is 2.</p>
+<p>The <strong>C statistic</strong> (Cash 1979) found in X-ray spectral programs (XSPEC, Sherpa) is $-2$ times the Poisson log-likelihood. For spectra with few photons use it instead of χ².</p>
+<h2 id="5.-The-exponent-of-a-power-law">5. The exponent of a power law</h2><p>When generating stellar masses we used a formula without proving it. Now we can derive it. If $p(m) = \frac{\alpha-1}{m_\text{min}}\left(\frac{m}{m_\text{min}}\right)^{-\alpha}$ for $m &gt; m_\text{min}$, then</p>
+<p>$$ \ln\mathcal L = N\ln\frac{\alpha-1}{m_\text{min}} - \alpha\sum_i\ln\frac{m_i}{m_\text{min}} \;\Rightarrow\; \hat\alpha = 1 + \frac{N}{\sum_i\ln(m_i/m_\text{min})}, \qquad \sigma_{\hat\alpha} \approx \frac{\hat\alpha - 1}{\sqrt N} $$</p>
+<p>Another common way is to fit a straight line to the log-log histogram. Let us compare the two on a thousand samples of 300 stars generated with the Salpeter exponent $\alpha = 2.35$.</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c013">
+<div class="input">
+<div class="prompt input_prompt">In [6]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="k">def</span><span class="w"> </span><span class="nf">two_estimates</span><span class="p">(</span><span class="n">N</span><span class="p">,</span> <span class="n">alpha</span><span class="o">=</span><span class="mf">2.35</span><span class="p">):</span>
+    <span class="n">m</span> <span class="o">=</span> <span class="p">(</span><span class="mi">1</span> <span class="o">-</span> <span class="n">rng</span><span class="o">.</span><span class="n">random</span><span class="p">(</span><span class="n">N</span><span class="p">))</span><span class="o">**</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="o">/</span><span class="p">(</span><span class="n">alpha</span> <span class="o">-</span> <span class="mi">1</span><span class="p">))</span>                    <span class="c1"># m_min = 1</span>
+    <span class="n">h</span><span class="p">,</span> <span class="n">b</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">histogram</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">log10</span><span class="p">(</span><span class="n">m</span><span class="p">),</span> <span class="n">bins</span><span class="o">=</span><span class="mi">12</span><span class="p">)</span>
+    <span class="n">c</span> <span class="o">=</span> <span class="p">(</span><span class="n">b</span><span class="p">[</span><span class="mi">1</span><span class="p">:]</span> <span class="o">+</span> <span class="n">b</span><span class="p">[:</span><span class="o">-</span><span class="mi">1</span><span class="p">])</span><span class="o">/</span><span class="mi">2</span>
+    <span class="n">slope</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">polyfit</span><span class="p">(</span><span class="n">c</span><span class="p">[</span><span class="n">h</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">],</span> <span class="n">np</span><span class="o">.</span><span class="n">log10</span><span class="p">(</span><span class="n">h</span><span class="p">[</span><span class="n">h</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">]),</span> <span class="mi">1</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span>
+    <span class="k">return</span> <span class="mi">1</span> <span class="o">+</span> <span class="n">N</span><span class="o">/</span><span class="n">np</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="n">m</span><span class="p">)</span><span class="o">.</span><span class="n">sum</span><span class="p">(),</span> <span class="mi">1</span> <span class="o">-</span> <span class="n">slope</span>
+
+<span class="n">a</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="n">two_estimates</span><span class="p">(</span><span class="mi">300</span><span class="p">)</span> <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">1000</span><span class="p">)])</span>
+<span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">name</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">([</span><span class="s1">'likelihood'</span><span class="p">,</span> <span class="s1">'line through histogram'</span><span class="p">]):</span>
+    <span class="n">plt</span><span class="o">.</span><span class="n">hist</span><span class="p">(</span><span class="n">a</span><span class="p">[:,</span> <span class="n">i</span><span class="p">],</span> <span class="n">bins</span><span class="o">=</span><span class="mi">40</span><span class="p">,</span> <span class="n">alpha</span><span class="o">=</span><span class="mf">0.6</span><span class="p">,</span> <span class="n">density</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s1">: </span><span class="si">{</span><span class="n">a</span><span class="p">[:,</span><span class="w"> </span><span class="n">i</span><span class="p">]</span><span class="o">.</span><span class="n">mean</span><span class="p">()</span><span class="si">:</span><span class="s1">.2f</span><span class="si">}</span><span class="s1"> ± </span><span class="si">{</span><span class="n">a</span><span class="p">[:,</span><span class="w"> </span><span class="n">i</span><span class="p">]</span><span class="o">.</span><span class="n">std</span><span class="p">()</span><span class="si">:</span><span class="s1">.2f</span><span class="si">}</span><span class="s1">'</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">axvline</span><span class="p">(</span><span class="mf">2.35</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="s1">'k'</span><span class="p">,</span> <span class="n">lw</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="s1">'true: 2.35'</span><span class="p">);</span> <span class="n">plt</span><span class="o">.</span><span class="n">xlabel</span><span class="p">(</span><span class="s1">'α'</span><span class="p">);</span> <span class="n">plt</span><span class="o">.</span><span class="n">yticks</span><span class="p">([]);</span> <span class="n">plt</span><span class="o">.</span><span class="n">legend</span><span class="p">();</span> <span class="n">plt</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Error expected from the formula: </span><span class="si">{</span><span class="mf">1.35</span><span class="o">/</span><span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="mi">300</span><span class="p">)</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="output_wrapper">
+<div class="output">
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_png output_subarea">
+<img alt="Figure 4" src="../../../assets/lessons/astrostatistics/en-likelihood-04.png" loading="lazy" data-fig="4"/>
+</div>
+</div>
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_subarea output_stream output_stdout output_text">
+<pre>Error expected from the formula: 0.078
+</pre>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c014"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<p>The likelihood method is unbiased and its error is as large as the formula says. The histogram method finds an exponent that is 0.2 too small, with twice the scatter. The reason is that the high-mass bins contain only one or two stars, and empty bins do not enter the calculation at all (Clauset et al. 2009).</p>
+<h2 id="6.-The-Gaussian-likelihood-and-least-squares">6. The Gaussian likelihood and least squares</h2><p>If the measurements are $y_i$, the model $f_i(\theta)$, and the errors are Gaussian and independent, then</p>
+<p>$$ \ln\mathcal L(\theta) = -\frac12\sum_i\left(\frac{y_i - f_i(\theta)}{\sigma_i}\right)^2 - \sum_i\ln\left(\sigma_i\sqrt{2\pi}\right) = -\frac{\chi^2}{2} + \text{constant} $$</p>
+<p>If the errors are known, <strong>maximising the likelihood is minimising χ²</strong>. This is the basis of the least squares method, and it depends on the errors being Gaussian.</p>
+<h3 id="Application:-the-brightness-distribution-of-globular-clusters">Application: the brightness distribution of globular clusters</h3><p>Let us describe the absolute K magnitudes of 81 globular clusters in the Milky Way with a Gaussian. This time both $\mu$ and $\sigma$ are unknown; the derivatives give $\hat\mu = \bar M$ and $\hat\sigma^2 = \frac1N\sum(M_i - \bar M)^2$. For two parameters $\ln\mathcal L$ is a surface, shown with contours.</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c015">
+<div class="input">
+<div class="prompt input_prompt">In [7]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="n">M</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">read_csv</span><span class="p">(</span><span class="n">data_file</span><span class="p">(</span><span class="s1">'MW_GC.txt'</span><span class="p">),</span> <span class="n">sep</span><span class="o">=</span><span class="sa">r</span><span class="s1">'\s+'</span><span class="p">,</span> <span class="n">comment</span><span class="o">=</span><span class="s1">'#'</span><span class="p">,</span> <span class="n">names</span><span class="o">=</span><span class="p">[</span><span class="s1">'name'</span><span class="p">,</span> <span class="s1">'K'</span><span class="p">])</span><span class="o">.</span><span class="n">K</span><span class="o">.</span><span class="n">values</span>
+<span class="n">N</span><span class="p">,</span> <span class="n">mu</span><span class="p">,</span> <span class="n">s</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">M</span><span class="p">),</span> <span class="n">M</span><span class="o">.</span><span class="n">mean</span><span class="p">(),</span> <span class="n">M</span><span class="o">.</span><span class="n">std</span><span class="p">()</span>                                  <span class="c1"># std(): divides by N, this is the MLE</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"μ = </span><span class="si">{</span><span class="n">mu</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2"> ± </span><span class="si">{</span><span class="n">s</span><span class="o">/</span><span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">N</span><span class="p">)</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">     σ = </span><span class="si">{</span><span class="n">s</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2"> ± </span><span class="si">{</span><span class="n">s</span><span class="o">/</span><span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="mi">2</span><span class="o">*</span><span class="n">N</span><span class="p">)</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+
+<span class="n">mg</span><span class="p">,</span> <span class="n">sg</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">linspace</span><span class="p">(</span><span class="o">-</span><span class="mf">11.2</span><span class="p">,</span> <span class="o">-</span><span class="mf">9.5</span><span class="p">,</span> <span class="mi">150</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">linspace</span><span class="p">(</span><span class="mf">1.3</span><span class="p">,</span> <span class="mf">2.5</span><span class="p">,</span> <span class="mi">150</span><span class="p">)</span>
+<span class="n">lnL</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([[</span><span class="n">stats</span><span class="o">.</span><span class="n">norm</span><span class="o">.</span><span class="n">logpdf</span><span class="p">(</span><span class="n">M</span><span class="p">,</span> <span class="n">a</span><span class="p">,</span> <span class="n">b</span><span class="p">)</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span> <span class="k">for</span> <span class="n">a</span> <span class="ow">in</span> <span class="n">mg</span><span class="p">]</span> <span class="k">for</span> <span class="n">b</span> <span class="ow">in</span> <span class="n">sg</span><span class="p">]);</span> <span class="n">lnL</span> <span class="o">-=</span> <span class="n">lnL</span><span class="o">.</span><span class="n">max</span><span class="p">()</span>
+<span class="n">fig</span><span class="p">,</span> <span class="n">axes</span> <span class="o">=</span> <span class="n">plt</span><span class="o">.</span><span class="n">subplots</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mi">13</span><span class="p">,</span> <span class="mf">4.6</span><span class="p">))</span>
+<span class="n">c</span> <span class="o">=</span> <span class="n">axes</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">contour</span><span class="p">(</span><span class="n">mg</span><span class="p">,</span> <span class="n">sg</span><span class="p">,</span> <span class="n">lnL</span><span class="p">,</span> <span class="n">levels</span><span class="o">=</span><span class="p">[</span><span class="o">-</span><span class="mf">5.91</span><span class="p">,</span> <span class="o">-</span><span class="mf">3.09</span><span class="p">,</span> <span class="o">-</span><span class="mf">1.15</span><span class="p">],</span> <span class="n">colors</span><span class="o">=</span><span class="p">[</span><span class="s1">'C0'</span><span class="p">,</span> <span class="s1">'C1'</span><span class="p">,</span> <span class="s1">'C3'</span><span class="p">])</span>
+<span class="n">axes</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">clabel</span><span class="p">(</span><span class="n">c</span><span class="p">,</span> <span class="n">fmt</span><span class="o">=</span><span class="p">{</span><span class="o">-</span><span class="mf">1.15</span><span class="p">:</span> <span class="s1">'68%'</span><span class="p">,</span> <span class="o">-</span><span class="mf">3.09</span><span class="p">:</span> <span class="s1">'95%'</span><span class="p">,</span> <span class="o">-</span><span class="mf">5.91</span><span class="p">:</span> <span class="s1">'99.7%'</span><span class="p">});</span> <span class="n">axes</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">mu</span><span class="p">,</span> <span class="n">s</span><span class="p">,</span> <span class="s1">'k+'</span><span class="p">,</span> <span class="n">ms</span><span class="o">=</span><span class="mi">14</span><span class="p">);</span> <span class="n">axes</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="n">xlabel</span><span class="o">=</span><span class="s1">'μ'</span><span class="p">,</span> <span class="n">ylabel</span><span class="o">=</span><span class="s1">'σ'</span><span class="p">)</span>
+<span class="n">axes</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">hist</span><span class="p">(</span><span class="n">M</span><span class="p">,</span> <span class="n">bins</span><span class="o">=</span><span class="mi">15</span><span class="p">,</span> <span class="n">density</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">alpha</span><span class="o">=</span><span class="mf">0.5</span><span class="p">);</span> <span class="n">g</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">linspace</span><span class="p">(</span><span class="o">-</span><span class="mi">15</span><span class="p">,</span> <span class="o">-</span><span class="mi">5</span><span class="p">,</span> <span class="mi">300</span><span class="p">);</span> <span class="n">axes</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">g</span><span class="p">,</span> <span class="n">stats</span><span class="o">.</span><span class="n">norm</span><span class="o">.</span><span class="n">pdf</span><span class="p">(</span><span class="n">g</span><span class="p">,</span> <span class="n">mu</span><span class="p">,</span> <span class="n">s</span><span class="p">),</span> <span class="s1">'k'</span><span class="p">,</span> <span class="n">lw</span><span class="o">=</span><span class="mi">2</span><span class="p">)</span>
+<span class="n">axes</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">invert_xaxis</span><span class="p">();</span> <span class="n">axes</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="n">xlabel</span><span class="o">=</span><span class="s1">'$M_K$ (mag)'</span><span class="p">,</span> <span class="n">title</span><span class="o">=</span><span class="s1">'Best Gaussian'</span><span class="p">);</span> <span class="n">plt</span><span class="o">.</span><span class="n">tight_layout</span><span class="p">();</span> <span class="n">plt</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="output_wrapper">
+<div class="output">
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_subarea output_stream output_stdout output_text">
+<pre>μ = -10.32 ± 0.20     σ = 1.79 ± 0.14
+</pre>
+</div>
+</div>
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_png output_subarea">
+<img alt="Figure 5" src="../../../assets/lessons/astrostatistics/en-likelihood-05.png" loading="lazy" data-fig="5"/>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c016"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<p>That the contours are aligned with the axes shows that $\mu$ and $\sigma$ are determined independently of each other. Tilted contours would say that the two parameters can compensate for each other.</p>
+<blockquote>
+<p><strong>Contour levels depend on the number of parameters.</strong> For one parameter the 68% interval is at $\Delta\ln\mathcal L = -0.5$. The 68% region that contains two parameters <em>together</em> is at $-1.15$.</p>
+</blockquote>
+<h2 id="7.-Including-what-we-cannot-see-in-the-model">7. Including what we cannot see in the model</h2><p>In descriptive statistics we saw that the faint clusters of Andromeda lie below the observing limit. If a sample is truncated, the ordinary mean is biased. The likelihood gives a natural way to correct this: the distribution is normalised to 1 only over the range that <strong>can be seen</strong>.</p>
+<p>$$ p(m \mid \mu, \sigma, m &lt; m_\text{lim}) = \frac{\mathcal N(m\mid\mu,\sigma)}{\Phi\!\left(\frac{m_\text{lim} - \mu}{\sigma}\right)} $$</p>
+<p>First let us test it with a simulation for which we know the right answer.</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c017">
+<div class="input">
+<div class="prompt input_prompt">In [8]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="k">def</span><span class="w"> </span><span class="nf">truncated</span><span class="p">(</span><span class="n">m</span><span class="p">,</span> <span class="n">limit</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""μ and σ of the Gaussian when only objects brighter than the limit were seen"""</span>
+    <span class="n">m</span> <span class="o">=</span> <span class="n">m</span><span class="p">[</span><span class="n">m</span> <span class="o">&lt;</span> <span class="n">limit</span><span class="p">]</span>
+    <span class="n">f</span> <span class="o">=</span> <span class="k">lambda</span> <span class="n">t</span><span class="p">:</span> <span class="mf">1e10</span> <span class="k">if</span> <span class="n">t</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">&lt;=</span> <span class="mf">0.1</span> <span class="k">else</span> <span class="o">-</span><span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">stats</span><span class="o">.</span><span class="n">norm</span><span class="o">.</span><span class="n">logpdf</span><span class="p">(</span><span class="n">m</span><span class="p">,</span> <span class="o">*</span><span class="n">t</span><span class="p">)</span> <span class="o">-</span> <span class="n">stats</span><span class="o">.</span><span class="n">norm</span><span class="o">.</span><span class="n">logcdf</span><span class="p">(</span><span class="n">limit</span><span class="p">,</span> <span class="o">*</span><span class="n">t</span><span class="p">))</span>
+    <span class="k">return</span> <span class="n">minimize</span><span class="p">(</span><span class="n">f</span><span class="p">,</span> <span class="p">[</span><span class="n">m</span><span class="o">.</span><span class="n">mean</span><span class="p">(),</span> <span class="n">m</span><span class="o">.</span><span class="n">std</span><span class="p">()],</span> <span class="n">method</span><span class="o">=</span><span class="s1">'Nelder-Mead'</span><span class="p">)</span><span class="o">.</span><span class="n">x</span>
+
+<span class="n">r</span> <span class="o">=</span> <span class="p">[]</span>
+<span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">300</span><span class="p">):</span>
+    <span class="n">m</span> <span class="o">=</span> <span class="n">rng</span><span class="o">.</span><span class="n">normal</span><span class="p">(</span><span class="mf">14.2</span><span class="p">,</span> <span class="mf">1.7</span><span class="p">,</span> <span class="mi">400</span><span class="p">)</span>
+    <span class="n">r</span><span class="o">.</span><span class="n">append</span><span class="p">([</span><span class="n">m</span><span class="p">[</span><span class="n">m</span> <span class="o">&lt;</span> <span class="mf">15.5</span><span class="p">]</span><span class="o">.</span><span class="n">mean</span><span class="p">(),</span> <span class="o">*</span><span class="n">truncated</span><span class="p">(</span><span class="n">m</span><span class="p">,</span> <span class="mf">15.5</span><span class="p">)])</span>
+<span class="n">r</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">r</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"Simulation: true μ = 14.2, σ = 1.7"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  ordinary mean       : </span><span class="si">{</span><span class="n">r</span><span class="p">[:,</span><span class="w"> </span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">mean</span><span class="p">()</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2"> ± </span><span class="si">{</span><span class="n">r</span><span class="p">[:,</span><span class="w"> </span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">std</span><span class="p">()</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  truncated likelihood: </span><span class="si">{</span><span class="n">r</span><span class="p">[:,</span><span class="w"> </span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">mean</span><span class="p">()</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2"> ± </span><span class="si">{</span><span class="n">r</span><span class="p">[:,</span><span class="w"> </span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">std</span><span class="p">()</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">,  σ = </span><span class="si">{</span><span class="n">r</span><span class="p">[:,</span><span class="w"> </span><span class="mi">2</span><span class="p">]</span><span class="o">.</span><span class="n">mean</span><span class="p">()</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+
+<span class="n">m31</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">read_csv</span><span class="p">(</span><span class="n">data_file</span><span class="p">(</span><span class="s1">'AND_GC.txt'</span><span class="p">),</span> <span class="n">sep</span><span class="o">=</span><span class="sa">r</span><span class="s1">'\s+'</span><span class="p">,</span> <span class="n">comment</span><span class="o">=</span><span class="s1">'#'</span><span class="p">,</span> <span class="n">names</span><span class="o">=</span><span class="p">[</span><span class="s1">'name'</span><span class="p">,</span> <span class="s1">'K'</span><span class="p">])</span><span class="o">.</span><span class="n">K</span><span class="o">.</span><span class="n">values</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">Clusters in Andromeda"</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">limit</span> <span class="ow">in</span> <span class="p">[</span><span class="mf">15.0</span><span class="p">,</span> <span class="mf">15.5</span><span class="p">,</span> <span class="mf">16.0</span><span class="p">]:</span>
+    <span class="n">a</span> <span class="o">=</span> <span class="n">truncated</span><span class="p">(</span><span class="n">m31</span><span class="p">,</span> <span class="n">limit</span><span class="p">);</span> <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  limit </span><span class="si">{</span><span class="n">limit</span><span class="si">}</span><span class="s2">: N = </span><span class="si">{</span><span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">m31</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">limit</span><span class="p">)</span><span class="si">}</span><span class="s2">,  μ = </span><span class="si">{</span><span class="n">a</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">,  σ = </span><span class="si">{</span><span class="n">a</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="output_wrapper">
+<div class="output">
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_subarea output_stream output_stdout output_text">
+<pre>Simulation: true μ = 14.2, σ = 1.7
+  ordinary mean       : 13.55 ± 0.07
+  truncated likelihood: 14.23 ± 0.23,  σ = 1.71
+
+Clusters in Andromeda
+  limit 15.0: N = 244,  μ = 15.83,  σ = 1.76
+  limit 15.5: N = 295,  μ = 15.02,  σ = 1.51
+  limit 16.0: N = 332,  μ = 14.71,  σ = 1.37
+</pre>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c018"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<p>In the simulation the method works well: the ordinary mean is biased by 0.6 magnitudes, while the truncated likelihood finds the true value. In return the error grows, because the invisible part of the distribution is inferred from the visible part.</p>
+<p>For the real data, however, the result <strong>changes by more than one magnitude with the limit we choose</strong>. If our model were right, all three limits would give the same $\mu$ within the errors. So at least one of the assumptions is wrong. Either the distribution is not exactly Gaussian, or the number of clusters decreases gradually and not at a sharp limit. This result cannot be used to measure a distance.</p>
+<blockquote>
+<p><strong>Make this check a habit.</strong> Change an arbitrary choice (limit, bin width, starting value). If the result changes by much more than its error, reconsider your model.</p>
+</blockquote>
+<h2 id="8.-One-line-or-two?-AIC-and-BIC">8. One line or two? AIC and BIC</h2><p>You see a broad emission line in a spectrum. Is it one line, or two blended lines? The model with two lines has more parameters and always fits the data at least as well as the other. So we cannot look only at $\ln\mathcal L$; extra parameters must have a price:</p>
+<p>$$ \text{AIC} = 2k - 2\ln\mathcal L_\text{max}, \qquad \text{BIC} = k\ln N - 2\ln\mathcal L_\text{max} $$</p>
+<p>$k$ is the number of parameters and $N$ the number of data points. In both, <strong>the smaller one is preferred</strong> (Akaike 1974, Schwarz 1978). The penalty of the BIC is heavier. Roughly, $\Delta\text{BIC} &gt; 10$ counts as a strong preference.</p>
+<p>The artificial spectrum below was really generated with two lines. We fit the two-line model from two different starting values.</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c019">
+<div class="input">
+<div class="prompt input_prompt">In [9]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="n">g</span> <span class="o">=</span> <span class="k">lambda</span> <span class="n">x</span><span class="p">,</span> <span class="n">A</span><span class="p">,</span> <span class="n">m</span><span class="p">,</span> <span class="n">s</span><span class="p">:</span> <span class="n">A</span><span class="o">*</span><span class="n">np</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="o">-</span><span class="p">(</span><span class="n">x</span> <span class="o">-</span> <span class="n">m</span><span class="p">)</span><span class="o">**</span><span class="mi">2</span><span class="o">/</span><span class="p">(</span><span class="mi">2</span><span class="o">*</span><span class="n">s</span><span class="o">**</span><span class="mi">2</span><span class="p">))</span>
+<span class="n">one</span>  <span class="o">=</span> <span class="k">lambda</span> <span class="n">x</span><span class="p">,</span> <span class="n">C</span><span class="p">,</span> <span class="n">A</span><span class="p">,</span> <span class="n">m</span><span class="p">,</span> <span class="n">s</span><span class="p">:</span> <span class="n">C</span> <span class="o">+</span> <span class="n">g</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">A</span><span class="p">,</span> <span class="n">m</span><span class="p">,</span> <span class="n">s</span><span class="p">)</span>
+<span class="n">two</span> <span class="o">=</span> <span class="k">lambda</span> <span class="n">x</span><span class="p">,</span> <span class="n">C</span><span class="p">,</span> <span class="n">A</span><span class="p">,</span> <span class="n">m</span><span class="p">,</span> <span class="n">s</span><span class="p">,</span> <span class="n">A2</span><span class="p">,</span> <span class="n">m2</span><span class="p">,</span> <span class="n">s2</span><span class="p">:</span> <span class="n">C</span> <span class="o">+</span> <span class="n">g</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">A</span><span class="p">,</span> <span class="n">m</span><span class="p">,</span> <span class="n">s</span><span class="p">)</span> <span class="o">+</span> <span class="n">g</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">A2</span><span class="p">,</span> <span class="n">m2</span><span class="p">,</span> <span class="n">s2</span><span class="p">)</span>
+
+<span class="n">wave</span><span class="p">,</span> <span class="n">noise</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">linspace</span><span class="p">(</span><span class="mi">650</span><span class="p">,</span> <span class="mi">660</span><span class="p">,</span> <span class="mi">250</span><span class="p">),</span> <span class="mf">0.08</span>
+<span class="n">flux</span> <span class="o">=</span> <span class="n">two</span><span class="p">(</span><span class="n">wave</span><span class="p">,</span> <span class="mf">0.15</span><span class="p">,</span> <span class="mf">1.2</span><span class="p">,</span> <span class="mf">655.8</span><span class="p">,</span> <span class="mf">0.35</span><span class="p">,</span> <span class="mf">0.9</span><span class="p">,</span> <span class="mf">655.2</span><span class="p">,</span> <span class="mf">0.45</span><span class="p">)</span> <span class="o">+</span> <span class="n">rng</span><span class="o">.</span><span class="n">normal</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">noise</span><span class="p">,</span> <span class="mi">250</span><span class="p">)</span>
+
+<span class="n">plt</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">wave</span><span class="p">,</span> <span class="n">flux</span><span class="p">,</span> <span class="s1">'.'</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="s1">'0.6'</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="s1">''</span><span class="si">:</span><span class="s2">22s</span><span class="si">}{</span><span class="s1">'k'</span><span class="si">:</span><span class="s2">&gt;3s</span><span class="si">}{</span><span class="s1">'ln L'</span><span class="si">:</span><span class="s2">&gt;8s</span><span class="si">}{</span><span class="s1">'AIC'</span><span class="si">:</span><span class="s2">&gt;8s</span><span class="si">}{</span><span class="s1">'BIC'</span><span class="si">:</span><span class="s2">&gt;8s</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">f</span><span class="p">,</span> <span class="n">start</span> <span class="ow">in</span> <span class="p">[(</span><span class="s1">'one line'</span><span class="p">,</span> <span class="n">one</span><span class="p">,</span> <span class="p">[</span><span class="mf">0.1</span><span class="p">,</span> <span class="mf">1.5</span><span class="p">,</span> <span class="mf">655.5</span><span class="p">,</span> <span class="mi">1</span><span class="p">]),</span>
+                     <span class="p">(</span><span class="s1">'two lines, start A'</span><span class="p">,</span> <span class="n">two</span><span class="p">,</span> <span class="p">[</span><span class="mf">0.1</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mf">653.7</span><span class="p">,</span> <span class="mf">0.4</span><span class="p">,</span> <span class="mf">0.8</span><span class="p">,</span> <span class="mf">656.1</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">]),</span>
+                     <span class="p">(</span><span class="s1">'two lines, start B'</span><span class="p">,</span> <span class="n">two</span><span class="p">,</span> <span class="p">[</span><span class="mf">0.1</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mf">655.0</span><span class="p">,</span> <span class="mf">0.4</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mf">656.0</span><span class="p">,</span> <span class="mf">0.4</span><span class="p">])]:</span>
+    <span class="n">par</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">curve_fit</span><span class="p">(</span><span class="n">f</span><span class="p">,</span> <span class="n">wave</span><span class="p">,</span> <span class="n">flux</span><span class="p">,</span> <span class="n">p0</span><span class="o">=</span><span class="n">start</span><span class="p">,</span> <span class="n">maxfev</span><span class="o">=</span><span class="mi">40000</span><span class="p">)</span>
+    <span class="n">lnL</span><span class="p">,</span> <span class="n">k</span> <span class="o">=</span> <span class="n">stats</span><span class="o">.</span><span class="n">norm</span><span class="o">.</span><span class="n">logpdf</span><span class="p">(</span><span class="n">flux</span><span class="p">,</span> <span class="n">f</span><span class="p">(</span><span class="n">wave</span><span class="p">,</span> <span class="o">*</span><span class="n">par</span><span class="p">),</span> <span class="n">noise</span><span class="p">)</span><span class="o">.</span><span class="n">sum</span><span class="p">(),</span> <span class="nb">len</span><span class="p">(</span><span class="n">par</span><span class="p">)</span>
+    <span class="n">plt</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">wave</span><span class="p">,</span> <span class="n">f</span><span class="p">(</span><span class="n">wave</span><span class="p">,</span> <span class="o">*</span><span class="n">par</span><span class="p">),</span> <span class="n">label</span><span class="o">=</span><span class="n">name</span><span class="p">,</span> <span class="n">lw</span><span class="o">=</span><span class="mi">2</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">:</span><span class="s2">22s</span><span class="si">}{</span><span class="n">k</span><span class="si">:</span><span class="s2">3d</span><span class="si">}{</span><span class="n">lnL</span><span class="si">:</span><span class="s2">8.1f</span><span class="si">}{</span><span class="mi">2</span><span class="o">*</span><span class="n">k</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">2</span><span class="o">*</span><span class="n">lnL</span><span class="si">:</span><span class="s2">8.1f</span><span class="si">}{</span><span class="n">k</span><span class="o">*</span><span class="n">np</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="mi">250</span><span class="p">)</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">2</span><span class="o">*</span><span class="n">lnL</span><span class="si">:</span><span class="s2">8.1f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">xlim</span><span class="p">(</span><span class="mf">652.5</span><span class="p">,</span> <span class="mf">658.5</span><span class="p">);</span> <span class="n">plt</span><span class="o">.</span><span class="n">xlabel</span><span class="p">(</span><span class="s1">'wavelength (nm)'</span><span class="p">);</span> <span class="n">plt</span><span class="o">.</span><span class="n">ylabel</span><span class="p">(</span><span class="s1">'flux'</span><span class="p">);</span> <span class="n">plt</span><span class="o">.</span><span class="n">legend</span><span class="p">();</span> <span class="n">plt</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="output_wrapper">
+<div class="output">
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_subarea output_stream output_stdout output_text">
+<pre>                        k    ln L     AIC     BIC
+one line                4   228.1  -448.1  -434.1
+two lines, start A      7   229.4  -444.9  -420.2
+two lines, start B      7   257.5  -501.1  -476.4
+</pre>
+</div>
+</div>
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_png output_subarea">
+<img alt="Figure 6" src="../../../assets/lessons/astrostatistics/en-likelihood-06.png" loading="lazy" data-fig="6"/>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c020"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<p>From start A, $\ln\mathcal L$ hardly increased and the criteria preferred <strong>one line</strong>. AIC and BIC are not to blame for this wrong result. The algorithm stayed at a <strong>local maximum</strong> near the starting point and did not find the true maximum. From start B, which is close to the real lines, $\ln\mathcal L$ rises a lot and two lines are clearly preferred.</p>
+<p>If the likelihood of the two-line model is not clearly higher than that of the one-line model, try a few different starting values before deciding that there is no second line.</p>
+<blockquote>
+<p><strong>AIC and BIC compare only the models you give them.</strong> If all the models are wrong, they choose the least bad one. Check separately, by looking at the residuals, that the best model really describes the data.</p>
+</blockquote>
+<h2 id="9.-Summary">9. Summary</h2><div class="table-scroll"><table>
+<thead>
+<tr>
+<th>My data</th>
+<th>Likelihood</th>
+<th>Best value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Yes / no (is there a companion?)</td>
+<td>Bernoulli, binomial</td>
+<td>$k/n$</td>
+</tr>
+<tr>
+<td>Counts (photons)</td>
+<td>Poisson (C statistic)</td>
+<td>$\bar n$</td>
+</tr>
+<tr>
+<td>Measurements with Gaussian errors</td>
+<td>$-\chi^2/2$</td>
+<td>Smallest χ²</td>
+</tr>
+<tr>
+<td>Power law</td>
+<td>$\prod p(m_i)$</td>
+<td>$1 + N/\sum\ln(m_i/m_\text{min})$</td>
+</tr>
+<tr>
+<td>Sample truncated by a limit</td>
+<td>Normalised over the visible range</td>
+<td>Numerically</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>To remember:</strong> (1) The likelihood is not the probability of the parameter. (2) Always work with $\ln\mathcal L$. (3) In numerical maximisation try several starting values.</p>
+<h2 id="10.-Exercises">10. Exercises</h2><ol>
+<li>Let $n = 20$ and $k = 0$: you found no companion for any star. What is $\hat p$? Find an upper limit with $\Delta\ln\mathcal L = -0.5$. Can you say "there are no stars with companions"?</li>
+<li>A detector recorded these photon counts in equal time intervals: <code>[14, 12, 9, 11, 13, 8, 10, 15, 11, 9, 12, 10]</code>. Write the Poisson log-likelihood, take its derivative to find $\hat\lambda$, and confirm with a plot.</li>
+<li>Model the same data with a Gaussian ($\mu$ and $\sigma$ free) and compare the two models with the AIC. Can you say that the model with the smaller AIC is the true physical process?</li>
+<li>Compute $\sigma$ dividing by $N$ and by $N-1$. Generate 10,000 samples of 5 measurements and find which one gives the true $\sigma^2$ on average.</li>
+<li>In the power-law example set the number of <code>bins</code> to 6 and 30. How much does the result of the histogram method change? Why does the likelihood method not change?</li>
+<li>In the two-line example decrease the amplitude of the second line from 0.9 towards 0.1. Below which amplitude does the BIC prefer one line? How does this limit change when you halve the noise?</li>
+</ol>
+<h2 id="Data-sources-and-references">Data sources and references</h2><p><strong>Data</strong></p>
+<ul>
+<li><strong>Globular clusters</strong> (<code>MW_GC.txt</code>, <code>AND_GC.txt</code>): Nantais, J. B. et al. 2006, <em>AJ</em>, 131, 1416, <a href="https://doi.org/10.1086/500011">doi:10.1086/500011</a>; K magnitudes from 2MASS. Compilation: Penn State Center for Astrostatistics, <a href="https://sites.psu.edu/astrostatistics/datasets-glob-cluster/">data page</a>.</li>
+<li><strong>Fraction of stars with companions</strong> (44%, 454 stars): Raghavan, D. et al. 2010, <em>ApJS</em>, 190, 1, <a href="https://doi.org/10.1088/0067-0049/190/1/1">doi:10.1088/0067-0049/190/1/1</a>.</li>
+<li>The photon counts, mass samples and the two-line spectrum are artificial data generated for this lesson.</li>
+</ul>
+<p><strong>Reading</strong></p>
+<ul>
+<li>Cash, W. 1979, <em>ApJ</em>, 228, 939, <a href="https://doi.org/10.1086/156922">doi:10.1086/156922</a> (likelihood for data with few counts).</li>
+<li>Clauset, A., Shalizi, C. R., Newman, M. E. J. 2009, <em>SIAM Review</em>, 51, 661, <a href="https://doi.org/10.1137/070710111">doi:10.1137/070710111</a> (power laws).</li>
+<li>Akaike, H. 1974, <em>IEEE Trans. Automatic Control</em>, 19, 716, <a href="https://doi.org/10.1109/TAC.1974.1100705">doi:10.1109/TAC.1974.1100705</a> (AIC).</li>
+<li>Schwarz, G. 1978, <em>Annals of Statistics</em>, 6, 461, <a href="https://doi.org/10.1214/aos/1176344136">doi:10.1214/aos/1176344136</a> (BIC).</li>
+<li>Feigelson, E. D., Babu, G. J. 2012, <em>Modern Statistical Methods for Astronomy</em>, Cambridge University Press, <a href="https://doi.org/10.1017/CBO9781139015653">doi:10.1017/CBO9781139015653</a>.</li>
+</ul>
+</div>
+</div>
+</div>
+
+</article><div id="article-nav" class="article-nav"></div></main><div id="site-footer"></div>
+<script src="../../../assets/catalog.js"></script><script src="../../../assets/site.js"></script>
+<script>window.MathJax={tex:{inlineMath:[["$","$"]],displayMath:[["$$","$$"]]}};</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js" async></script></body></html>
