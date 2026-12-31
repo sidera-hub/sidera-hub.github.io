@@ -23,8 +23,9 @@ supporting students and researchers from diverse academic backgrounds.
 ## Courses and Learning Materials
 
 - Astrostatistics
+- Bayesian Inference and MCMC
+- Time Series Analysis in Astronomy
 - Machine Learning in Astronomy
-- Scientific Programming
 - Astronomical Data Analysis
 - AstroDA27 Winter School
 

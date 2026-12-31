@@ -12,6 +12,9 @@ The files used in the Astrostatistics notebooks are in the `veri/` folder. If yo
 | `ogle_sefeidler.csv` | Büyük Macellan Bulutu'nda 3034 klasik Sefeid: kip, V, I, dönem (gün) / 3034 classical Cepheids in the Large Magellanic Cloud: mode, V, I, period (days) | OGLE-III: Soszyński, I. et al. 2008, Acta Astronomica, 58, 163; [VizieR J/AcA/58/163](https://cdsarc.cds.unistra.fr/viz-bin/cat/J/AcA/58/163) |
 | `51peg_hiz.csv` | 51 Pegasi'nin 153 ELODIE radyal hızı (m/s) / 153 ELODIE radial velocities of 51 Pegasi (m/s) | Naef, D. et al. 2004, A&A, 414, 351, [doi:10.1051/0004-6361:20034091](https://doi.org/10.1051/0004-6361:20034091); VizieR J/A+A/414/351 |
 | `otegezegenler.csv` | Kütlesi ve yarıçapı ölçülmüş 1584 gezegen (Dünya birimleri) / 1584 planets with measured mass and radius (Earth units) | [NASA Exoplanet Archive](https://exoplanetarchive.ipac.caltech.edu/), Planetary Systems Composite Data, 31.12.2026, [doi:10.26133/NEA13](https://doi.org/10.26133/NEA13); Christiansen, J. L. et al. 2025, PSJ, 6, 186, [doi:10.3847/PSJ/ade3c2](https://doi.org/10.3847/PSJ/ade3c2) |
+| `gaia_kuazarlar.csv.gz` | 6000 kuazarın paralaksı, hatası ve parlaklığı / Parallaxes, errors and magnitudes of 6000 quasars | Gaia DR3 (`gaia_source`, `agn_cross_id`): Gaia Collaboration 2016, A&A, 595, A1, [doi:10.1051/0004-6361/201629272](https://doi.org/10.1051/0004-6361/201629272); 2023, A&A, 674, A1, [doi:10.1051/0004-6361/202243940](https://doi.org/10.1051/0004-6361/202243940) |
+| `sdss_yildizlar.csv.gz` | 1° × 1°'lik bir alandaki 6739 yıldızın g, r, i kadirleri ve hataları / g, r, i magnitudes and errors of 6739 stars in a field of 1° × 1° | SDSS DR17 (`PhotoObj`): Abdurro'uf et al. 2022, ApJS, 259, 35, [doi:10.3847/1538-4365/ac4414](https://doi.org/10.3847/1538-4365/ac4414) |
+| `lityum.csv` | Gezegeni bilinen ve bilinmeyen 68 yıldızın lityum ve berilyum bollukları, üst sınırlarla / Lithium and beryllium abundances of 68 stars with and without known planets, with upper limits | Santos, N. C. et al. 2004, A&A, 427, 1085, [doi:10.1051/0004-6361:20040509](https://doi.org/10.1051/0004-6361:20040509). [Penn State Center for Astrostatistics](https://sites.psu.edu/astrostatistics/datasets-censoring/) |
 
 ## Arşivlerden indirilen örnekler / Samples downloaded from archives
 
@@ -32,6 +35,9 @@ In `veri/onbellek/`; downloaded on 31 December 2026. The queries themselves are 
 - `ogle_sefeidler.csv`: yalnızca F ve 1O kipindeki, V ve I parlaklığı olan yıldızlar. / Only stars in the F and 1O modes with V and I magnitudes.
 - `51peg_hiz.csv`: hızlar km/s'den m/s'ye çevrildi. / Velocities converted from km/s to m/s.
 - `otegezegenler.csv`: yalnızca gerçek kütlesi ölçülmüş gezegenler ve seçilmiş sütunlar. Tabloda her değer ayrı bir yayından gelebilir; bir gezegeni ayrıntılı incelerken arşivdeki özgün makaleye bakın. / Only planets with a measured true mass, and selected columns. Each value in the table can come from a different paper; when studying one planet in detail, see the original paper in the archive.
+- `gaia_kuazarlar.csv.gz`: 5 parametreli çözümü olan kuazar adaylarından rastgele seçilmiş 6000 kaynak, seçilmiş sütunlar; 1 Ocak 2027'de indirildi. / 6000 randomly selected quasar candidates with 5-parameter solutions, selected columns; downloaded on 1 January 2027.
+- `sdss_yildizlar.csv.gz`: yalnızca temiz fotometrisi olan yıldızlar, seçilmiş sütunlar; 1 Ocak 2027'de indirildi. / Only stars with clean photometry, selected columns; downloaded on 1 January 2027.
+- `lityum.csv`: sütunlar yeniden adlandırıldı; `detected = 0`, değerin üst sınır olduğunu gösterir. / Columns were renamed; `detected = 0` means that the value is an upper limit.
 - `veri/onbellek/`: arşivlerden sorguyla seçilmiş satır ve sütunlar. / Rows and columns selected from the archives with queries.
 
 ## Kullanım koşulları / Terms of use

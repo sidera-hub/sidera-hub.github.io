@@ -1,0 +1,605 @@
+<!doctype html>
+<!-- Bu sayfayı tools/build_astrostatistics.py üretir; elle değiştirmeyin. / Generated file; do not edit by hand. -->
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#101c30">
+<meta name="description" content="Robust z, the ESD test, Huber, RANSAC and mixture models: should outliers be deleted or studied?"><title>Outliers and Robust Fitting | SIDERA</title>
+<link rel="canonical" href="https://sidera-hub.github.io/courses/astrostatistics/outliers/"><link rel="alternate" hreflang="tr" href="https://sidera-hub.github.io/tr/courses/astrostatistics/outliers/">
+<link rel="icon" href="../../../assets/favicon.png" type="image/png"><link rel="stylesheet" href="../../../assets/style.css"><link rel="stylesheet" href="../../../assets/notebook.css"></head>
+<body data-lang="en" data-root="../../../" data-page="article" data-course="astrostatistics" data-lesson="outliers" data-path="courses/astrostatistics/outliers/">
+<a class="skip" href="#main">Skip to content</a><div id="site-header"></div>
+<main id="main" class="wrap article-page" tabindex="-1">
+<article class="article notebook">
+<p class="eyebrow">Astrostatistics</p>
+<div class="buttons lesson-actions"><a class="btn primary" href="https://colab.research.google.com/github/sidera-hub/sidera-hub.github.io/blob/main/materials/astrostatistics/en/11_Outliers_Robust_Fitting.ipynb" target="_blank" rel="noopener">Open in Colab</a><a class="btn" href="../../../materials/astrostatistics/en/11_Outliers_Robust_Fitting.ipynb" download>Download notebook (.ipynb)</a><a class="btn" href="https://github.com/sidera-hub/sidera-hub.github.io/blob/main/materials/astrostatistics/DATA_SOURCES.md" target="_blank" rel="noopener">Data sources</a><a class="btn" href="https://github.com/sidera-hub/sidera-hub.github.io/blob/main/materials/astrostatistics/en/11_Outliers_Robust_Fitting.ipynb" target="_blank" rel="noopener">View on GitHub</a></div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c001"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h1 id="Outliers-and-Robust-Fitting">Outliers and Robust Fitting</h1><p><strong>Astrostatistics</strong> · Dr. N. Filiz Ak, Erciyes University</p>
+<p><strong>The question of this lesson:</strong> <em>Some points in my data do not agree with the others. How do I find them, and how do I keep them from spoiling my result?</em></p>
+<p>Every real data set has points that lie far from the others. They are called <strong>outliers</strong>. It is important to know why a point is far away, because what we do depends on it:</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th>Cause</th>
+<th>Example</th>
+<th>What to do</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A wrong measurement</td>
+<td>A cosmic ray, a mismatched catalogue entry</td>
+<td>It can be removed; report how many</td>
+</tr>
+<tr>
+<td>A member of another population</td>
+<td>A giant among main-sequence stars</td>
+<td>Model it separately</td>
+</tr>
+<tr>
+<td>A rare object</td>
+<td>A source of unknown type</td>
+<td>Study it; it may be a discovery</td>
+</tr>
+</tbody>
+</table></div>
+<p>In this lesson we will look for outliers first in a single quantity and then while fitting a line. At the end we will also look at what the points we were about to remove really are.</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c002"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<nav class="toc" aria-label="In this lesson"><strong>In this lesson</strong><ol><li><a href="#Preparation">Preparation</a></li><li><a href="#1.-How-does-an-outlier-hide-itself?">1. How does an outlier hide itself?</a></li><li><a href="#2.-Is-three-sigma-always-an-outlier?">2. Is three sigma always an outlier?</a></li><li><a href="#3.-Outliers-when-fitting-a-line">3. Outliers when fitting a line</a></li><li><a href="#4.-Modelling-the-outliers-too">4. Modelling the outliers too</a></li><li><a href="#5.-Look-before-you-delete">5. Look before you delete</a></li><li><a href="#6.-Summary">6. Summary</a></li><li><a href="#7.-Exercises">7. Exercises</a></li><li><a href="#Data-sources-and-references">Data sources and references</a></li></ol></nav><h2 id="Preparation">Preparation</h2><p>This cell finds the data of the lesson and sets the plot style. Run it once, first.</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c003">
+<div class="input">
+<div class="prompt input_prompt">In [1]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="c1"># Course data: if a file is not on your computer, it is downloaded once from the SIDERA site</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">urllib.request</span><span class="w"> </span><span class="kn">import</span> <span class="n">urlretrieve</span>
+
+<span class="n">DATA</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="s1">'../veri'</span><span class="p">)</span> <span class="k">if</span> <span class="n">Path</span><span class="p">(</span><span class="s1">'../veri'</span><span class="p">)</span><span class="o">.</span><span class="n">exists</span><span class="p">()</span> <span class="k">else</span> <span class="n">Path</span><span class="p">(</span><span class="s1">'veri'</span><span class="p">)</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">data_file</span><span class="p">(</span><span class="n">name</span><span class="p">):</span>
+    <span class="n">path</span> <span class="o">=</span> <span class="n">DATA</span> <span class="o">/</span> <span class="n">name</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">path</span><span class="o">.</span><span class="n">exists</span><span class="p">():</span>
+        <span class="n">path</span><span class="o">.</span><span class="n">parent</span><span class="o">.</span><span class="n">mkdir</span><span class="p">(</span><span class="n">parents</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">exist_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+        <span class="n">urlretrieve</span><span class="p">(</span><span class="s1">'https://sidera-hub.github.io/materials/astrostatistics/veri/'</span> <span class="o">+</span> <span class="n">name</span><span class="p">,</span> <span class="n">path</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">path</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">warnings</span>
+<span class="n">warnings</span><span class="o">.</span><span class="n">filterwarnings</span><span class="p">(</span><span class="s1">'ignore'</span><span class="p">)</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">matplotlib.pyplot</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">plt</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">scipy</span><span class="w"> </span><span class="kn">import</span> <span class="n">stats</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">scipy.optimize</span><span class="w"> </span><span class="kn">import</span> <span class="n">minimize</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">astropy.stats</span><span class="w"> </span><span class="kn">import</span> <span class="n">mad_std</span><span class="p">,</span> <span class="n">sigma_clip</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">sklearn.linear_model</span><span class="w"> </span><span class="kn">import</span> <span class="n">LinearRegression</span><span class="p">,</span> <span class="n">HuberRegressor</span><span class="p">,</span> <span class="n">RANSACRegressor</span>
+
+<span class="n">plt</span><span class="o">.</span><span class="n">rcParams</span><span class="o">.</span><span class="n">update</span><span class="p">({</span><span class="s1">'figure.figsize'</span><span class="p">:</span> <span class="p">(</span><span class="mf">8.5</span><span class="p">,</span> <span class="mf">4.6</span><span class="p">),</span> <span class="s1">'axes.grid'</span><span class="p">:</span> <span class="kc">True</span><span class="p">,</span> <span class="s1">'grid.alpha'</span><span class="p">:</span> <span class="mf">0.3</span><span class="p">,</span> <span class="s1">'font.size'</span><span class="p">:</span> <span class="mi">11</span><span class="p">,</span>
+                     <span class="s1">'axes.spines.top'</span><span class="p">:</span> <span class="kc">False</span><span class="p">,</span> <span class="s1">'axes.spines.right'</span><span class="p">:</span> <span class="kc">False</span><span class="p">})</span>
+<span class="n">rng</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">default_rng</span><span class="p">(</span><span class="mi">42</span><span class="p">)</span>          <span class="c1"># so that everyone sees the same random numbers</span>
+</pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c004"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h2 id="1.-How-does-an-outlier-hide-itself?">1. How does an outlier hide itself?</h2><p>The best-known criterion is the $z$-score: how many standard deviations a point is from the mean.</p>
+<p>$$ z_i = \frac{x_i - \bar{x}}{s} $$</p>
+<p>A point with $|z| &gt; 3$ is called an outlier. The criterion looks simple, but it has a problem: $\bar{x}$ and $s$ are computed from data that contain the outliers.</p>
+<p>Suppose we measured the radial velocity of a star 20 times. Let the true velocity be 12 km/s and the measurement error 0.3 km/s. In three measurements the wavelength calibration went wrong.</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c005">
+<div class="input">
+<div class="prompt input_prompt">In [2]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="n">measured</span> <span class="o">=</span> <span class="n">rng</span><span class="o">.</span><span class="n">normal</span><span class="p">(</span><span class="mi">12</span><span class="p">,</span> <span class="mf">0.3</span><span class="p">,</span> <span class="mi">20</span><span class="p">)</span>
+<span class="n">bad</span> <span class="o">=</span> <span class="p">[</span><span class="mi">4</span><span class="p">,</span> <span class="mi">11</span><span class="p">,</span> <span class="mi">17</span><span class="p">]</span>
+<span class="n">measured</span><span class="p">[</span><span class="n">bad</span><span class="p">]</span> <span class="o">=</span> <span class="p">[</span><span class="mf">15.1</span><span class="p">,</span> <span class="mf">19.8</span><span class="p">,</span> <span class="mf">16.0</span><span class="p">]</span>                       <span class="c1"># failed calibration</span>
+
+<span class="n">z</span> <span class="o">=</span> <span class="p">(</span><span class="n">measured</span> <span class="o">-</span> <span class="n">measured</span><span class="o">.</span><span class="n">mean</span><span class="p">())</span><span class="o">/</span><span class="n">measured</span><span class="o">.</span><span class="n">std</span><span class="p">(</span><span class="n">ddof</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
+<span class="n">robust_z</span> <span class="o">=</span> <span class="p">(</span><span class="n">measured</span> <span class="o">-</span> <span class="n">np</span><span class="o">.</span><span class="n">median</span><span class="p">(</span><span class="n">measured</span><span class="p">))</span><span class="o">/</span><span class="n">mad_std</span><span class="p">(</span><span class="n">measured</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"mean   = </span><span class="si">{</span><span class="n">measured</span><span class="o">.</span><span class="n">mean</span><span class="p">()</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">,  s        = </span><span class="si">{</span><span class="n">measured</span><span class="o">.</span><span class="n">std</span><span class="p">(</span><span class="n">ddof</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2"> km/s"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"median  = </span><span class="si">{</span><span class="n">np</span><span class="o">.</span><span class="n">median</span><span class="p">(</span><span class="n">measured</span><span class="p">)</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">,  1.4826 × MAD = </span><span class="si">{</span><span class="n">mad_std</span><span class="p">(</span><span class="n">measured</span><span class="p">)</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2"> km/s"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"bad measurements          :"</span><span class="p">,</span> <span class="n">bad</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"found with the z-score   :"</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">z</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">3</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">tolist</span><span class="p">())</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"found with robust z :"</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">robust_z</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">3</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">tolist</span><span class="p">())</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="output_wrapper">
+<div class="output">
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_subarea output_stream output_stdout output_text">
+<pre>mean   = 12.77,  s        = 1.99 km/s
+median  = 12.10,  1.4826 × MAD = 0.25 km/s
+bad measurements          : [4, 11, 17]
+found with the z-score   : [11]
+found with robust z : [4, 11, 17]
+</pre>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c006"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<p>The $z$-score found only one of the three bad measurements. The largest outlier increased the standard deviation, so the other two stayed within the "three sigma" limit. This is called <strong>masking</strong>.</p>
+<p>When we replace the mean by the median and the standard deviation by 1.4826 × MAD, all three are found. These two give a sensible result even if almost half of the data are bad. The largest fraction of bad data that a statistic can withstand is called its <strong>breakdown point</strong>: 50% for the median and the MAD, zero for the mean and the standard deviation. Even a single bad point can shift the mean as far as you like.</p>
+<h3 id="Removing-them-one-at-a-time:-the-ESD-test">Removing them one at a time: the ESD test</h3><p>There is a second way to deal with masking. We find and remove the most extreme point, recompute the mean and the standard deviation, and repeat. At each step we test whether such an extreme value could appear by chance. This is the <strong>generalised ESD test</strong> (Rosner 1983). It assumes normally distributed measurements, and asks you only for the largest number of outliers you expect.</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c007">
+<div class="input">
+<div class="prompt input_prompt">In [3]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="k">def</span><span class="w"> </span><span class="nf">esd</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">max_n</span><span class="p">,</span> <span class="n">alfa</span><span class="o">=</span><span class="mf">0.05</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Generalised ESD test: returns the indices of the outliers"""</span>
+    <span class="n">idx</span><span class="p">,</span> <span class="n">n</span><span class="p">,</span> <span class="n">found</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="nb">range</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">x</span><span class="p">))),</span> <span class="nb">len</span><span class="p">(</span><span class="n">x</span><span class="p">),</span> <span class="mi">0</span>
+    <span class="n">sira</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="n">max_n</span> <span class="o">+</span> <span class="mi">1</span><span class="p">):</span>
+        <span class="n">d</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">x</span><span class="p">[</span><span class="n">idx</span><span class="p">]</span> <span class="o">-</span> <span class="n">x</span><span class="p">[</span><span class="n">idx</span><span class="p">]</span><span class="o">.</span><span class="n">mean</span><span class="p">())</span>
+        <span class="n">R</span> <span class="o">=</span> <span class="n">d</span><span class="o">.</span><span class="n">max</span><span class="p">()</span><span class="o">/</span><span class="n">x</span><span class="p">[</span><span class="n">idx</span><span class="p">]</span><span class="o">.</span><span class="n">std</span><span class="p">(</span><span class="n">ddof</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
+        <span class="n">t</span> <span class="o">=</span> <span class="n">stats</span><span class="o">.</span><span class="n">t</span><span class="o">.</span><span class="n">ppf</span><span class="p">(</span><span class="mi">1</span> <span class="o">-</span> <span class="n">alfa</span><span class="o">/</span><span class="p">(</span><span class="mi">2</span><span class="o">*</span><span class="p">(</span><span class="n">n</span> <span class="o">-</span> <span class="n">i</span> <span class="o">+</span> <span class="mi">1</span><span class="p">)),</span> <span class="n">n</span> <span class="o">-</span> <span class="n">i</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)</span>
+        <span class="n">sinir</span> <span class="o">=</span> <span class="p">(</span><span class="n">n</span> <span class="o">-</span> <span class="n">i</span><span class="p">)</span><span class="o">*</span><span class="n">t</span><span class="o">/</span><span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">((</span><span class="n">n</span> <span class="o">-</span> <span class="n">i</span> <span class="o">-</span> <span class="mi">1</span> <span class="o">+</span> <span class="n">t</span><span class="o">**</span><span class="mi">2</span><span class="p">)</span><span class="o">*</span><span class="p">(</span><span class="n">n</span> <span class="o">-</span> <span class="n">i</span> <span class="o">+</span> <span class="mi">1</span><span class="p">))</span>
+        <span class="n">sira</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">idx</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="nb">int</span><span class="p">(</span><span class="n">d</span><span class="o">.</span><span class="n">argmax</span><span class="p">())))</span>
+        <span class="k">if</span> <span class="n">R</span> <span class="o">&gt;</span> <span class="n">sinir</span><span class="p">:</span> <span class="n">found</span> <span class="o">=</span> <span class="n">i</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  </span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s2">. point </span><span class="si">{</span><span class="n">sira</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span><span class="si">:</span><span class="s2">2d</span><span class="si">}</span><span class="s2">   R = </span><span class="si">{</span><span class="n">R</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">   limit = </span><span class="si">{</span><span class="n">sinir</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+    <span class="k">return</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">sira</span><span class="p">[:</span><span class="n">found</span><span class="p">])</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="s2">"outliers:"</span><span class="p">,</span> <span class="n">esd</span><span class="p">(</span><span class="n">measured</span><span class="p">,</span> <span class="n">max_n</span><span class="o">=</span><span class="mi">6</span><span class="p">))</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="output_wrapper">
+<div class="output">
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_subarea output_stream output_stdout output_text">
+<pre>  1. point 11   R = 3.53   limit = 2.71
+  2. point 17   R = 3.16   limit = 2.68
+  3. point  4   R = 3.84   limit = 2.65
+  4. point  5   R = 1.86   limit = 2.62
+  5. point  1   R = 1.79   limit = 2.59
+  6. point 15   R = 1.80   limit = 2.55
+outliers: [4, 11, 17]
+</pre>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c008"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<p>The first step found the most extreme point, and the second and third steps found the other two. After the third, $R$ stayed below the limit. The result of the test is given by the <strong>last</strong> step in which $R$ exceeds the limit. Even if the limit is not exceeded in the first step, it can be in a later one; this is what protects against masking.</p>
+<h2 id="2.-Is-three-sigma-always-an-outlier?">2. Is three sigma always an outlier?</h2><p>In a normal distribution the probability of a point lying beyond $3\sigma$ is 2.7 in a thousand. This is a small number, but as the sample grows we <strong>expect</strong> to see such points.</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c009">
+<div class="input">
+<div class="prompt input_prompt">In [4]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="nb">print</span><span class="p">(</span><span class="s2">"    N     expected beyond 3σ     limit that lowers the expected number to 0.5"</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">n</span> <span class="ow">in</span> <span class="p">[</span><span class="mi">20</span><span class="p">,</span> <span class="mi">100</span><span class="p">,</span> <span class="mi">1000</span><span class="p">,</span> <span class="mi">10000</span><span class="p">,</span> <span class="mi">1000000</span><span class="p">]:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">n</span><span class="si">:</span><span class="s2">8d</span><span class="si">}</span><span class="s2">  </span><span class="si">{</span><span class="n">n</span><span class="o">*</span><span class="mi">2</span><span class="o">*</span><span class="n">stats</span><span class="o">.</span><span class="n">norm</span><span class="o">.</span><span class="n">sf</span><span class="p">(</span><span class="mi">3</span><span class="p">)</span><span class="si">:</span><span class="s2">14.2f</span><span class="si">}</span><span class="s2">  </span><span class="si">{</span><span class="n">stats</span><span class="o">.</span><span class="n">norm</span><span class="o">.</span><span class="n">isf</span><span class="p">(</span><span class="mf">0.25</span><span class="o">/</span><span class="n">n</span><span class="p">)</span><span class="si">:</span><span class="s2">24.1f</span><span class="si">}</span><span class="s2"> σ"</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="output_wrapper">
+<div class="output">
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_subarea output_stream output_stdout output_text">
+<pre>    N     expected beyond 3σ     limit that lowers the expected number to 0.5
+      20            0.05                       2.2 σ
+     100            0.27                       2.8 σ
+    1000            2.70                       3.5 σ
+   10000           27.00                       4.1 σ
+ 1000000         2699.80                       5.0 σ
+</pre>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c010"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<p>In 20 measurements a point beyond $3\sigma$ is surprising. In a catalogue of a million stars, about 2700 points fall beyond $3\sigma$ even if the distribution is perfectly normal. Deleting them means cutting the real tails of the distribution.</p>
+<p>So choose the limit according to the size of the sample. The last column of the table shows one way: the limit that makes the number of outliers expected by chance smaller than one.</p>
+<h2 id="3.-Outliers-when-fitting-a-line">3. Outliers when fitting a line</h2><p>When we fit a line, an outlier is a point far from the line. The method of least squares adds the <strong>squares</strong> of the residuals, so a distant point affects the result strongly: a point ten times farther away contributes a hundred times more to the sum.</p>
+<p>Suppose we want to find the relation between colour and absolute magnitude, that is, the main sequence, from the stars within 25 parsecs of the Sun. Besides main-sequence stars the sample contains a few giants and many white dwarfs. Let us assume that we do not know the spectral types. We will compare three methods:</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th>Method</th>
+<th>What does it do?</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Least squares</td>
+<td>Adds the squares of all residuals</td>
+</tr>
+<tr>
+<td><strong>Huber</strong></td>
+<td>Takes the square of small residuals and the absolute value of large ones (Huber 1964)</td>
+</tr>
+<tr>
+<td><strong>RANSAC</strong></td>
+<td>Fits lines to small random subsets and chooses the one that passes near the most points (Fischler and Bolles 1981)</td>
+</tr>
+</tbody>
+</table></div>
+<p>The spectral types are in fact in the catalogue. We will use them only to check the results.</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c011">
+<div class="input">
+<div class="prompt input_prompt">In [5]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="n">nearby</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">read_csv</span><span class="p">(</span><span class="n">data_file</span><span class="p">(</span><span class="s1">'hyg_yildizlar.csv.gz'</span><span class="p">))</span><span class="o">.</span><span class="n">query</span><span class="p">(</span><span class="s1">'dist &lt; 25 and 0.3 &lt; ci &lt; 1.4'</span><span class="p">)</span><span class="o">.</span><span class="n">reset_index</span><span class="p">(</span><span class="n">drop</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="n">X</span><span class="p">,</span> <span class="n">y</span> <span class="o">=</span> <span class="n">nearby</span><span class="p">[[</span><span class="s1">'ci'</span><span class="p">]]</span><span class="o">.</span><span class="n">values</span><span class="p">,</span> <span class="n">nearby</span><span class="o">.</span><span class="n">absmag</span><span class="o">.</span><span class="n">values</span>
+<span class="n">main_sequence</span> <span class="o">=</span> <span class="p">(</span><span class="n">nearby</span><span class="o">.</span><span class="n">spect</span><span class="o">.</span><span class="n">str</span><span class="o">.</span><span class="n">contains</span><span class="p">(</span><span class="sa">r</span><span class="s1">'V(?!I)'</span><span class="p">,</span> <span class="n">na</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span> <span class="o">&amp;</span> <span class="o">~</span><span class="n">nearby</span><span class="o">.</span><span class="n">spect</span><span class="o">.</span><span class="n">str</span><span class="o">.</span><span class="n">contains</span><span class="p">(</span><span class="s1">'III|IV'</span><span class="p">,</span> <span class="n">na</span><span class="o">=</span><span class="kc">False</span><span class="p">))</span><span class="o">.</span><span class="n">values</span>
+
+<span class="n">models</span> <span class="o">=</span> <span class="p">{</span><span class="s1">'least squares'</span><span class="p">:</span> <span class="n">LinearRegression</span><span class="p">(),</span> <span class="s1">'Huber'</span><span class="p">:</span> <span class="n">HuberRegressor</span><span class="p">(),</span>
+            <span class="s1">'RANSAC'</span><span class="p">:</span> <span class="n">RANSACRegressor</span><span class="p">(</span><span class="n">residual_threshold</span><span class="o">=</span><span class="mf">1.0</span><span class="p">,</span> <span class="n">random_state</span><span class="o">=</span><span class="mi">1</span><span class="p">)}</span>
+<span class="n">fig</span><span class="p">,</span> <span class="n">ax</span> <span class="o">=</span> <span class="n">plt</span><span class="o">.</span><span class="n">subplots</span><span class="p">(</span><span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mi">9</span><span class="p">,</span> <span class="mf">6.5</span><span class="p">))</span>
+<span class="n">ax</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">nearby</span><span class="o">.</span><span class="n">ci</span><span class="p">[</span><span class="o">~</span><span class="n">main_sequence</span><span class="p">],</span> <span class="n">y</span><span class="p">[</span><span class="o">~</span><span class="n">main_sequence</span><span class="p">],</span> <span class="s1">'.'</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="s1">'0.6'</span><span class="p">,</span> <span class="n">ms</span><span class="o">=</span><span class="mi">5</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="s1">'others'</span><span class="p">)</span>
+<span class="n">ax</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">nearby</span><span class="o">.</span><span class="n">ci</span><span class="p">[</span><span class="n">main_sequence</span><span class="p">],</span> <span class="n">y</span><span class="p">[</span><span class="n">main_sequence</span><span class="p">],</span> <span class="s1">'.'</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="s1">'C0'</span><span class="p">,</span> <span class="n">ms</span><span class="o">=</span><span class="mi">5</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="s1">'main sequence chosen by spectra'</span><span class="p">)</span>
+<span class="n">xx</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([[</span><span class="mf">0.3</span><span class="p">],</span> <span class="p">[</span><span class="mf">1.4</span><span class="p">]])</span>
+<span class="k">for</span> <span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="n">m</span><span class="p">),</span> <span class="n">renk</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">models</span><span class="o">.</span><span class="n">items</span><span class="p">(),</span> <span class="p">[</span><span class="s1">'k'</span><span class="p">,</span> <span class="s1">'C2'</span><span class="p">,</span> <span class="s1">'C3'</span><span class="p">]):</span>
+    <span class="n">m</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">X</span><span class="p">,</span> <span class="n">y</span><span class="p">);</span> <span class="n">ax</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">xx</span><span class="p">,</span> <span class="n">m</span><span class="o">.</span><span class="n">predict</span><span class="p">(</span><span class="n">xx</span><span class="p">),</span> <span class="n">color</span><span class="o">=</span><span class="n">renk</span><span class="p">,</span> <span class="n">lw</span><span class="o">=</span><span class="mf">2.2</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="n">name</span><span class="p">)</span>
+    <span class="n">p</span> <span class="o">=</span> <span class="n">m</span><span class="o">.</span><span class="n">predict</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([[</span><span class="mf">0.0</span><span class="p">],</span> <span class="p">[</span><span class="mf">1.0</span><span class="p">]]));</span> <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">:</span><span class="s2">18s</span><span class="si">}</span><span class="s2">: M_V = </span><span class="si">{</span><span class="n">p</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2"> + </span><span class="si">{</span><span class="n">p</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">p</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2"> (B − V)"</span><span class="p">)</span>
+<span class="n">p</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">polyfit</span><span class="p">(</span><span class="n">nearby</span><span class="o">.</span><span class="n">ci</span><span class="p">[</span><span class="n">main_sequence</span><span class="p">],</span> <span class="n">y</span><span class="p">[</span><span class="n">main_sequence</span><span class="p">],</span> <span class="mi">1</span><span class="p">);</span> <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"main sequence only : M_V = </span><span class="si">{</span><span class="n">p</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2"> + </span><span class="si">{</span><span class="n">p</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2"> (B − V)"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"N = </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">y</span><span class="p">)</span><span class="si">}</span><span class="s2">, main sequence: </span><span class="si">{</span><span class="n">main_sequence</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="n">ax</span><span class="o">.</span><span class="n">invert_yaxis</span><span class="p">();</span> <span class="n">ax</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="n">xlabel</span><span class="o">=</span><span class="s1">'B − V'</span><span class="p">,</span> <span class="n">ylabel</span><span class="o">=</span><span class="s1">'$M_V$'</span><span class="p">,</span> <span class="n">xlim</span><span class="o">=</span><span class="p">(</span><span class="mf">0.25</span><span class="p">,</span> <span class="mf">1.45</span><span class="p">));</span> <span class="n">ax</span><span class="o">.</span><span class="n">legend</span><span class="p">(</span><span class="n">loc</span><span class="o">=</span><span class="s1">'upper right'</span><span class="p">,</span> <span class="n">fontsize</span><span class="o">=</span><span class="mi">9</span><span class="p">);</span> <span class="n">plt</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="output_wrapper">
+<div class="output">
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_subarea output_stream output_stdout output_text">
+<pre>least squares     : M_V = 4.21 + 2.85 (B − V)
+Huber             : M_V = 1.55 + 5.06 (B − V)
+RANSAC            : M_V = 1.24 + 5.36 (B − V)
+main sequence only : M_V = 1.31 + 5.24 (B − V)
+N = 1109, main sequence: 632
+</pre>
+</div>
+</div>
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_png output_subarea">
+<img alt="Figure 1" src="../../../assets/lessons/astrostatistics/en-outliers-01.png" loading="lazy" data-fig="1"/>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c012"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<p>The main sequence chosen by spectra has a slope of 5.24. Least squares found 2.85: the white dwarfs below the line pulled the left end, where the hot stars are, down by about 2 magnitudes. On that side the line agrees with almost none of the main-sequence stars. Huber and RANSAC came very close to the correct answer without using the spectra.</p>
+<h3 id="Why-do-the-methods-behave-differently?">Why do the methods behave differently?</h3><p>The difference comes from the weight that each method gives to large residuals.</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c013">
+<div class="input">
+<div class="prompt input_prompt">In [6]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="n">r</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">linspace</span><span class="p">(</span><span class="o">-</span><span class="mi">6</span><span class="p">,</span> <span class="mi">6</span><span class="p">,</span> <span class="mi">400</span><span class="p">)</span>
+<span class="n">loss</span> <span class="o">=</span> <span class="p">{</span><span class="s1">'square'</span><span class="p">:</span> <span class="n">r</span><span class="o">**</span><span class="mi">2</span><span class="o">/</span><span class="mi">2</span><span class="p">,</span> <span class="s1">'Huber (k = 1.35)'</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">r</span><span class="p">)</span> <span class="o">&lt;</span> <span class="mf">1.35</span><span class="p">,</span> <span class="n">r</span><span class="o">**</span><span class="mi">2</span><span class="o">/</span><span class="mi">2</span><span class="p">,</span> <span class="mf">1.35</span><span class="o">*</span><span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">r</span><span class="p">)</span> <span class="o">-</span> <span class="mf">1.35</span><span class="o">**</span><span class="mi">2</span><span class="o">/</span><span class="mi">2</span><span class="p">),</span>
+         <span class="s1">'Student t (3 degrees of freedom)'</span><span class="p">:</span> <span class="mi">2</span><span class="o">*</span><span class="n">np</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="mi">1</span> <span class="o">+</span> <span class="n">r</span><span class="o">**</span><span class="mi">2</span><span class="o">/</span><span class="mi">3</span><span class="p">)}</span>
+<span class="n">fig</span><span class="p">,</span> <span class="n">axes</span> <span class="o">=</span> <span class="n">plt</span><span class="o">.</span><span class="n">subplots</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mi">13</span><span class="p">,</span> <span class="mf">4.4</span><span class="p">))</span>
+<span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">k</span> <span class="ow">in</span> <span class="n">loss</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+    <span class="n">axes</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">r</span><span class="p">,</span> <span class="n">k</span><span class="p">,</span> <span class="n">lw</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="n">name</span><span class="p">);</span> <span class="n">axes</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">r</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">gradient</span><span class="p">(</span><span class="n">k</span><span class="p">,</span> <span class="n">r</span><span class="p">),</span> <span class="n">lw</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="n">name</span><span class="p">)</span>
+<span class="n">axes</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="n">ylim</span><span class="o">=</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">12</span><span class="p">),</span> <span class="n">xlabel</span><span class="o">=</span><span class="s1">'residual / σ'</span><span class="p">,</span> <span class="n">title</span><span class="o">=</span><span class="s1">'contribution to the sum (loss)'</span><span class="p">);</span> <span class="n">axes</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">legend</span><span class="p">(</span><span class="n">fontsize</span><span class="o">=</span><span class="mi">9</span><span class="p">)</span>
+<span class="n">axes</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="n">ylim</span><span class="o">=</span><span class="p">(</span><span class="o">-</span><span class="mi">5</span><span class="p">,</span> <span class="mi">5</span><span class="p">),</span> <span class="n">xlabel</span><span class="o">=</span><span class="s1">'residual / σ'</span><span class="p">,</span> <span class="n">title</span><span class="o">=</span><span class="s1">'pull of the point on the line'</span><span class="p">);</span> <span class="n">plt</span><span class="o">.</span><span class="n">tight_layout</span><span class="p">();</span> <span class="n">plt</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="output_wrapper">
+<div class="output">
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_png output_subarea">
+<img alt="Figure 2" src="../../../assets/lessons/astrostatistics/en-outliers-02.png" loading="lazy" data-fig="2"/>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c014"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<p>The plot on the right shows how strongly a point pulls the line. In least squares this pull grows without limit with distance. In Huber it stays constant beyond a certain distance. For the Student $t$ distribution it decreases: a very distant point has almost no effect.</p>
+<p>Each of these is an assumption about the measurement errors. Least squares assumes normally distributed errors; in such a distribution a deviation of $6\sigma$ is almost impossible, so the line is forced to move towards that point. If you choose a distribution with heavier tails, distant points are treated as ordinary.</p>
+<p>Robust methods have a limit: they all assume that <strong>the majority</strong> of the points follow the relation we are looking for.</p>
+<h2 id="4.-Modelling-the-outliers-too">4. Modelling the outliers too</h2><p>Sometimes we know where the outliers come from. Then we can include them in the model instead of removing them.</p>
+<p>Most Cepheids in the Large Magellanic Cloud pulsate in the <strong>fundamental mode</strong>. Some of them pulsate in the <strong>first overtone</strong>: they are brighter at the same period and lie on a separate line. Suppose that 200 first-overtone stars, whose mode was misidentified, were mixed into a list of fundamental-mode Cepheids. The OGLE catalogue gives the mode of every star, so we can create this situation with real stars.</p>
+<p>We use the Wesenheit magnitude, which is not affected by interstellar extinction: $W_I = I - 1.55\,(V-I)$. The model is a mixture of three components:</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th>Component</th>
+<th>Fraction</th>
+<th>Distribution</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Fundamental mode</td>
+<td>the rest</td>
+<td>Around the line, with scatter $s$</td>
+</tr>
+<tr>
+<td>First overtone</td>
+<td>$f_1$</td>
+<td>Shifted from the line by $\Delta$, with scatter $s_1$</td>
+</tr>
+<tr>
+<td>Other outliers</td>
+<td>$f_2$</td>
+<td>Around the line, but wide: $s_2$</td>
+</tr>
+</tbody>
+</table></div>
+<p>$$ p(W_i) = (1-f_1-f_2)\,\mathcal{N}(\mu_i,\ s) + f_1\,\mathcal{N}(\mu_i+\Delta,\ s_1) + f_2\,\mathcal{N}(\mu_i,\ s_2), \qquad \mu_i = a\,x_i+b,\quad x = \log P - 1 $$</p>
+<p>The third component is needed because some of the fundamental-mode stars themselves lie far from the line, for example those whose light is blended with that of a neighbouring star. We find all parameters by maximum likelihood.</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c015">
+<div class="input">
+<div class="prompt input_prompt">In [7]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="n">cepheid</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">read_csv</span><span class="p">(</span><span class="n">data_file</span><span class="p">(</span><span class="s1">'ogle_sefeidler.csv'</span><span class="p">))</span>
+<span class="n">cepheid</span><span class="p">[</span><span class="s1">'x'</span><span class="p">],</span> <span class="n">cepheid</span><span class="p">[</span><span class="s1">'W'</span><span class="p">]</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">log10</span><span class="p">(</span><span class="n">cepheid</span><span class="o">.</span><span class="n">period</span><span class="p">)</span> <span class="o">-</span> <span class="mi">1</span><span class="p">,</span> <span class="n">cepheid</span><span class="o">.</span><span class="n">I</span> <span class="o">-</span> <span class="mf">1.55</span><span class="o">*</span><span class="p">(</span><span class="n">cepheid</span><span class="o">.</span><span class="n">V</span> <span class="o">-</span> <span class="n">cepheid</span><span class="o">.</span><span class="n">I</span><span class="p">)</span>
+<span class="n">fundamental</span><span class="p">,</span> <span class="n">overtone</span> <span class="o">=</span> <span class="n">cepheid</span><span class="p">[</span><span class="n">cepheid</span><span class="p">[</span><span class="s1">'mode'</span><span class="p">]</span> <span class="o">==</span> <span class="s1">'F'</span><span class="p">],</span> <span class="n">cepheid</span><span class="p">[</span><span class="n">cepheid</span><span class="p">[</span><span class="s1">'mode'</span><span class="p">]</span> <span class="o">==</span> <span class="s1">'1O'</span><span class="p">]</span>
+<span class="n">mixed</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">concat</span><span class="p">([</span><span class="n">fundamental</span><span class="p">,</span> <span class="n">overtone</span><span class="o">.</span><span class="n">sample</span><span class="p">(</span><span class="mi">200</span><span class="p">,</span> <span class="n">random_state</span><span class="o">=</span><span class="mi">3</span><span class="p">)])</span><span class="o">.</span><span class="n">reset_index</span><span class="p">(</span><span class="n">drop</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="n">x</span><span class="p">,</span> <span class="n">W</span> <span class="o">=</span> <span class="n">mixed</span><span class="o">.</span><span class="n">x</span><span class="o">.</span><span class="n">values</span><span class="p">,</span> <span class="n">mixed</span><span class="o">.</span><span class="n">W</span><span class="o">.</span><span class="n">values</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">bilesenler</span><span class="p">(</span><span class="n">p</span><span class="p">):</span>
+    <span class="n">a</span><span class="p">,</span> <span class="n">b</span><span class="p">,</span> <span class="n">D</span><span class="p">,</span> <span class="n">f1</span><span class="p">,</span> <span class="n">f2</span><span class="p">,</span> <span class="o">*</span><span class="n">log_s</span> <span class="o">=</span> <span class="n">p</span>
+    <span class="n">s0</span><span class="p">,</span> <span class="n">s1</span><span class="p">,</span> <span class="n">s2</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="n">log_s</span><span class="p">)</span>
+    <span class="n">mu</span> <span class="o">=</span> <span class="n">a</span><span class="o">*</span><span class="n">x</span> <span class="o">+</span> <span class="n">b</span>
+    <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([(</span><span class="mi">1</span> <span class="o">-</span> <span class="n">f1</span> <span class="o">-</span> <span class="n">f2</span><span class="p">)</span><span class="o">*</span><span class="n">stats</span><span class="o">.</span><span class="n">norm</span><span class="o">.</span><span class="n">pdf</span><span class="p">(</span><span class="n">W</span><span class="p">,</span> <span class="n">mu</span><span class="p">,</span> <span class="n">s0</span><span class="p">),</span> <span class="n">f1</span><span class="o">*</span><span class="n">stats</span><span class="o">.</span><span class="n">norm</span><span class="o">.</span><span class="n">pdf</span><span class="p">(</span><span class="n">W</span><span class="p">,</span> <span class="n">mu</span> <span class="o">+</span> <span class="n">D</span><span class="p">,</span> <span class="n">s1</span><span class="p">),</span> <span class="n">f2</span><span class="o">*</span><span class="n">stats</span><span class="o">.</span><span class="n">norm</span><span class="o">.</span><span class="n">pdf</span><span class="p">(</span><span class="n">W</span><span class="p">,</span> <span class="n">mu</span><span class="p">,</span> <span class="n">s2</span><span class="p">)])</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">eksi_logL</span><span class="p">(</span><span class="n">p</span><span class="p">):</span>
+    <span class="k">return</span> <span class="o">-</span><span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="n">bilesenler</span><span class="p">(</span><span class="n">p</span><span class="p">)</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span> <span class="o">+</span> <span class="mf">1e-300</span><span class="p">))</span> <span class="k">if</span> <span class="n">p</span><span class="p">[</span><span class="mi">3</span><span class="p">]</span> <span class="o">&gt;</span> <span class="mi">0</span> <span class="ow">and</span> <span class="n">p</span><span class="p">[</span><span class="mi">4</span><span class="p">]</span> <span class="o">&gt;</span> <span class="mi">0</span> <span class="ow">and</span> <span class="n">p</span><span class="p">[</span><span class="mi">3</span><span class="p">]</span> <span class="o">+</span> <span class="n">p</span><span class="p">[</span><span class="mi">4</span><span class="p">]</span> <span class="o">&lt;</span> <span class="mi">1</span> <span class="k">else</span> <span class="n">np</span><span class="o">.</span><span class="n">inf</span>
+
+<span class="n">ilk</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">polyfit</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">W</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>                              <span class="c1"># starting point: least squares</span>
+<span class="n">result</span> <span class="o">=</span> <span class="n">minimize</span><span class="p">(</span><span class="n">eksi_logL</span><span class="p">,</span> <span class="p">[</span><span class="o">*</span><span class="n">ilk</span><span class="p">,</span> <span class="o">-</span><span class="mf">0.5</span><span class="p">,</span> <span class="mf">0.1</span><span class="p">,</span> <span class="mf">0.05</span><span class="p">,</span> <span class="o">*</span><span class="n">np</span><span class="o">.</span><span class="n">log</span><span class="p">([</span><span class="mf">0.1</span><span class="p">,</span> <span class="mf">0.1</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">])],</span> <span class="n">method</span><span class="o">=</span><span class="s1">'Nelder-Mead'</span><span class="p">,</span>
+                 <span class="n">options</span><span class="o">=</span><span class="nb">dict</span><span class="p">(</span><span class="n">maxiter</span><span class="o">=</span><span class="mi">20000</span><span class="p">,</span> <span class="n">maxfev</span><span class="o">=</span><span class="mi">20000</span><span class="p">,</span> <span class="n">adaptive</span><span class="o">=</span><span class="kc">True</span><span class="p">))</span>
+<span class="n">a</span><span class="p">,</span> <span class="n">b</span><span class="p">,</span> <span class="n">D</span><span class="p">,</span> <span class="n">f1</span><span class="p">,</span> <span class="n">f2</span> <span class="o">=</span> <span class="n">result</span><span class="o">.</span><span class="n">x</span><span class="p">[:</span><span class="mi">5</span><span class="p">]</span>
+<span class="n">ref</span> <span class="o">=</span> <span class="n">HuberRegressor</span><span class="p">()</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">fundamental</span><span class="p">[[</span><span class="s1">'x'</span><span class="p">]]</span><span class="o">.</span><span class="n">values</span><span class="p">,</span> <span class="n">fundamental</span><span class="o">.</span><span class="n">W</span><span class="p">)</span>
+<span class="n">h</span> <span class="o">=</span> <span class="n">HuberRegressor</span><span class="p">()</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">x</span><span class="p">[:,</span> <span class="kc">None</span><span class="p">],</span> <span class="n">W</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"                                                    a        b"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"fundamental-mode stars only (correct answer)     </span><span class="si">{</span><span class="n">ref</span><span class="o">.</span><span class="n">coef_</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2">   </span><span class="si">{</span><span class="n">ref</span><span class="o">.</span><span class="n">intercept_</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"least squares, mixed sample                     </span><span class="si">{</span><span class="n">ilk</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2">   </span><span class="si">{</span><span class="n">ilk</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Huber, mixed sample                             </span><span class="si">{</span><span class="n">h</span><span class="o">.</span><span class="n">coef_</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2">   </span><span class="si">{</span><span class="n">h</span><span class="o">.</span><span class="n">intercept_</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"mixture model                                   </span><span class="si">{</span><span class="n">a</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2">   </span><span class="si">{</span><span class="n">b</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="se">\n</span><span class="s2">Δ = </span><span class="si">{</span><span class="n">D</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">,  f1 = </span><span class="si">{</span><span class="n">f1</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2"> (true </span><span class="si">{</span><span class="mi">200</span><span class="o">/</span><span class="nb">len</span><span class="p">(</span><span class="n">W</span><span class="p">)</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2">),  f2 = </span><span class="si">{</span><span class="n">f2</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2">,  (s, s1, s2) ="</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">x</span><span class="p">[</span><span class="mi">5</span><span class="p">:])</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="mi">3</span><span class="p">))</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="output_wrapper">
+<div class="output">
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_subarea output_stream output_stdout output_text">
+<pre>                                                    a        b
+fundamental-mode stars only (correct answer)     -3.319   12.576
+least squares, mixed sample                     -3.079   12.621
+Huber, mixed sample                             -3.198   12.612
+mixture model                                   -3.324   12.575
+
+Δ = -0.55,  f1 = 0.088 (true 0.100),  f2 = 0.079,  (s, s1, s2) = [0.075 0.08  0.461]
+</pre>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c016"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<p>This time Huber was not enough: its slope is off by 0.12. There are two reasons. All first-overtone stars lie on <strong>the same side</strong> of the line, so their effects do not cancel. Most of them also lie at short periods, at one end of the plot; points at the end change the slope more than those in the middle.</p>
+<p>The mixture model found the correct answer. It also gave the fraction of the first-overtone stars and their shift: they are about 0.55 magnitudes brighter at the same period.</p>
+<p>The model also computes a <strong>membership probability</strong> for each star. We do not have to divide the points into "outlier" and "not outlier".</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c017">
+<div class="input">
+<div class="prompt input_prompt">In [8]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="n">p</span> <span class="o">=</span> <span class="n">bilesenler</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">x</span><span class="p">)</span>
+<span class="n">probability</span> <span class="o">=</span> <span class="n">p</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="o">/</span><span class="n">p</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+<span class="n">ust_mu</span> <span class="o">=</span> <span class="p">(</span><span class="n">mixed</span><span class="p">[</span><span class="s1">'mode'</span><span class="p">]</span> <span class="o">==</span> <span class="s1">'1O'</span><span class="p">)</span><span class="o">.</span><span class="n">values</span>
+<span class="n">fig</span><span class="p">,</span> <span class="n">ax</span> <span class="o">=</span> <span class="n">plt</span><span class="o">.</span><span class="n">subplots</span><span class="p">(</span><span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mf">9.5</span><span class="p">,</span> <span class="mf">5.5</span><span class="p">))</span>
+<span class="n">c</span> <span class="o">=</span> <span class="n">ax</span><span class="o">.</span><span class="n">scatter</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">W</span><span class="p">,</span> <span class="n">c</span><span class="o">=</span><span class="n">probability</span><span class="p">,</span> <span class="n">s</span><span class="o">=</span><span class="mi">9</span><span class="p">,</span> <span class="n">cmap</span><span class="o">=</span><span class="s1">'coolwarm'</span><span class="p">);</span> <span class="n">plt</span><span class="o">.</span><span class="n">colorbar</span><span class="p">(</span><span class="n">c</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="s1">'probability of first overtone'</span><span class="p">)</span>
+<span class="n">xx</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="o">-</span><span class="mf">1.2</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">]);</span> <span class="n">ax</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">xx</span><span class="p">,</span> <span class="n">a</span><span class="o">*</span><span class="n">xx</span> <span class="o">+</span> <span class="n">b</span><span class="p">,</span> <span class="s1">'k'</span><span class="p">,</span> <span class="n">lw</span><span class="o">=</span><span class="mf">1.8</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="s1">'mixture model'</span><span class="p">);</span> <span class="n">ax</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">xx</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">polyval</span><span class="p">(</span><span class="n">ilk</span><span class="p">,</span> <span class="n">xx</span><span class="p">),</span> <span class="s1">'C2--'</span><span class="p">,</span> <span class="n">lw</span><span class="o">=</span><span class="mf">1.8</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="s1">'least squares'</span><span class="p">)</span>
+<span class="n">ax</span><span class="o">.</span><span class="n">invert_yaxis</span><span class="p">();</span> <span class="n">ax</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="n">xlabel</span><span class="o">=</span><span class="s1">'log P − 1'</span><span class="p">,</span> <span class="n">ylabel</span><span class="o">=</span><span class="s1">'$W_I$'</span><span class="p">);</span> <span class="n">ax</span><span class="o">.</span><span class="n">legend</span><span class="p">();</span> <span class="n">plt</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
+
+<span class="n">s</span> <span class="o">=</span> <span class="n">probability</span> <span class="o">&gt;</span> <span class="mf">0.5</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"stars with probability above 0.5: </span><span class="si">{</span><span class="n">s</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span><span class="si">}</span><span class="s2">;  really first overtone: </span><span class="si">{</span><span class="p">(</span><span class="n">s</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="n">ust_mu</span><span class="p">)</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"first-overtone stars missed: </span><span class="si">{</span><span class="p">(</span><span class="o">~</span><span class="n">s</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="n">ust_mu</span><span class="p">)</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="output_wrapper">
+<div class="output">
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_png output_subarea">
+<img alt="Figure 3" src="../../../assets/lessons/astrostatistics/en-outliers-03.png" loading="lazy" data-fig="3"/>
+</div>
+</div>
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_subarea output_stream output_stdout output_text">
+<pre>stars with probability above 0.5: 198;  really first overtone: 183
+first-overtone stars missed: 17
+</pre>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c018"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<p>Of the 200 first-overtone stars, 183 were found without using any information about the mode. Fifteen stars with a probability above 0.5 are in fact in the fundamental mode: they may look bright because the light of a neighbouring star is blended with theirs. For stars near the border the model is undecided and gives a value between 0 and 1. This is an honest summary of the information we have.</p>
+<p>The price of the mixture model is an assumption about the distribution of the outliers. If you do not know where they come from, start with a method such as Huber and check the result on a plot.</p>
+<h2 id="5.-Look-before-you-delete">5. Look before you delete</h2><p>In the third section we treated the stars that did not fit the main sequence as obstacles. Now let us see what these points are.</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c019">
+<div class="input">
+<div class="prompt input_prompt">In [9]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="n">residual</span> <span class="o">=</span> <span class="n">nearby</span><span class="o">.</span><span class="n">absmag</span> <span class="o">-</span> <span class="n">models</span><span class="p">[</span><span class="s1">'RANSAC'</span><span class="p">]</span><span class="o">.</span><span class="n">predict</span><span class="p">(</span><span class="n">X</span><span class="p">)</span>
+<span class="n">sutun</span> <span class="o">=</span> <span class="p">[</span><span class="s1">'proper'</span><span class="p">,</span> <span class="s1">'dist'</span><span class="p">,</span> <span class="s1">'spect'</span><span class="p">,</span> <span class="s1">'ci'</span><span class="p">,</span> <span class="s1">'mag'</span><span class="p">,</span> <span class="s1">'absmag'</span><span class="p">]</span>
+<span class="n">found</span> <span class="o">=</span> <span class="n">nearby</span><span class="o">.</span><span class="n">assign</span><span class="p">(</span><span class="n">residual</span><span class="o">=</span><span class="n">residual</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="mi">1</span><span class="p">))</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"More than 3 magnitudes from the RANSAC line: </span><span class="si">{</span><span class="p">(</span><span class="n">residual</span><span class="o">.</span><span class="n">abs</span><span class="p">()</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mi">3</span><span class="p">)</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span><span class="si">}</span><span class="s2"> stars; white dwarfs (spectral type D): </span><span class="si">{</span><span class="p">(</span><span class="n">nearby</span><span class="o">.</span><span class="n">spect</span><span class="o">.</span><span class="n">str</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s1">'D'</span><span class="p">,</span><span class="w"> </span><span class="n">na</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="p">(</span><span class="n">residual</span><span class="o">.</span><span class="n">abs</span><span class="p">()</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mi">3</span><span class="p">))</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">The six brightest relative to the line"</span><span class="p">);</span> <span class="nb">print</span><span class="p">(</span><span class="n">found</span><span class="o">.</span><span class="n">nsmallest</span><span class="p">(</span><span class="mi">6</span><span class="p">,</span> <span class="s1">'residual'</span><span class="p">)[</span><span class="n">sutun</span> <span class="o">+</span> <span class="p">[</span><span class="s1">'residual'</span><span class="p">]]</span><span class="o">.</span><span class="n">to_string</span><span class="p">(</span><span class="n">index</span><span class="o">=</span><span class="kc">False</span><span class="p">))</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">The six faintest relative to the line"</span><span class="p">);</span> <span class="nb">print</span><span class="p">(</span><span class="n">found</span><span class="o">.</span><span class="n">nlargest</span><span class="p">(</span><span class="mi">6</span><span class="p">,</span> <span class="s1">'residual'</span><span class="p">)[</span><span class="n">sutun</span> <span class="o">+</span> <span class="p">[</span><span class="s1">'residual'</span><span class="p">]]</span><span class="o">.</span><span class="n">fillna</span><span class="p">(</span><span class="s1">'–'</span><span class="p">)</span><span class="o">.</span><span class="n">to_string</span><span class="p">(</span><span class="n">index</span><span class="o">=</span><span class="kc">False</span><span class="p">))</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="output_wrapper">
+<div class="output">
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_subarea output_stream output_stdout output_text">
+<pre>More than 3 magnitudes from the RANSAC line: 133 stars; white dwarfs (spectral type D): 76
+
+The six brightest relative to the line
+   proper    dist    spect    ci   mag  absmag  residual
+ Arcturus 11.2575   K2IIIp 1.239 -0.05  -0.307      -8.2
+    Hamal 20.1776    K2III 1.151  2.01   0.486      -6.9
+Unukalhai 22.6757    K2III 1.167  2.63   0.852      -6.6
+  Larawag 19.5351   K2IIIb 1.144  2.29   0.836      -6.5
+  Capella 13.1234 M1: comp 0.795  0.08  -0.510      -6.0
+  Aljanah 22.2916    K0III 1.021  2.48   0.739      -6.0
+
+The six faintest relative to the line
+proper    dist spect   ci   mag  absmag  residual
+     –  6.1425  DXP9 0.40 14.15  15.208      11.8
+     – 18.3150   DA8 0.32 15.68  14.366      11.4
+     – 22.5734  DA s 0.38 16.13  14.362      11.1
+     – 17.7620   DQ8 0.31 15.19  13.943      11.0
+     – 12.0048   DA6 0.32 14.31  13.913      11.0
+     –  9.5147   DQ7 0.33 13.77  13.878      10.9
+</pre>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c020"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<p>Those above the line are <strong>giants</strong>, stars that have used up much of their fuel and expanded; among them are some of the brightest stars in the sky, such as Arcturus and Capella. Those at the very bottom are <strong>white dwarfs</strong>: their spectral types begin with D. At the beginning of the twentieth century these stars really were outliers. 40 Eridani B was far fainter than expected although it shines with white light. The explanation of this disagreement was the discovery of a kind of star with the size of the Earth but the mass of the Sun.</p>
+<p>For some of the remaining outliers the catalogue itself may be wrong. For example, in a star of spectral type F that lies 4 magnitudes below the main sequence, one of the distance, the magnitude or the spectral type is probably in error. So all three causes are present in the same plot: a wrong measurement, another population and a rare object.</p>
+<h2 id="6.-Summary">6. Summary</h2><div class="table-scroll"><table>
+<thead>
+<tr>
+<th>Situation</th>
+<th>Method</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A single quantity, few points</td>
+<td>Robust $z$ with the median and MAD; the ESD test</td>
+</tr>
+<tr>
+<td>A large sample</td>
+<td>Choose the limit according to $N$</td>
+</tr>
+<tr>
+<td>Fitting a line, outliers on both sides</td>
+<td>Huber</td>
+</tr>
+<tr>
+<td>Fitting a line, very distant outliers</td>
+<td>RANSAC</td>
+</tr>
+<tr>
+<td>The origin of the outliers is known</td>
+<td>Mixture model</td>
+</tr>
+</tbody>
+</table></div>
+<p>When you work with outliers:</p>
+<ol>
+<li><strong>Plot first.</strong> No method replaces the plot.</li>
+<li><strong>Look for the cause.</strong> Check the image, the spectrum or the catalogue flags.</li>
+<li><strong>Set the rule in advance.</strong> Removing a point because you do not like the result means choosing the result yourself.</li>
+<li><strong>Report it.</strong> State how many points you removed, with which criterion, and also the result before removing them.</li>
+</ol>
+<h2 id="7.-Exercises">7. Exercises</h2><ol>
+<li>In the example of the first section increase the number of bad measurements from 3 to 9 and put them all around 16 km/s. Does robust $z$ still work? What happens with 11 bad measurements?</li>
+<li>Run the ESD test with <code>max_n=2</code>. Can the third outlier be found? Why is it safer to choose this number somewhat large?</li>
+<li>In the third section set the <code>residual_threshold</code> of RANSAC to 0.3 and to 5. How does the line change?</li>
+<li>Remove the white dwarfs using their spectral type and repeat least squares. How much do the remaining giants affect the result?</li>
+<li>In the fourth section increase the number of first-overtone stars from 200 to 800. How does the difference between Huber and the mixture model change?</li>
+<li>Remove the third component from the mixture model ($f_2 = 0$). What happens to $f_1$ and $\Delta$? Why?</li>
+<li><em>(Research)</em> Clip the residuals of the Cepheids with <code>astropy.stats.sigma_clip</code> at limits of $3\sigma$ and $5\sigma$. How much does the slope depend on the clipping limit?</li>
+</ol>
+<h2 id="Data-sources-and-references">Data sources and references</h2><ul>
+<li><strong>Nearby stars</strong> (<code>hyg_yildizlar.csv.gz</code>): <a href="https://github.com/astronexus/HYG-Database">HYG Database v4.1</a>, D. Nash, CC BY-SA 4.0; parallaxes: van Leeuwen, F. 2007, <em>A&amp;A</em>, 474, 653, <a href="https://doi.org/10.1051/0004-6361:20078357">doi:10.1051/0004-6361:20078357</a>.</li>
+<li><strong>Cepheids</strong> (<code>ogle_sefeidler.csv</code>): Soszyński, I. et al. 2008, <em>Acta Astronomica</em>, 58, 163; <a href="https://cdsarc.cds.unistra.fr/viz-bin/cat/J/AcA/58/163">VizieR J/AcA/58/163</a>.</li>
+<li>The radial velocities in the first section were generated for this lesson.</li>
+<li>Huber, P. J. 1964, <em>Ann. Math. Statist.</em>, 35, 73, <a href="https://doi.org/10.1214/aoms/1177703732">doi:10.1214/aoms/1177703732</a>.</li>
+<li>Rosner, B. 1983, <em>Technometrics</em>, 25, 165, <a href="https://doi.org/10.1080/00401706.1983.10487848">doi:10.1080/00401706.1983.10487848</a> (generalised ESD test).</li>
+<li>Fischler, M. A., Bolles, R. C. 1981, <em>Commun. ACM</em>, 24, 381, <a href="https://doi.org/10.1145/358669.358692">doi:10.1145/358669.358692</a> (RANSAC).</li>
+<li>Hogg, D. W., Bovy, J., Lang, D. 2010, <a href="https://arxiv.org/abs/1008.4686">arXiv:1008.4686</a> (fitting a line while modelling the outliers).</li>
+</ul>
+</div>
+</div>
+</div>
+
+</article><div id="article-nav" class="article-nav"></div></main><div id="site-footer"></div>
+<script src="../../../assets/catalog.js"></script><script src="../../../assets/site.js"></script>
+<script>window.MathJax={tex:{inlineMath:[["$","$"]],displayMath:[["$$","$$"]]}};</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js" async></script></body></html>

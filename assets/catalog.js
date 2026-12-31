@@ -8,7 +8,7 @@ window.SIDERA_CATALOG = [
   {
     id: "astrostatistics", title: {en:"Astrostatistics",tr:"Astroistatistik"},
     description: {en:"Understand astronomical measurements, quantify uncertainty, and draw physical conclusions from data.",tr:"Astronomik ölçümleri anlamak, belirsizlikleri nicelleştirmek ve veriden fiziksel çıkarım yapmak."},
-    topics: {en:["Observations","Uncertainty","Inference","Time series"],tr:["Gözlemler","Belirsizlik","Çıkarım","Zaman serileri"]},
+    topics: {en:["Observations","Uncertainty","Model fitting","Selection effects"],tr:["Gözlemler","Belirsizlik","Model uydurma","Seçilim etkileri"]},
     level: {en:"Foundations to advanced",tr:"Başlangıçtan ileri düzeye"},
     status:"published", kind:"spectrum",
     overview: {en:"Astronomy is rich in observational data. This course builds the foundations of statistical inference using astronomical examples, then connects the methods to practical questions in astrophysics.",tr:"Astronomi gözlemsel veri bakımından zengin bir bilimdir. Bu ders, astronomik örneklerle istatistiksel çıkarımın temellerini kurar ve yöntemleri astrofizikteki uygulamalı sorularla ilişkilendirir."},
@@ -84,25 +84,40 @@ window.SIDERA_CATALOG = [
        path:"courses/astrostatistics/model-fitting/",
        notebook:{en:"materials/astrostatistics/en/10_Model_Fitting_Regression.ipynb",tr:"materials/astrostatistics/tr/10_Model_Uydurma_Regresyon.ipynb"},
        colab:{en:"https://colab.research.google.com/github/sidera-hub/sidera-hub.github.io/blob/main/materials/astrostatistics/en/10_Model_Fitting_Regression.ipynb",tr:"https://colab.research.google.com/github/sidera-hub/sidera-hub.github.io/blob/main/materials/astrostatistics/tr/10_Model_Uydurma_Regresyon.ipynb"}},
-      {id:"measurement-errors",status:"external",type:"notebook",title:{en:"Measurement Errors and Distributions",tr:"Ölçüm Hataları ve Dağılımlar"},
-       description:{en:"Descriptive statistics, Poisson noise, error propagation, Gaussian distributions, weighted means and sigma clipping.",tr:"Betimsel istatistik, Poisson gürültüsü, hata yayılımı, Gauss dağılımı, ağırlıklı ortalama ve sigma kırpma."},
-       level:{en:"Foundations",tr:"Temel düzey"},data:{en:"Real observations · SDSS DR17",tr:"Gerçek gözlemler · SDSS DR17"},
-       externalUrl:"https://nfilizak.github.io/tr/dersler/istatistik-1/",
-       colab:"https://colab.research.google.com/github/nfilizak/astro-python/blob/main/lessons/istatistik/01_hatalar_ve_dagilimlar.ipynb",
-       github:"https://github.com/nfilizak/astro-python/blob/main/lessons/istatistik/01_hatalar_ve_dagilimlar.ipynb",
-       language:"tr"}
-    ],
-    roadmap: {en:["Bayesian inference","Time-domain analysis"],tr:["Bayesçi çıkarım","Zaman serilerinin analizi"]}
+      {id:"outliers",status:"published",type:"notebook",core:true,title:{en:"Outliers and Robust Fitting",tr:"Aykırı Değerler ve Dayanıklı Uydurma"},
+       description:{en:"Robust z, the ESD test, Huber, RANSAC and mixture models: should outliers be deleted or studied?",tr:"Dayanıklı z, ESD testi, Huber, RANSAC ve karışım modelleri: aykırı noktalar silinmeli mi, incelenmeli mi?"},
+       level:{en:"Advanced",tr:"İleri düzey"},data:{en:"Real data and simulations · HYG, OGLE-III",tr:"Gerçek veri ve benzetim · HYG, OGLE-III"},
+       path:"courses/astrostatistics/outliers/",
+       notebook:{en:"materials/astrostatistics/en/11_Outliers_Robust_Fitting.ipynb",tr:"materials/astrostatistics/tr/11_Aykiri_Degerler.ipynb"},
+       colab:{en:"https://colab.research.google.com/github/sidera-hub/sidera-hub.github.io/blob/main/materials/astrostatistics/en/11_Outliers_Robust_Fitting.ipynb",tr:"https://colab.research.google.com/github/sidera-hub/sidera-hub.github.io/blob/main/materials/astrostatistics/tr/11_Aykiri_Degerler.ipynb"}},
+      {id:"measurement-uncertainties",status:"published",type:"notebook",core:true,title:{en:"Measurement Uncertainties and Error Models",tr:"Ölçüm Belirsizlikleri ve Hata Modelleri"},
+       description:{en:"Systematic errors, covariance, errors on both axes and intrinsic scatter with SDSS stars, Gaia quasars and exoplanets.",tr:"Sistematik hatalar, kovaryans, iki eksende hata ve gerçek saçılma: SDSS yıldızları, Gaia kuazarları ve ötegezegenlerle."},
+       level:{en:"Advanced",tr:"İleri düzey"},data:{en:"Real data and simulations · SDSS DR17, Gaia DR3, OGLE-III, NASA Exoplanet Archive",tr:"Gerçek veri ve benzetim · SDSS DR17, Gaia DR3, OGLE-III, NASA Exoplanet Archive"},
+       path:"courses/astrostatistics/measurement-uncertainties/",
+       notebook:{en:"materials/astrostatistics/en/12_Measurement_Uncertainties.ipynb",tr:"materials/astrostatistics/tr/12_Olcum_Belirsizlikleri.ipynb"},
+       colab:{en:"https://colab.research.google.com/github/sidera-hub/sidera-hub.github.io/blob/main/materials/astrostatistics/en/12_Measurement_Uncertainties.ipynb",tr:"https://colab.research.google.com/github/sidera-hub/sidera-hub.github.io/blob/main/materials/astrostatistics/tr/12_Olcum_Belirsizlikleri.ipynb"}},
+      {id:"selection-effects",status:"published",type:"notebook",core:true,title:{en:"Selection Effects, Censored and Truncated Data",tr:"Seçilim Etkileri, Sansürlü ve Kesik Veri"},
+       description:{en:"Completeness, Eddington bias, 1/Vmax, upper limits and Kaplan–Meier: take the objects you did not see into account.",tr:"Tamlık, Eddington yanlılığı, 1/Vmax, üst sınırlar ve Kaplan–Meier: görülmeyen cisimleri hesaba katın."},
+       level:{en:"Advanced",tr:"İleri düzey"},data:{en:"Real data and simulations · SDSS DR17, Santos et al. 2004",tr:"Gerçek veri ve benzetim · SDSS DR17, Santos ve ark. 2004"},
+       path:"courses/astrostatistics/selection-effects/",
+       notebook:{en:"materials/astrostatistics/en/13_Selection_Effects.ipynb",tr:"materials/astrostatistics/tr/13_Secilim_Etkileri.ipynb"},
+       colab:{en:"https://colab.research.google.com/github/sidera-hub/sidera-hub.github.io/blob/main/materials/astrostatistics/en/13_Selection_Effects.ipynb",tr:"https://colab.research.google.com/github/sidera-hub/sidera-hub.github.io/blob/main/materials/astrostatistics/tr/13_Secilim_Etkileri.ipynb"}}
+    ]
+  },
+  {
+    id:"bayesian-inference",title:{en:"Bayesian Inference and MCMC",tr:"Bayesçi Çıkarım ve MCMC"},
+    description:{en:"Estimate parameters with their uncertainties: Bayes' theorem, MCMC sampling, model comparison and the orbit of a planet.",tr:"Parametreleri belirsizlikleriyle birlikte tahmin edin: Bayes teoremi, MCMC, model karşılaştırma ve bir gezegenin yörüngesi."},
+    topics:{en:["Bayes' theorem","MCMC","Model comparison"],tr:["Bayes teoremi","MCMC","Model karşılaştırma"]},status:"planned",kind:"spectrum"
+  },
+  {
+    id:"time-series",title:{en:"Time Series Analysis in Astronomy",tr:"Astronomide Zaman Serisi Analizi"},
+    description:{en:"Study how sources change in time: stellar pulsations, planetary transits and the variability of quasars.",tr:"Kaynakların zamanla nasıl değiştiğini inceleyin: yıldız titreşimleri, gezegen geçişleri ve kuazar değişkenliği."},
+    topics:{en:["Periodograms","Transits","Red noise","Gaussian processes"],tr:["Periyodogram","Geçişler","Kırmızı gürültü","Gauss süreçleri"]},status:"planned",kind:"winter"
   },
   {
     id:"machine-learning",title:{en:"Machine Learning in Astronomy",tr:"Astronomide Makine Öğrenmesi"},
     description:{en:"Explore classification, regression, clustering and model evaluation with astronomical data.",tr:"Astronomik verilerle sınıflandırma, regresyon, kümeleme ve model değerlendirmeyi keşfedin."},
     topics:{en:["Classification","Regression","Clustering"],tr:["Sınıflandırma","Regresyon","Kümeleme"]},status:"planned",kind:"scatter"
-  },
-  {
-    id:"scientific-programming",title:{en:"Scientific Programming",tr:"Bilimsel Programlama"},
-    description:{en:"Develop reproducible scientific workflows with Python, notebooks and data visualisation.",tr:"Python, Jupyter defterleri ve veri görselleştirme ile tekrarlanabilir bilimsel iş akışları geliştirin."},
-    topics:{en:["Python","Jupyter","Visualisation"],tr:["Python","Jupyter","Görselleştirme"]},status:"planned",kind:"code"
   },
   {
     id:"astronomical-data-analysis",title:{en:"Astronomical Data Analysis",tr:"Astronomik Veri Analizi"},

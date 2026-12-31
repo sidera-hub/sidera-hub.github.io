@@ -90,6 +90,21 @@ LESSONS = [
          desc=dict(tr="lmfit ile Sefeidlerden uzaklık, 51 Pegasi'den gezegen: χ², artıklar, başlangıç değerleri ve aşırı uyum.",
                    en="A distance from Cepheids and a planet from 51 Pegasi with lmfit: χ², residuals, starting values and overfitting."),
          nb=dict(tr="10_Model_Uydurma_Regresyon.ipynb", en="10_Model_Fitting_Regression.ipynb")),
+    dict(id="outliers",
+         title=dict(tr="Aykırı Değerler ve Dayanıklı Uydurma", en="Outliers and Robust Fitting"),
+         desc=dict(tr="Dayanıklı z, ESD testi, Huber, RANSAC ve karışım modelleri: aykırı noktalar silinmeli mi, incelenmeli mi?",
+                   en="Robust z, the ESD test, Huber, RANSAC and mixture models: should outliers be deleted or studied?"),
+         nb=dict(tr="11_Aykiri_Degerler.ipynb", en="11_Outliers_Robust_Fitting.ipynb")),
+    dict(id="measurement-uncertainties",
+         title=dict(tr="Ölçüm Belirsizlikleri ve Hata Modelleri", en="Measurement Uncertainties and Error Models"),
+         desc=dict(tr="Sistematik hatalar, kovaryans, iki eksende hata ve gerçek saçılma: SDSS yıldızları, Gaia kuazarları ve ötegezegenlerle.",
+                   en="Systematic errors, covariance, errors on both axes and intrinsic scatter with SDSS stars, Gaia quasars and exoplanets."),
+         nb=dict(tr="12_Olcum_Belirsizlikleri.ipynb", en="12_Measurement_Uncertainties.ipynb")),
+    dict(id="selection-effects",
+         title=dict(tr="Seçilim Etkileri, Sansürlü ve Kesik Veri", en="Selection Effects, Censored and Truncated Data"),
+         desc=dict(tr="Tamlık, Eddington yanlılığı, 1/Vmax, üst sınırlar ve Kaplan–Meier: görülmeyen cisimleri hesaba katın.",
+                   en="Completeness, Eddington bias, 1/Vmax, upper limits and Kaplan–Meier: take the objects you did not see into account."),
+         nb=dict(tr="13_Secilim_Etkileri.ipynb", en="13_Selection_Effects.ipynb")),
 ]
 
 T = {
