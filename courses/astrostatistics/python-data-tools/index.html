@@ -1,0 +1,1473 @@
+<!doctype html>
+<!-- Bu sayfayı tools/build_astrostatistics.py üretir; elle değiştirmeyin. / Generated file; do not edit by hand. -->
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#101c30">
+<meta name="description" content="Read, filter and plot real star and quasar catalogues with NumPy, Pandas, Matplotlib and Astropy."><title>Astronomical Data with Python | SIDERA</title>
+<link rel="canonical" href="https://sidera-hub.github.io/courses/astrostatistics/python-data-tools/"><link rel="alternate" hreflang="tr" href="https://sidera-hub.github.io/tr/courses/astrostatistics/python-data-tools/">
+<link rel="icon" href="../../../assets/favicon.png" type="image/png"><link rel="stylesheet" href="../../../assets/style.css"><link rel="stylesheet" href="../../../assets/notebook.css"></head>
+<body data-lang="en" data-root="../../../" data-page="article" data-course="astrostatistics" data-lesson="python-data-tools" data-path="courses/astrostatistics/python-data-tools/">
+<a class="skip" href="#main">Skip to content</a><div id="site-header"></div>
+<main id="main" class="wrap article-page" tabindex="-1">
+<article class="article notebook">
+<p class="eyebrow">Astrostatistics</p>
+<div class="buttons lesson-actions"><a class="btn primary" href="https://colab.research.google.com/github/sidera-hub/sidera-hub.github.io/blob/main/materials/astrostatistics/en/01_Python_Data_Tools.ipynb" target="_blank" rel="noopener">Open in Colab</a><a class="btn" href="../../../materials/astrostatistics/en/01_Python_Data_Tools.ipynb" download>Download notebook (.ipynb)</a><a class="btn" href="https://github.com/sidera-hub/sidera-hub.github.io/blob/main/materials/astrostatistics/DATA_SOURCES.md" target="_blank" rel="noopener">Data sources</a><a class="btn" href="https://github.com/sidera-hub/sidera-hub.github.io/blob/main/materials/astrostatistics/en/01_Python_Data_Tools.ipynb" target="_blank" rel="noopener">View on GitHub</a></div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c001"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h1 id="Astronomical-Data-with-Python:-NumPy,-Pandas,-Matplotlib-and-Astropy">Astronomical Data with Python: NumPy, Pandas, Matplotlib and Astropy</h1><p><strong>Astrostatistics</strong> · Dr. N. Filiz Ak, Erciyes University</p>
+<p><strong>The question of this lesson:</strong> <em>Can I read an astronomical catalogue, filter it, summarise it and plot it?</em></p>
+<p>Most of today's astronomy happens in front of a computer. A night at the telescope, a space mission or a sky survey eventually gives us <strong>a table</strong>: every row is an object, every column is a measurement. Statistics starts with that table. Our first job is therefore to open it, select the objects we want and look at them.</p>
+<p>This lesson does not teach Python from scratch. It introduces <strong>the tools we will use all the time in astronomy, on real catalogues</strong>. If variables, loops and functions are new to you, covering those first will make everything here much easier.</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th>Tool</th>
+<th>What for?</th>
+<th>Where in this lesson?</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>NumPy</strong></td>
+<td>Numerical arrays, operations applied to all elements at once</td>
+<td>Selecting stars with a mask</td>
+</tr>
+<tr>
+<td><strong>Pandas</strong></td>
+<td>Tables: reading, filtering, grouping</td>
+<td>The HYG catalogue with 109 thousand stars</td>
+</tr>
+<tr>
+<td><strong>Astropy</strong></td>
+<td>FITS files, units, sky coordinates</td>
+<td>SDSS quasars, the Hyades</td>
+</tr>
+<tr>
+<td><strong>Matplotlib, Seaborn</strong></td>
+<td>Plots</td>
+<td>The H-R diagram</td>
+</tr>
+</tbody>
+</table></div>
+<p>At the end you will combine these tools and extract a group of stars that move together on the sky, <strong>the Hyades cluster</strong>, from the catalogue yourself.</p>
+<blockquote>
+<p><strong>How to work?</strong> Run the cells in order (<code>Shift + Enter</code>), then change one number and run again. Asking "what changed, and why?" teaches more than reading the code.</p>
+</blockquote>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c002"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<nav class="toc" aria-label="In this lesson"><strong>In this lesson</strong><ol><li><a href="#Preparation">Preparation</a></li><li><a href="#1.-Why-NumPy-arrays?">1. Why NumPy arrays?</a></li><li><a href="#2.-Pandas:-working-with-catalogues">2. Pandas: working with catalogues</a></li><li><a href="#3.-FITS-files-and-Astropy">3. FITS files and Astropy</a></li><li><a href="#4.-Units-and-sky-coordinates">4. Units and sky coordinates</a></li><li><a href="#5.-Making-plots">5. Making plots</a></li><li><a href="#6.-Application:-stars-walking-together-across-the-sky">6. Application: stars walking together across the sky</a></li><li><a href="#7.-Summary">7. Summary</a></li><li><a href="#8.-Exercises">8. Exercises</a></li><li><a href="#Data-sources-and-references">Data sources and references</a></li></ol></nav><h2 id="Preparation">Preparation</h2><p>The cell below finds the data of the lesson. If the files are not on your computer, it downloads them once from the SIDERA site and uses the copy on disk afterwards. You do not need to understand it; just run it first.</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c003">
+<div class="input">
+<div class="prompt input_prompt">In [1]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="c1"># Course data: if a file is not on your computer, it is downloaded once from the SIDERA site</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">urllib.request</span><span class="w"> </span><span class="kn">import</span> <span class="n">urlretrieve</span>
+
+<span class="n">DATA</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="s1">'../veri'</span><span class="p">)</span> <span class="k">if</span> <span class="n">Path</span><span class="p">(</span><span class="s1">'../veri'</span><span class="p">)</span><span class="o">.</span><span class="n">exists</span><span class="p">()</span> <span class="k">else</span> <span class="n">Path</span><span class="p">(</span><span class="s1">'veri'</span><span class="p">)</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">data_file</span><span class="p">(</span><span class="n">name</span><span class="p">):</span>
+    <span class="n">path</span> <span class="o">=</span> <span class="n">DATA</span> <span class="o">/</span> <span class="n">name</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">path</span><span class="o">.</span><span class="n">exists</span><span class="p">():</span>
+        <span class="n">path</span><span class="o">.</span><span class="n">parent</span><span class="o">.</span><span class="n">mkdir</span><span class="p">(</span><span class="n">parents</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">exist_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+        <span class="n">urlretrieve</span><span class="p">(</span><span class="s1">'https://sidera-hub.github.io/materials/astrostatistics/veri/'</span> <span class="o">+</span> <span class="n">name</span><span class="p">,</span> <span class="n">path</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">path</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">warnings</span>
+<span class="n">warnings</span><span class="o">.</span><span class="n">filterwarnings</span><span class="p">(</span><span class="s1">'ignore'</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c004"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h2 id="1.-Why-NumPy-arrays?">1. Why NumPy arrays?</h2><p>A Python list can hold any kind of object side by side: numbers, text, another list. This flexibility has a price. The list does not know that its contents are numbers, so it cannot do arithmetic with them.</p>
+<p>A <strong>NumPy array</strong> only holds values of the same type. That lets it apply an operation <strong>to all elements at once</strong>, which is called a <em>vectorised operation</em>. You do not need a loop to say "add 0.1 mag to all magnitudes".</p>
+<p>Below we store the same five numbers as a list and as an array. Look carefully at the <code>numbers * 2</code> line: the list does not multiply, it writes itself twice. It does not raise an error either; such <strong>silent mistakes</strong> are far more dangerous than an error message.</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c005">
+<div class="input">
+<div class="prompt input_prompt">In [2]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+
+<span class="n">numbers</span> <span class="o">=</span> <span class="p">[</span><span class="mi">3</span><span class="p">,</span> <span class="mi">5</span><span class="p">,</span> <span class="mi">6</span><span class="p">,</span> <span class="mi">7</span><span class="p">,</span> <span class="mi">9</span><span class="p">]</span>
+<span class="k">try</span><span class="p">:</span>
+    <span class="n">numbers</span> <span class="o">+</span> <span class="mi">1</span>
+<span class="k">except</span> <span class="ne">TypeError</span> <span class="k">as</span> <span class="n">error</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s1">'List + 1  →'</span><span class="p">,</span> <span class="n">error</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s1">'List * 2  →'</span><span class="p">,</span> <span class="n">numbers</span> <span class="o">*</span> <span class="mi">2</span><span class="p">,</span> <span class="s1">'  (repeats, does not multiply!)'</span><span class="p">)</span>
+
+<span class="n">array</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">numbers</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s1">'Array + 1  →'</span><span class="p">,</span> <span class="n">array</span> <span class="o">+</span> <span class="mi">1</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s1">'Array ** 2 →'</span><span class="p">,</span> <span class="n">array</span> <span class="o">**</span> <span class="mi">2</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="output_wrapper">
+<div class="output">
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_subarea output_stream output_stdout output_text">
+<pre>List + 1  → can only concatenate list (not "int") to list
+List * 2  → [3, 5, 6, 7, 9, 3, 5, 6, 7, 9]   (repeats, does not multiply!)
+Array + 1  → [ 4  6  7  8 10]
+Array ** 2 → [ 9 25 36 49 81]
+</pre>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c006"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<p>The gain is not only convenience. Let us square a million numbers in two ways and compare the times. The times differ from computer to computer, but the array always wins by a wide margin. Our catalogues have a hundred thousand rows and Gaia's has almost two billion, so this matters.</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c007">
+<div class="input">
+<div class="prompt input_prompt">In [3]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">time</span><span class="w"> </span><span class="kn">import</span> <span class="n">perf_counter</span>
+<span class="n">million</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="mi">1_000_000</span><span class="p">)</span>
+
+<span class="n">t0</span> <span class="o">=</span> <span class="n">perf_counter</span><span class="p">();</span> <span class="n">squares_list</span> <span class="o">=</span> <span class="p">[</span><span class="n">x</span><span class="o">**</span><span class="mi">2</span> <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">1_000_000</span><span class="p">)];</span> <span class="n">t_list</span> <span class="o">=</span> <span class="n">perf_counter</span><span class="p">()</span> <span class="o">-</span> <span class="n">t0</span>
+<span class="n">t0</span> <span class="o">=</span> <span class="n">perf_counter</span><span class="p">();</span> <span class="n">squares_array</span> <span class="o">=</span> <span class="n">million</span><span class="o">**</span><span class="mi">2</span><span class="p">;</span>                         <span class="n">t_array</span> <span class="o">=</span> <span class="n">perf_counter</span><span class="p">()</span> <span class="o">-</span> <span class="n">t0</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Loop: </span><span class="si">{</span><span class="mi">1000</span><span class="o">*</span><span class="n">t_list</span><span class="si">:</span><span class="s2">.0f</span><span class="si">}</span><span class="s2"> ms    NumPy: </span><span class="si">{</span><span class="mi">1000</span><span class="o">*</span><span class="n">t_array</span><span class="si">:</span><span class="s2">.1f</span><span class="si">}</span><span class="s2"> ms"</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="output_wrapper">
+<div class="output">
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_subarea output_stream output_stdout output_text">
+<pre>Loop: 252 ms    NumPy: 8.0 ms
+</pre>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c008"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h3 id="Creating-arrays">Creating arrays</h3><p>Instead of typing numbers by hand we usually use ready-made functions:</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th>Function</th>
+<th>What does it do?</th>
+<th>Where is it useful?</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>np.zeros(n)</code>, <code>np.ones(n)</code></td>
+<td>An array of 0s or 1s</td>
+<td>An empty place to fill with results</td>
+</tr>
+<tr>
+<td><code>np.arange(a, b, step)</code></td>
+<td>From a to b with a fixed step; <strong>b is not included</strong></td>
+<td>Histogram bins</td>
+</tr>
+<tr>
+<td><code>np.linspace(a, b, n)</code></td>
+<td>n evenly spaced points between a and b; <strong>b is included</strong></td>
+<td>Drawing a model curve</td>
+</tr>
+<tr>
+<td><code>np.logspace(a, b, n)</code></td>
+<td>Between $10^a$ and $10^b$, evenly spaced in the logarithm</td>
+<td>Wide ranges such as mass or flux</td>
+</tr>
+</tbody>
+</table></div>
+<p>In two-dimensional arrays <code>axis</code> tells the direction of the operation: <code>axis=0</code> goes down the columns, <code>axis=1</code> goes along the rows. A CCD image is also a two-dimensional array.</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c009">
+<div class="input">
+<div class="prompt input_prompt">In [4]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="nb">print</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="mi">3</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">ones</span><span class="p">(</span><span class="mi">3</span><span class="p">))</span>
+<span class="nb">print</span><span class="p">(</span><span class="s1">'arange  :'</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">10</span><span class="p">,</span> <span class="mi">2</span><span class="p">),</span> <span class="s1">'  ← no 10!'</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s1">'linspace:'</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">linspace</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">5</span><span class="p">))</span>
+<span class="nb">print</span><span class="p">(</span><span class="s1">'logspace:'</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">logspace</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="mi">4</span><span class="p">))</span>
+
+<span class="n">matrix</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">3</span><span class="p">],</span> <span class="p">[</span><span class="mi">4</span><span class="p">,</span> <span class="mi">5</span><span class="p">,</span> <span class="mi">6</span><span class="p">]])</span>
+<span class="nb">print</span><span class="p">(</span><span class="s1">'shape:'</span><span class="p">,</span> <span class="n">matrix</span><span class="o">.</span><span class="n">shape</span><span class="p">,</span> <span class="s1">'  column means:'</span><span class="p">,</span> <span class="n">matrix</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">),</span> <span class="s1">'  row means:'</span><span class="p">,</span> <span class="n">matrix</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">))</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="output_wrapper">
+<div class="output">
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_subarea output_stream output_stdout output_text">
+<pre>[0. 0. 0.] [1. 1. 1.]
+arange  : [0 2 4 6 8]   ← no 10!
+linspace: [0.   0.25 0.5  0.75 1.  ]
+logspace: [   1.   10.  100. 1000.]
+shape: (2, 3)   column means: [2.5 3.5 4.5]   row means: [2. 5.]
+</pre>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c010"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h3 id="Selecting:-indices-and-logical-masks">Selecting: indices and logical masks</h3><p>Python starts counting <strong>from 0</strong>, and <code>-1</code> is the last element. In slicing (<code>x[2:5]</code>) the last limit is not included.</p>
+<p>The selection method you will use most in astronomy is the <strong>logical mask</strong>. If you ask an array a question, you get back an array of <code>True</code> and <code>False</code>. Put that array in square brackets and only the <code>True</code> ones remain. The sentence "stars brighter than magnitude 12 <strong>and</strong> redder than 0.7" is exactly a mask.</p>
+<p>Conditions are combined with <code>&amp;</code> (and), <code>|</code> (or) and <code>~</code> (not). <strong>Every condition must be in parentheses</strong>; if you forget them, Python evaluates the expression in the wrong order.</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c011">
+<div class="input">
+<div class="prompt input_prompt">In [5]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="n">x</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="mi">10</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">x</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">x</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">],</span> <span class="n">x</span><span class="p">[</span><span class="mi">2</span><span class="p">:</span><span class="mi">5</span><span class="p">],</span> <span class="n">x</span><span class="p">[::</span><span class="mi">3</span><span class="p">])</span>
+
+<span class="n">magnitude</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mf">12.1</span><span class="p">,</span> <span class="mf">8.4</span><span class="p">,</span> <span class="mf">15.3</span><span class="p">,</span> <span class="mf">9.9</span><span class="p">,</span> <span class="mf">11.0</span><span class="p">])</span>
+<span class="n">colour</span>      <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mf">0.6</span><span class="p">,</span> <span class="mf">1.2</span><span class="p">,</span> <span class="mf">0.3</span><span class="p">,</span> <span class="mf">1.5</span><span class="p">,</span> <span class="mf">0.8</span><span class="p">])</span>
+<span class="n">mask</span> <span class="o">=</span> <span class="p">(</span><span class="n">magnitude</span> <span class="o">&lt;</span> <span class="mi">12</span><span class="p">)</span> <span class="o">&amp;</span> <span class="p">(</span><span class="n">colour</span> <span class="o">&gt;</span> <span class="mf">0.7</span><span class="p">)</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="s1">'Mask     :'</span><span class="p">,</span> <span class="n">mask</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s1">'Selected:'</span><span class="p">,</span> <span class="n">magnitude</span><span class="p">[</span><span class="n">mask</span><span class="p">])</span>
+<span class="nb">print</span><span class="p">(</span><span class="s1">'How many  :'</span><span class="p">,</span> <span class="n">mask</span><span class="o">.</span><span class="n">sum</span><span class="p">(),</span> <span class="s1">'  Fraction:'</span><span class="p">,</span> <span class="n">mask</span><span class="o">.</span><span class="n">mean</span><span class="p">())</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="output_wrapper">
+<div class="output">
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_subarea output_stream output_stdout output_text">
+<pre>0 9 [2 3 4] [0 3 6 9]
+Mask     : [False  True False  True  True]
+Selected: [ 8.4  9.9 11. ]
+How many  : 3   Fraction: 0.6
+</pre>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c012"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<p>The little trick in the last line is very handy: <code>True</code> counts as 1 and <code>False</code> as 0, so the <strong>sum</strong> of the mask tells how many stars were selected and its <strong>mean</strong> gives the selected fraction.</p>
+<h2 id="2.-Pandas:-working-with-catalogues">2. Pandas: working with catalogues</h2><p>NumPy gets along well with numbers, but a real catalogue has star names, spectral types and numbers side by side. <strong>Pandas</strong> is made for this. The whole table is a <strong>DataFrame</strong>, a single column is a <strong>Series</strong>.</p>
+<p>Let us begin with a small catalogue: the absolute magnitudes of 81 Milky Way globular clusters in the K band (2.2 µm, near infrared). The K band is not a random choice; infrared light is much less affected by interstellar dust than visible light.</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c013">
+<div class="input">
+<div class="prompt input_prompt">In [6]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
+
+<span class="n">mw</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">read_csv</span><span class="p">(</span><span class="n">data_file</span><span class="p">(</span><span class="s1">'MW_GC.txt'</span><span class="p">),</span> <span class="n">sep</span><span class="o">=</span><span class="sa">r</span><span class="s1">'\s+'</span><span class="p">,</span> <span class="n">comment</span><span class="o">=</span><span class="s1">'#'</span><span class="p">,</span> <span class="n">names</span><span class="o">=</span><span class="p">[</span><span class="s1">'name'</span><span class="p">,</span> <span class="s1">'M_K'</span><span class="p">])</span>
+<span class="nb">print</span><span class="p">(</span><span class="s1">'rows, columns ='</span><span class="p">,</span> <span class="n">mw</span><span class="o">.</span><span class="n">shape</span><span class="p">)</span>
+<span class="n">mw</span><span class="o">.</span><span class="n">head</span><span class="p">()</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="output_wrapper">
+<div class="output">
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_subarea output_stream output_stdout output_text">
+<pre>rows, columns = (81, 2)
+</pre>
+</div>
+</div>
+<div class="output_area">
+<div class="prompt output_prompt">Out[6]:</div>
+<div class="output_html rendered_html output_subarea output_execute_result"><div>
+<style scoped="">
+    .dataframe tbody tr th:only-of-type {
+        vertical-align: middle;
+    }
+
+    .dataframe tbody tr th {
+        vertical-align: top;
+    }
+
+    .dataframe thead th {
+        text-align: right;
+    }
+</style>
+<table border="1" class="dataframe">
+<thead>
+<tr style="text-align: right;">
+<th></th>
+<th>name</th>
+<th>M_K</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<th>0</th>
+<td>47_Tuc</td>
+<td>-11.790</td>
+</tr>
+<tr>
+<th>1</th>
+<td>NGC_362</td>
+<td>-10.694</td>
+</tr>
+<tr>
+<th>2</th>
+<td>NGC_1261</td>
+<td>-9.452</td>
+</tr>
+<tr>
+<th>3</th>
+<td>Eridanus_4</td>
+<td>-5.140</td>
+</tr>
+<tr>
+<th>4</th>
+<td>Pal_2</td>
+<td>-13.515</td>
+</tr>
+</tbody>
+</table>
+</div></div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c014"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<p>Make a habit of asking three questions as soon as you open a file:</p>
+<ol>
+<li><strong>How many rows are there?</strong> (<code>shape</code>) Is it the number you expected?</li>
+<li><strong>Are the column types right?</strong> (<code>info()</code>) If a column that should be numeric was read as text, there is something unexpected in the file.</li>
+<li><strong>Are the values reasonable?</strong> (<code>describe()</code>) Look at the minimum and the maximum. There is no star of magnitude −9999.</li>
+</ol>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c015">
+<div class="input">
+<div class="prompt input_prompt">In [7]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="n">mw</span><span class="o">.</span><span class="n">info</span><span class="p">()</span>
+<span class="n">mw</span><span class="o">.</span><span class="n">describe</span><span class="p">()</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="output_wrapper">
+<div class="output">
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_subarea output_stream output_stdout output_text">
+<pre>&lt;class 'pandas.DataFrame'&gt;
+RangeIndex: 81 entries, 0 to 80
+Data columns (total 2 columns):
+ #   Column  Non-Null Count  Dtype  
+---  ------  --------------  -----  
+ 0   name    81 non-null     str    
+ 1   M_K     81 non-null     float64
+dtypes: float64(1), str(1)
+memory usage: 1.9 KB
+</pre>
+</div>
+</div>
+<div class="output_area">
+<div class="prompt output_prompt">Out[7]:</div>
+<div class="output_html rendered_html output_subarea output_execute_result"><div>
+<style scoped="">
+    .dataframe tbody tr th:only-of-type {
+        vertical-align: middle;
+    }
+
+    .dataframe tbody tr th {
+        vertical-align: top;
+    }
+
+    .dataframe thead th {
+        text-align: right;
+    }
+</style>
+<table border="1" class="dataframe">
+<thead>
+<tr style="text-align: right;">
+<th></th>
+<th>M_K</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<th>count</th>
+<td>81.00</td>
+</tr>
+<tr>
+<th>mean</th>
+<td>-10.32</td>
+</tr>
+<tr>
+<th>std</th>
+<td>1.80</td>
+</tr>
+<tr>
+<th>min</th>
+<td>-14.20</td>
+</tr>
+<tr>
+<th>25%</th>
+<td>-11.48</td>
+</tr>
+<tr>
+<th>50%</th>
+<td>-10.56</td>
+</tr>
+<tr>
+<th>75%</th>
+<td>-9.20</td>
+</tr>
+<tr>
+<th>max</th>
+<td>-5.14</td>
+</tr>
+</tbody>
+</table>
+</div></div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c016"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h3 id="A-large-catalogue:-HYG">A large catalogue: HYG</h3><p>Now let us move on to the <strong>HYG</strong> catalogue with 109 thousand stars. Its name comes from the three sources it combines: the <strong>H</strong>ipparcos satellite, the <strong>Y</strong>ale Bright Star Catalogue and the <strong>G</strong>liese catalogue of nearby stars. The columns we will use often are:</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th>Column</th>
+<th>Meaning</th>
+<th>Unit</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>proper</code></td>
+<td>Proper name of the star (if any)</td>
+<td></td>
+</tr>
+<tr>
+<td><code>ra</code>, <code>dec</code></td>
+<td>Right ascension, declination</td>
+<td><strong>hours</strong>, degrees</td>
+</tr>
+<tr>
+<td><code>dist</code></td>
+<td>Distance</td>
+<td>parsec</td>
+</tr>
+<tr>
+<td><code>mag</code>, <code>absmag</code></td>
+<td>Apparent and absolute magnitude (V)</td>
+<td>mag</td>
+</tr>
+<tr>
+<td><code>ci</code></td>
+<td>B − V colour index</td>
+<td>mag</td>
+</tr>
+<tr>
+<td><code>spect</code></td>
+<td>Spectral type</td>
+<td></td>
+</tr>
+<tr>
+<td><code>pmra</code>, <code>pmdec</code></td>
+<td>Proper motion</td>
+<td>mas/yr</td>
+</tr>
+<tr>
+<td><code>rv</code></td>
+<td>Radial velocity</td>
+<td>km/s</td>
+</tr>
+</tbody>
+</table></div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c017">
+<div class="input">
+<div class="prompt input_prompt">In [8]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="n">hyg</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">read_csv</span><span class="p">(</span><span class="n">data_file</span><span class="p">(</span><span class="s1">'hyg_yildizlar.csv.gz'</span><span class="p">))</span>
+<span class="nb">print</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">hyg</span><span class="p">),</span> <span class="s1">'stars'</span><span class="p">)</span>
+<span class="n">hyg</span><span class="p">[[</span><span class="s1">'proper'</span><span class="p">,</span> <span class="s1">'mag'</span><span class="p">,</span> <span class="s1">'absmag'</span><span class="p">,</span> <span class="s1">'ci'</span><span class="p">,</span> <span class="s1">'dist'</span><span class="p">,</span> <span class="s1">'spect'</span><span class="p">]]</span><span class="o">.</span><span class="n">dropna</span><span class="p">()</span><span class="o">.</span><span class="n">head</span><span class="p">()</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="output_wrapper">
+<div class="output">
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_subarea output_stream output_stdout output_text">
+<pre>109400 stars
+</pre>
+</div>
+</div>
+<div class="output_area">
+<div class="prompt output_prompt">Out[8]:</div>
+<div class="output_html rendered_html output_subarea output_execute_result"><div>
+<style scoped="">
+    .dataframe tbody tr th:only-of-type {
+        vertical-align: middle;
+    }
+
+    .dataframe tbody tr th {
+        vertical-align: top;
+    }
+
+    .dataframe thead th {
+        text-align: right;
+    }
+</style>
+<table border="1" class="dataframe">
+<thead>
+<tr style="text-align: right;">
+<th></th>
+<th>proper</th>
+<th>mag</th>
+<th>absmag</th>
+<th>ci</th>
+<th>dist</th>
+<th>spect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<th>626</th>
+<td>Alpheratz</td>
+<td>2.07</td>
+<td>-0.297</td>
+<td>-0.038</td>
+<td>29.7442</td>
+<td>B9p</td>
+</tr>
+<tr>
+<th>690</th>
+<td>Caph</td>
+<td>2.28</td>
+<td>1.155</td>
+<td>0.380</td>
+<td>16.7842</td>
+<td>F2III-IV</td>
+</tr>
+<tr>
+<th>988</th>
+<td>Algenib</td>
+<td>2.83</td>
+<td>-2.567</td>
+<td>-0.190</td>
+<td>120.0480</td>
+<td>B2IV</td>
+</tr>
+<tr>
+<th>1365</th>
+<td>Groombridge 34</td>
+<td>8.09</td>
+<td>10.316</td>
+<td>1.560</td>
+<td>3.5873</td>
+<td>M1V</td>
+</tr>
+<tr>
+<th>1431</th>
+<td>Citadelle</td>
+<td>8.36</td>
+<td>2.350</td>
+<td>0.920</td>
+<td>159.2357</td>
+<td>K0</td>
+</tr>
+</tbody>
+</table>
+</div></div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c018"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h3 id="Filtering-and-sorting">Filtering and sorting</h3><p>The NumPy mask works in exactly the same way here. Let us select the stars closer than 5 parsecs (about 16 light years) and sort them by distance.</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c019">
+<div class="input">
+<div class="prompt input_prompt">In [9]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="n">nearby</span> <span class="o">=</span> <span class="n">hyg</span><span class="p">[</span><span class="n">hyg</span><span class="p">[</span><span class="s1">'dist'</span><span class="p">]</span> <span class="o">&lt;</span> <span class="mi">5</span><span class="p">]</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">nearby</span><span class="p">)</span><span class="si">}</span><span class="s2"> stars within 5 pc"</span><span class="p">)</span>
+<span class="n">nearby</span><span class="o">.</span><span class="n">sort_values</span><span class="p">(</span><span class="s1">'dist'</span><span class="p">)[[</span><span class="s1">'proper'</span><span class="p">,</span> <span class="s1">'dist'</span><span class="p">,</span> <span class="s1">'spect'</span><span class="p">,</span> <span class="s1">'mag'</span><span class="p">,</span> <span class="s1">'absmag'</span><span class="p">]]</span><span class="o">.</span><span class="n">head</span><span class="p">(</span><span class="mi">8</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="output_wrapper">
+<div class="output">
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_subarea output_stream output_stdout output_text">
+<pre>61 stars within 5 pc
+</pre>
+</div>
+</div>
+<div class="output_area">
+<div class="prompt output_prompt">Out[9]:</div>
+<div class="output_html rendered_html output_subarea output_execute_result"><div>
+<style scoped="">
+    .dataframe tbody tr th:only-of-type {
+        vertical-align: middle;
+    }
+
+    .dataframe tbody tr th {
+        vertical-align: top;
+    }
+
+    .dataframe thead th {
+        text-align: right;
+    }
+</style>
+<table border="1" class="dataframe">
+<thead>
+<tr style="text-align: right;">
+<th></th>
+<th>proper</th>
+<th>dist</th>
+<th>spect</th>
+<th>mag</th>
+<th>absmag</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<th>64547</th>
+<td>Proxima Centauri</td>
+<td>1.2959</td>
+<td>M5Ve</td>
+<td>11.01</td>
+<td>15.447</td>
+</tr>
+<tr>
+<th>65258</th>
+<td>Toliman</td>
+<td>1.3248</td>
+<td>K1V</td>
+<td>1.35</td>
+<td>5.739</td>
+</tr>
+<tr>
+<th>65261</th>
+<td>Rigil Kentaurus</td>
+<td>1.3248</td>
+<td>G2V</td>
+<td>-0.01</td>
+<td>4.379</td>
+</tr>
+<tr>
+<th>80154</th>
+<td>Barnard's Star</td>
+<td>1.8238</td>
+<td>sdM4</td>
+<td>9.54</td>
+<td>13.235</td>
+</tr>
+<tr>
+<th>108499</th>
+<td>Wolf 359</td>
+<td>2.3906</td>
+<td>M6</td>
+<td>13.45</td>
+<td>16.557</td>
+</tr>
+<tr>
+<th>49268</th>
+<td>Lalande 21185</td>
+<td>2.5469</td>
+<td>M2V</td>
+<td>7.49</td>
+<td>10.460</td>
+</tr>
+<tr>
+<th>107861</th>
+<td>NaN</td>
+<td>2.6267</td>
+<td>dM5.5e</td>
+<td>12.70</td>
+<td>15.603</td>
+</tr>
+<tr>
+<th>107860</th>
+<td>NaN</td>
+<td>2.6267</td>
+<td>dM5.5e</td>
+<td>12.57</td>
+<td>15.473</td>
+</tr>
+</tbody>
+</table>
+</div></div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c020"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<p>Read the list by looking at the <code>mag</code> column. Most of our nearest neighbours <strong>cannot be seen</strong> with the naked eye (the limit is about magnitude 6), because they are faint red dwarfs. The bright stars we see in the sky are mostly visible not because they are close, but because they are <em>truly luminous</em>. Our eye makes a <strong>selection</strong>, just like a telescope. We will return to this idea again and again.</p>
+<h3 id="Grouping:-%22separately-for-each-type%22">Grouping: "separately for each type"</h3><p><code>groupby</code> splits the table according to the values of a column, applies the same calculation to each piece and collects the results in one table. Let us take the first letter of the spectral type and look at the median colour and absolute magnitude of each class.</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c021">
+<div class="input">
+<div class="prompt input_prompt">In [10]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="n">hyg</span><span class="p">[</span><span class="s1">'sp_class'</span><span class="p">]</span> <span class="o">=</span> <span class="n">hyg</span><span class="p">[</span><span class="s1">'spect'</span><span class="p">]</span><span class="o">.</span><span class="n">str</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+<span class="n">summary</span> <span class="o">=</span> <span class="p">(</span><span class="n">hyg</span><span class="p">[</span><span class="n">hyg</span><span class="p">[</span><span class="s1">'sp_class'</span><span class="p">]</span><span class="o">.</span><span class="n">isin</span><span class="p">(</span><span class="nb">list</span><span class="p">(</span><span class="s1">'OBAFGKM'</span><span class="p">))]</span>
+        <span class="o">.</span><span class="n">groupby</span><span class="p">(</span><span class="s1">'sp_class'</span><span class="p">)[[</span><span class="s1">'ci'</span><span class="p">,</span> <span class="s1">'absmag'</span><span class="p">]]</span>
+        <span class="o">.</span><span class="n">agg</span><span class="p">([</span><span class="s1">'median'</span><span class="p">,</span> <span class="s1">'count'</span><span class="p">])</span>
+        <span class="o">.</span><span class="n">reindex</span><span class="p">(</span><span class="nb">list</span><span class="p">(</span><span class="s1">'OBAFGKM'</span><span class="p">)))</span>
+<span class="n">summary</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="output_wrapper">
+<div class="output">
+<div class="output_area">
+<div class="prompt output_prompt">Out[10]:</div>
+<div class="output_html rendered_html output_subarea output_execute_result"><div>
+<style scoped="">
+    .dataframe tbody tr th:only-of-type {
+        vertical-align: middle;
+    }
+
+    .dataframe tbody tr th {
+        vertical-align: top;
+    }
+
+    .dataframe thead tr th {
+        text-align: left;
+    }
+
+    .dataframe thead tr:last-of-type th {
+        text-align: right;
+    }
+</style>
+<table border="1" class="dataframe">
+<thead>
+<tr>
+<th></th>
+<th colspan="2" halign="left">ci</th>
+<th colspan="2" halign="left">absmag</th>
+</tr>
+<tr>
+<th></th>
+<th>median</th>
+<th>count</th>
+<th>median</th>
+<th>count</th>
+</tr>
+<tr>
+<th>sp_class</th>
+<th></th>
+<th></th>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<th>O</th>
+<td>0.19</td>
+<td>115</td>
+<td>-0.98</td>
+<td>116</td>
+</tr>
+<tr>
+<th>B</th>
+<td>-0.02</td>
+<td>8206</td>
+<td>-0.03</td>
+<td>8219</td>
+</tr>
+<tr>
+<th>A</th>
+<td>0.17</td>
+<td>17482</td>
+<td>1.38</td>
+<td>17540</td>
+</tr>
+<tr>
+<th>F</th>
+<td>0.47</td>
+<td>24594</td>
+<td>2.91</td>
+<td>24696</td>
+</tr>
+<tr>
+<th>G</th>
+<td>0.73</td>
+<td>21538</td>
+<td>3.19</td>
+<td>21669</td>
+</tr>
+<tr>
+<th>K</th>
+<td>1.15</td>
+<td>28845</td>
+<td>0.84</td>
+<td>28969</td>
+</tr>
+<tr>
+<th>M</th>
+<td>1.57</td>
+<td>4248</td>
+<td>0.45</td>
+<td>4363</td>
+</tr>
+</tbody>
+</table>
+</div></div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c022"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<p>The colour generally increases from O to M: cool stars are red. The absolute magnitude, however, is odd: <strong>K and M stars appear more luminous than G stars</strong>! Yet we have just seen that our M-type neighbours are very faint.</p>
+<p>The reason for the contradiction is selection again. Hipparcos cannot see below a certain brightness. The K and M stars that enter the catalogue from far away are <strong>giants</strong>; the dwarfs at the same distance never made it into the list. The table is a summary of the <em>catalogue</em>, not of our Galaxy.</p>
+<h3 id="Missing-data">Missing data</h3>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c023">
+<div class="input">
+<div class="prompt input_prompt">In [11]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="nb">print</span><span class="p">(</span><span class="n">hyg</span><span class="p">[[</span><span class="s1">'ci'</span><span class="p">,</span> <span class="s1">'spect'</span><span class="p">,</span> <span class="s1">'proper'</span><span class="p">,</span> <span class="s1">'rv'</span><span class="p">]]</span><span class="o">.</span><span class="n">isna</span><span class="p">()</span><span class="o">.</span><span class="n">sum</span><span class="p">())</span>
+<span class="nb">print</span><span class="p">(</span><span class="s1">'</span><span class="se">\n</span><span class="s1">rv = 0 :'</span><span class="p">,</span> <span class="p">(</span><span class="n">hyg</span><span class="o">.</span><span class="n">rv</span> <span class="o">==</span> <span class="mi">0</span><span class="p">)</span><span class="o">.</span><span class="n">sum</span><span class="p">())</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"rv scatter, zeros included  : </span><span class="si">{</span><span class="n">hyg</span><span class="o">.</span><span class="n">rv</span><span class="o">.</span><span class="n">std</span><span class="p">()</span><span class="si">:</span><span class="s2">.1f</span><span class="si">}</span><span class="s2"> km/s"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"rv scatter, zeros excluded  : </span><span class="si">{</span><span class="n">hyg</span><span class="o">.</span><span class="n">rv</span><span class="p">[</span><span class="n">hyg</span><span class="o">.</span><span class="n">rv</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">std</span><span class="p">()</span><span class="si">:</span><span class="s2">.1f</span><span class="si">}</span><span class="s2"> km/s"</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="output_wrapper">
+<div class="output">
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_subarea output_stream output_stdout output_text">
+<pre>ci          1541
+spect       2548
+proper    108940
+rv             0
+dtype: int64
+
+rv = 0 : 88388
+rv scatter, zeros included  : 13.5 km/s
+rv scatter, zeros excluded  : 30.8 km/s
+</pre>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c024"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<blockquote>
+<p>⚠️ <strong>Catalogue trap.</strong> <code>isna()</code> tells us that no radial velocity is missing. Yet 88 thousand stars have a velocity of <em>exactly</em> zero. That is physically impossible: in HYG, unmeasured radial velocities are written as <strong>0</strong>, not as <code>NaN</code>. If we do not notice, we find less than half of the real velocity scatter, and we see no error message at all.</p>
+<p>Missing values are coded differently in every catalogue: 0, −99, −9999, blank, <code>NaN</code>. <strong>Read the documentation, and always look at the minimum, the maximum and the most frequent value.</strong></p>
+</blockquote>
+<h2 id="3.-FITS-files-and-Astropy">3. FITS files and Astropy</h2><p>The standard file format of astronomy is <strong>FITS</strong> (Flexible Image Transport System). It can hold images as well as tables. Its most important difference from CSV is that it carries a <strong>header</strong> next to the data: the meaning of the columns, their units and the origin of the data are inside the file.</p>
+<p>Our example is the catalogue of 105,783 quasars in the seventh data release of the SDSS survey (Shen et al. 2011). A <strong>quasar</strong> is a distant galactic nucleus that looks very bright because matter is falling onto the giant black hole at its centre.</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c025">
+<div class="input">
+<div class="prompt input_prompt">In [12]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">astropy.io</span><span class="w"> </span><span class="kn">import</span> <span class="n">fits</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">astropy.table</span><span class="w"> </span><span class="kn">import</span> <span class="n">Table</span>
+
+<span class="n">qso</span> <span class="o">=</span> <span class="n">Table</span><span class="o">.</span><span class="n">read</span><span class="p">(</span><span class="n">data_file</span><span class="p">(</span><span class="s1">'QSO_cat_Shen.fit'</span><span class="p">))</span>
+<span class="nb">print</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">qso</span><span class="p">),</span> <span class="s1">'quasars;'</span><span class="p">,</span> <span class="n">qso</span><span class="o">.</span><span class="n">colnames</span><span class="p">)</span>
+<span class="n">h</span> <span class="o">=</span> <span class="n">fits</span><span class="o">.</span><span class="n">getheader</span><span class="p">(</span><span class="n">data_file</span><span class="p">(</span><span class="s1">'QSO_cat_Shen.fit'</span><span class="p">),</span> <span class="mi">1</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="p">(</span><span class="mi">2</span><span class="p">,</span> <span class="mi">5</span><span class="p">,</span> <span class="mi">8</span><span class="p">):</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">h</span><span class="p">[</span><span class="sa">f</span><span class="s1">'TTYPE</span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s1">'</span><span class="p">]</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span><span class="si">:</span><span class="s2">8s</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">h</span><span class="o">.</span><span class="n">comments</span><span class="p">[</span><span class="sa">f</span><span class="s1">'TTYPE</span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s1">'</span><span class="p">]</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+
+<span class="n">qdf</span> <span class="o">=</span> <span class="n">qso</span><span class="o">.</span><span class="n">to_pandas</span><span class="p">()</span>          <span class="c1"># convert to a Pandas table</span>
+<span class="n">qdf</span><span class="p">[[</span><span class="s1">'z'</span><span class="p">,</span> <span class="s1">'iMAG'</span><span class="p">,</span> <span class="s1">'logLbol'</span><span class="p">,</span> <span class="s1">'logBH'</span><span class="p">]]</span><span class="o">.</span><span class="n">describe</span><span class="p">()</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="output_wrapper">
+<div class="output">
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_subarea output_stream output_stdout output_text">
+<pre>105783 quasars; ['SDSS', 'z', 'N', 'iMAG', 'logLbol', 'F6cm', 'logFnu', 'logBH', 'e_logBH', 'zHW']
+z        SDSS-DR7 redshift (Cat. VII/260)
+logLbol  ? Bolometric luminosity (2)
+logBH    ? The adopted fiducial virial BH mass
+</pre>
+</div>
+</div>
+<div class="output_area">
+<div class="prompt output_prompt">Out[12]:</div>
+<div class="output_html rendered_html output_subarea output_execute_result"><div>
+<style scoped="">
+    .dataframe tbody tr th:only-of-type {
+        vertical-align: middle;
+    }
+
+    .dataframe tbody tr th {
+        vertical-align: top;
+    }
+
+    .dataframe thead th {
+        text-align: right;
+    }
+</style>
+<table border="1" class="dataframe">
+<thead>
+<tr style="text-align: right;">
+<th></th>
+<th>z</th>
+<th>iMAG</th>
+<th>logLbol</th>
+<th>logBH</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<th>count</th>
+<td>105783.00</td>
+<td>105783.00</td>
+<td>105680.00</td>
+<td>104746.00</td>
+</tr>
+<tr>
+<th>mean</th>
+<td>1.56</td>
+<td>-25.84</td>
+<td>46.29</td>
+<td>8.96</td>
+</tr>
+<tr>
+<th>std</th>
+<td>0.83</td>
+<td>1.36</td>
+<td>0.54</td>
+<td>0.50</td>
+</tr>
+<tr>
+<th>min</th>
+<td>0.06</td>
+<td>-30.71</td>
+<td>44.05</td>
+<td>6.50</td>
+</tr>
+<tr>
+<th>25%</th>
+<td>0.97</td>
+<td>-26.81</td>
+<td>45.95</td>
+<td>8.66</td>
+</tr>
+<tr>
+<th>50%</th>
+<td>1.49</td>
+<td>-25.97</td>
+<td>46.35</td>
+<td>9.00</td>
+</tr>
+<tr>
+<th>75%</th>
+<td>1.95</td>
+<td>-25.03</td>
+<td>46.67</td>
+<td>9.30</td>
+</tr>
+<tr>
+<th>max</th>
+<td>5.46</td>
+<td>-22.10</td>
+<td>48.29</td>
+<td>11.31</td>
+</tr>
+</tbody>
+</table>
+</div></div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c026"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<p>Let us read the table. <code>logLbol</code> is the <strong>base-10 logarithm</strong> of the luminosity and <code>logBH</code> that of the black hole mass. The median mass is of the order of $10^{9}$ solar masses. Look at the <code>count</code> row as well: not all of the 105,783 quasars have a mass; about a thousand could not be measured. This catalogue shows missing values properly, by leaving them empty.</p>
+<h2 id="4.-Units-and-sky-coordinates">4. Units and sky coordinates</h2><p>Mars Climate Orbiter was lost in 1999 because one piece of software gave the impulse in pound-force seconds while another expected newton seconds. In astronomy, too, parsecs, light years, magnitudes, degrees and hour angles are mixed together. <strong>Astropy units</strong> attach the unit to the number and do the conversion for you.</p>
+<p>Recall the distance modulus. If an object has apparent magnitude $m$, absolute magnitude $M$ and distance $d$, then</p>
+<p>$$ m - M = 5\log_{10}\!\left(\frac{d}{10\ \text{pc}}\right) = 5\log_{10} d\,[\text{pc}] - 5 $$</p>
+<p>Our function should give the right answer whatever unit we use for the distance.</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c027">
+<div class="input">
+<div class="prompt input_prompt">In [13]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">astropy.units</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">u</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">astropy.coordinates</span><span class="w"> </span><span class="kn">import</span> <span class="n">SkyCoord</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">distance_modulus</span><span class="p">(</span><span class="n">d</span><span class="p">):</span>
+    <span class="k">return</span> <span class="mi">5</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">log10</span><span class="p">((</span><span class="n">d</span> <span class="o">/</span> <span class="p">(</span><span class="mi">10</span><span class="o">*</span><span class="n">u</span><span class="o">.</span><span class="n">pc</span><span class="p">))</span><span class="o">.</span><span class="n">decompose</span><span class="p">()</span><span class="o">.</span><span class="n">value</span><span class="p">)</span>
+
+<span class="nb">print</span><span class="p">((</span><span class="mi">100</span><span class="o">*</span><span class="n">u</span><span class="o">.</span><span class="n">pc</span><span class="p">)</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">u</span><span class="o">.</span><span class="n">lyr</span><span class="p">))</span>
+<span class="nb">print</span><span class="p">(</span><span class="s1">'Andromeda, 765 kpc         : m − M ='</span><span class="p">,</span> <span class="nb">round</span><span class="p">(</span><span class="n">distance_modulus</span><span class="p">(</span><span class="mi">765</span><span class="o">*</span><span class="n">u</span><span class="o">.</span><span class="n">kpc</span><span class="p">),</span> <span class="mi">2</span><span class="p">))</span>
+<span class="nb">print</span><span class="p">(</span><span class="s1">'Same distance, light years : m − M ='</span><span class="p">,</span> <span class="nb">round</span><span class="p">(</span><span class="n">distance_modulus</span><span class="p">((</span><span class="mi">765</span><span class="o">*</span><span class="n">u</span><span class="o">.</span><span class="n">kpc</span><span class="p">)</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">u</span><span class="o">.</span><span class="n">lyr</span><span class="p">)),</span> <span class="mi">2</span><span class="p">))</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="output_wrapper">
+<div class="output">
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_subarea output_stream output_stdout output_text">
+<pre>326.15637771674335 lyr
+Andromeda, 765 kpc         : m − M = 24.42
+Same distance, light years : m − M = 24.42
+</pre>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c028"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<p>For <strong>coordinates</strong> we use <code>SkyCoord</code>. The sky is a sphere; you cannot compute the angle between two stars with Pythagoras as on a flat map, because the lines of right ascension converge towards the poles. <code>separation</code> gives the correct spherical angle.</p>
+<p>Remember that the <code>ra</code> column of HYG is in <strong>hours</strong> (24 hours = 360°). If we write the unit explicitly, there is no confusion.</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c029">
+<div class="input">
+<div class="prompt input_prompt">In [14]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="n">positions</span> <span class="o">=</span> <span class="n">SkyCoord</span><span class="p">(</span><span class="n">ra</span><span class="o">=</span><span class="n">hyg</span><span class="o">.</span><span class="n">ra</span><span class="o">.</span><span class="n">values</span><span class="o">*</span><span class="n">u</span><span class="o">.</span><span class="n">hourangle</span><span class="p">,</span> <span class="n">dec</span><span class="o">=</span><span class="n">hyg</span><span class="o">.</span><span class="n">dec</span><span class="o">.</span><span class="n">values</span><span class="o">*</span><span class="n">u</span><span class="o">.</span><span class="n">deg</span><span class="p">)</span>
+<span class="n">centre</span> <span class="o">=</span> <span class="n">SkyCoord</span><span class="p">(</span><span class="n">ra</span><span class="o">=</span><span class="mf">66.75</span><span class="o">*</span><span class="n">u</span><span class="o">.</span><span class="n">deg</span><span class="p">,</span> <span class="n">dec</span><span class="o">=</span><span class="mf">15.87</span><span class="o">*</span><span class="n">u</span><span class="o">.</span><span class="n">deg</span><span class="p">)</span>            <span class="c1"># centre of the Hyades cluster</span>
+
+<span class="n">separation</span> <span class="o">=</span> <span class="n">positions</span><span class="o">.</span><span class="n">separation</span><span class="p">(</span><span class="n">centre</span><span class="p">)</span><span class="o">.</span><span class="n">deg</span>
+<span class="n">in_field</span> <span class="o">=</span> <span class="n">hyg</span><span class="p">[</span><span class="n">separation</span> <span class="o">&lt;</span> <span class="mi">8</span><span class="p">]</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
+<span class="nb">print</span><span class="p">(</span><span class="s1">'Hyades centre:'</span><span class="p">,</span> <span class="n">centre</span><span class="o">.</span><span class="n">to_string</span><span class="p">(</span><span class="s1">'hmsdms'</span><span class="p">))</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Within 8°: </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">in_field</span><span class="p">)</span><span class="si">}</span><span class="s2"> stars; distances </span><span class="si">{</span><span class="n">in_field</span><span class="o">.</span><span class="n">dist</span><span class="o">.</span><span class="n">min</span><span class="p">()</span><span class="si">:</span><span class="s2">.0f</span><span class="si">}</span><span class="s2"> – </span><span class="si">{</span><span class="n">in_field</span><span class="o">.</span><span class="n">dist</span><span class="o">.</span><span class="n">max</span><span class="p">()</span><span class="si">:</span><span class="s2">.0f</span><span class="si">}</span><span class="s2"> pc"</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="output_wrapper">
+<div class="output">
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_subarea output_stream output_stdout output_text">
+<pre>Hyades centre: 04h27m00s +15d52m12s
+Within 8°: 591 stars; distances 9 – 962 pc
+</pre>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c030"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<p>The eight-degree circle contains 591 stars; the nearest is 9 parsecs away, the farthest about a thousand. Appearing side by side on the sky does not mean being side by side in space. In Section 6 we will see how to separate the members of the cluster.</p>
+<h2 id="5.-Making-plots">5. Making plots</h2><p>A good plot can be understood on its own. Check the following in every plot:</p>
+<ul>
+<li>Are there <strong>axis labels with units</strong>?</li>
+<li>If the values cover a very wide range, should the axis be <strong>logarithmic</strong>?</li>
+<li>Is the magnitude axis <strong>inverted</strong>? A smaller magnitude is brighter and should be at the top.</li>
+<li>If there is more than one data set, is there a <strong>legend</strong>?</li>
+</ul>
+<p>The four plots below are the four types we will use most: a histogram (the distribution of one quantity), a scatter plot (the relation between two quantities), a histogram with a logarithmic axis (to see sparsely populated tails) and a line (a model).</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c031">
+<div class="input">
+<div class="prompt input_prompt">In [15]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">matplotlib.pyplot</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">plt</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">rcParams</span><span class="o">.</span><span class="n">update</span><span class="p">({</span><span class="s1">'axes.grid'</span><span class="p">:</span> <span class="kc">True</span><span class="p">,</span> <span class="s1">'grid.alpha'</span><span class="p">:</span> <span class="mf">0.3</span><span class="p">,</span> <span class="s1">'font.size'</span><span class="p">:</span> <span class="mi">11</span><span class="p">,</span>
+                     <span class="s1">'axes.spines.top'</span><span class="p">:</span> <span class="kc">False</span><span class="p">,</span> <span class="s1">'axes.spines.right'</span><span class="p">:</span> <span class="kc">False</span><span class="p">})</span>
+
+<span class="n">fig</span><span class="p">,</span> <span class="n">axes</span> <span class="o">=</span> <span class="n">plt</span><span class="o">.</span><span class="n">subplots</span><span class="p">(</span><span class="mi">2</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mi">13</span><span class="p">,</span> <span class="mi">9</span><span class="p">))</span>
+<span class="n">a</span> <span class="o">=</span> <span class="n">axes</span><span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">]</span>
+<span class="n">a</span><span class="o">.</span><span class="n">hist</span><span class="p">(</span><span class="n">mw</span><span class="p">[</span><span class="s1">'M_K'</span><span class="p">],</span> <span class="n">bins</span><span class="o">=</span><span class="mi">15</span><span class="p">,</span> <span class="n">edgecolor</span><span class="o">=</span><span class="s1">'k'</span><span class="p">)</span>
+<span class="n">a</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="n">xlabel</span><span class="o">=</span><span class="s1">'$M_K$ (mag)'</span><span class="p">,</span> <span class="n">ylabel</span><span class="o">=</span><span class="s1">'number of clusters'</span><span class="p">,</span> <span class="n">title</span><span class="o">=</span><span class="s1">'Histogram: Milky Way globular clusters'</span><span class="p">)</span>
+<span class="n">a</span><span class="o">.</span><span class="n">invert_xaxis</span><span class="p">()</span>
+
+<span class="n">s</span> <span class="o">=</span> <span class="n">hyg</span><span class="p">[(</span><span class="n">hyg</span><span class="o">.</span><span class="n">dist</span> <span class="o">&lt;</span> <span class="mi">50</span><span class="p">)</span> <span class="o">&amp;</span> <span class="n">hyg</span><span class="o">.</span><span class="n">ci</span><span class="o">.</span><span class="n">notna</span><span class="p">()]</span>
+<span class="n">a</span> <span class="o">=</span> <span class="n">axes</span><span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">]</span>
+<span class="n">a</span><span class="o">.</span><span class="n">scatter</span><span class="p">(</span><span class="n">s</span><span class="p">[</span><span class="s1">'ci'</span><span class="p">],</span> <span class="n">s</span><span class="p">[</span><span class="s1">'absmag'</span><span class="p">],</span> <span class="n">s</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">alpha</span><span class="o">=</span><span class="mf">0.5</span><span class="p">)</span>
+<span class="n">a</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="n">xlabel</span><span class="o">=</span><span class="s1">'B − V (mag)'</span><span class="p">,</span> <span class="n">ylabel</span><span class="o">=</span><span class="s1">'$M_V$ (mag)'</span><span class="p">,</span> <span class="n">title</span><span class="o">=</span><span class="s1">'Scatter: H-R diagram (d &lt; 50 pc)'</span><span class="p">)</span>
+<span class="n">a</span><span class="o">.</span><span class="n">invert_yaxis</span><span class="p">()</span>
+
+<span class="n">a</span> <span class="o">=</span> <span class="n">axes</span><span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">0</span><span class="p">]</span>
+<span class="n">a</span><span class="o">.</span><span class="n">hist</span><span class="p">(</span><span class="n">qdf</span><span class="p">[</span><span class="s1">'z'</span><span class="p">],</span> <span class="n">bins</span><span class="o">=</span><span class="mi">60</span><span class="p">,</span> <span class="n">histtype</span><span class="o">=</span><span class="s1">'step'</span><span class="p">,</span> <span class="n">lw</span><span class="o">=</span><span class="mi">2</span><span class="p">)</span>
+<span class="n">a</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="n">xlabel</span><span class="o">=</span><span class="s1">'redshift z'</span><span class="p">,</span> <span class="n">ylabel</span><span class="o">=</span><span class="s1">'number of quasars'</span><span class="p">,</span> <span class="n">yscale</span><span class="o">=</span><span class="s1">'log'</span><span class="p">,</span> <span class="n">title</span><span class="o">=</span><span class="s1">'Logarithmic axis: SDSS quasars'</span><span class="p">)</span>
+
+<span class="n">d</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">logspace</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="mi">200</span><span class="p">)</span>
+<span class="n">a</span> <span class="o">=</span> <span class="n">axes</span><span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">]</span>
+<span class="k">for</span> <span class="n">M</span> <span class="ow">in</span> <span class="p">[</span><span class="o">-</span><span class="mi">5</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">5</span><span class="p">]:</span>
+    <span class="n">a</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">d</span><span class="p">,</span> <span class="n">M</span> <span class="o">+</span> <span class="mi">5</span><span class="o">*</span><span class="n">np</span><span class="o">.</span><span class="n">log10</span><span class="p">(</span><span class="n">d</span><span class="p">)</span> <span class="o">-</span> <span class="mi">5</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="sa">f</span><span class="s1">'M = </span><span class="si">{</span><span class="n">M</span><span class="si">}</span><span class="s1">'</span><span class="p">)</span>
+<span class="n">a</span><span class="o">.</span><span class="n">axhline</span><span class="p">(</span><span class="mi">6</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="s1">'k'</span><span class="p">,</span> <span class="n">ls</span><span class="o">=</span><span class="s1">':'</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="s1">'naked-eye limit'</span><span class="p">)</span>
+<span class="n">a</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="n">xscale</span><span class="o">=</span><span class="s1">'log'</span><span class="p">,</span> <span class="n">xlabel</span><span class="o">=</span><span class="s1">'distance (pc)'</span><span class="p">,</span> <span class="n">ylabel</span><span class="o">=</span><span class="s1">'m (mag)'</span><span class="p">,</span> <span class="n">title</span><span class="o">=</span><span class="s1">'Line: distance modulus'</span><span class="p">)</span>
+<span class="n">a</span><span class="o">.</span><span class="n">invert_yaxis</span><span class="p">();</span> <span class="n">a</span><span class="o">.</span><span class="n">legend</span><span class="p">()</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">tight_layout</span><span class="p">();</span> <span class="n">plt</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="output_wrapper">
+<div class="output">
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_png output_subarea">
+<img alt="Figure 1" src="../../../assets/lessons/astrostatistics/en-python-data-tools-01.png" loading="lazy" data-fig="1"/>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c032"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<p>Let us read the <strong>H-R diagram</strong>. The crowded band from the upper left to the lower right is the <strong>main sequence</strong>: stars burning hydrogen. The branch at the upper right contains the <strong>giants</strong>. The sparse sequence at the lower left, well below the main sequence, contains the <strong>white dwarfs</strong>. A single scatter plot shows three stages of stellar evolution.</p>
+<p>The line plot at the lower right explains the selection effect: a star like the Sun ($M \approx 5$) becomes invisible to the naked eye beyond about 16 parsecs, while a supergiant with $M=-5$ is visible even from a thousand parsecs.</p>
+<h3 id="Seaborn:-comparing-groups">Seaborn: comparing groups</h3><p>Seaborn is built on top of Matplotlib and works directly with Pandas tables. In a <strong>box plot</strong>, the line in the middle of the box is the median and the box itself contains the middle half of the data. A <strong>heat map</strong> shows at a glance how strongly quantities are related: +1 means increasing together, −1 means changing in opposite directions, 0 means no linear relation.</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c033">
+<div class="input">
+<div class="prompt input_prompt">In [16]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">seaborn</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">sns</span>
+<span class="n">fig</span><span class="p">,</span> <span class="n">axes</span> <span class="o">=</span> <span class="n">plt</span><span class="o">.</span><span class="n">subplots</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mi">14</span><span class="p">,</span> <span class="mf">4.8</span><span class="p">))</span>
+<span class="n">t</span> <span class="o">=</span> <span class="n">hyg</span><span class="p">[</span><span class="n">hyg</span><span class="p">[</span><span class="s1">'sp_class'</span><span class="p">]</span><span class="o">.</span><span class="n">isin</span><span class="p">(</span><span class="nb">list</span><span class="p">(</span><span class="s1">'BAFGKM'</span><span class="p">))</span> <span class="o">&amp;</span> <span class="p">(</span><span class="n">hyg</span><span class="o">.</span><span class="n">dist</span> <span class="o">&lt;</span> <span class="mi">100</span><span class="p">)]</span>
+<span class="n">sns</span><span class="o">.</span><span class="n">boxplot</span><span class="p">(</span><span class="n">data</span><span class="o">=</span><span class="n">t</span><span class="p">,</span> <span class="n">x</span><span class="o">=</span><span class="s1">'sp_class'</span><span class="p">,</span> <span class="n">y</span><span class="o">=</span><span class="s1">'absmag'</span><span class="p">,</span> <span class="n">order</span><span class="o">=</span><span class="nb">list</span><span class="p">(</span><span class="s1">'BAFGKM'</span><span class="p">),</span> <span class="n">ax</span><span class="o">=</span><span class="n">axes</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">fliersize</span><span class="o">=</span><span class="mi">2</span><span class="p">)</span>
+<span class="n">axes</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="n">xlabel</span><span class="o">=</span><span class="s1">'spectral type'</span><span class="p">,</span> <span class="n">ylabel</span><span class="o">=</span><span class="s1">'$M_V$ (mag)'</span><span class="p">,</span> <span class="n">title</span><span class="o">=</span><span class="s1">'Absolute magnitude by spectral type (d &lt; 100 pc)'</span><span class="p">)</span>
+<span class="n">axes</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">invert_yaxis</span><span class="p">()</span>
+<span class="n">sns</span><span class="o">.</span><span class="n">heatmap</span><span class="p">(</span><span class="n">qdf</span><span class="p">[[</span><span class="s1">'z'</span><span class="p">,</span> <span class="s1">'iMAG'</span><span class="p">,</span> <span class="s1">'logLbol'</span><span class="p">,</span> <span class="s1">'logBH'</span><span class="p">]]</span><span class="o">.</span><span class="n">corr</span><span class="p">(),</span> <span class="n">annot</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">fmt</span><span class="o">=</span><span class="s1">'.2f'</span><span class="p">,</span> <span class="n">cmap</span><span class="o">=</span><span class="s1">'coolwarm'</span><span class="p">,</span> <span class="n">vmin</span><span class="o">=-</span><span class="mi">1</span><span class="p">,</span> <span class="n">vmax</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">ax</span><span class="o">=</span><span class="n">axes</span><span class="p">[</span><span class="mi">1</span><span class="p">])</span>
+<span class="n">axes</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">set_title</span><span class="p">(</span><span class="s1">'Quasars: correlation heat map'</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">tight_layout</span><span class="p">();</span> <span class="n">plt</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="output_wrapper">
+<div class="output">
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_png output_subarea">
+<img alt="Figure 2" src="../../../assets/lessons/astrostatistics/en-python-data-tools-02.png" loading="lazy" data-fig="2"/>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c034"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<p>In the box plot, the boxes of types K and M are very long, because two different populations (giants and dwarfs) share the same letter. A box plot <strong>hides a distribution with two peaks</strong>; drawing a histogram next to it is a good habit.</p>
+<p>In the heat map the value between <code>iMAG</code> and <code>logLbol</code> is close to −1; both measure luminosity, and magnitudes increase in the opposite direction. The strong relation between redshift and luminosity calls for caution: are distant quasars really more luminous, or can we only see the luminous ones at large distances? We will discuss this <strong>in the topic of correlation</strong>.</p>
+<h2 id="6.-Application:-stars-walking-together-across-the-sky">6. Application: stars walking together across the sky</h2><p>The <strong>Hyades</strong>, in the constellation Taurus, is the open star cluster nearest to the Sun. Its members were born from the same nebula and move together through space. The yearly displacement on the sky is called the <strong>proper motion</strong>; <code>pmra</code> is its component towards the east, <code>pmdec</code> towards the north.</p>
+<p>Let us plot the proper motions of our 591 stars. The motions of random field stars cluster around zero (they look slow because they are far away). The members of the cluster move in the same direction at the same speed, so they should form <strong>a separate clump</strong>.</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c035">
+<div class="input">
+<div class="prompt input_prompt">In [17]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="n">moving_group</span> <span class="o">=</span> <span class="n">in_field</span><span class="o">.</span><span class="n">pmra</span><span class="o">.</span><span class="n">between</span><span class="p">(</span><span class="mi">80</span><span class="p">,</span> <span class="mi">150</span><span class="p">)</span> <span class="o">&amp;</span> <span class="n">in_field</span><span class="o">.</span><span class="n">pmdec</span><span class="o">.</span><span class="n">between</span><span class="p">(</span><span class="o">-</span><span class="mi">60</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span>
+<span class="n">members</span> <span class="o">=</span> <span class="n">in_field</span><span class="p">[</span><span class="n">moving_group</span><span class="p">]</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">members</span><span class="p">)</span><span class="si">}</span><span class="s2"> candidate members; median distance </span><span class="si">{</span><span class="n">members</span><span class="o">.</span><span class="n">dist</span><span class="o">.</span><span class="n">median</span><span class="p">()</span><span class="si">:</span><span class="s2">.1f</span><span class="si">}</span><span class="s2"> pc"</span><span class="p">)</span>
+
+<span class="n">fig</span><span class="p">,</span> <span class="n">axes</span> <span class="o">=</span> <span class="n">plt</span><span class="o">.</span><span class="n">subplots</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mi">14</span><span class="p">,</span> <span class="mf">5.5</span><span class="p">))</span>
+<span class="n">a</span> <span class="o">=</span> <span class="n">axes</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+<span class="n">a</span><span class="o">.</span><span class="n">scatter</span><span class="p">(</span><span class="n">in_field</span><span class="o">.</span><span class="n">pmra</span><span class="p">,</span> <span class="n">in_field</span><span class="o">.</span><span class="n">pmdec</span><span class="p">,</span> <span class="n">s</span><span class="o">=</span><span class="mi">8</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="s1">'0.6'</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="s1">'stars in the same direction'</span><span class="p">)</span>
+<span class="n">a</span><span class="o">.</span><span class="n">scatter</span><span class="p">(</span><span class="n">members</span><span class="o">.</span><span class="n">pmra</span><span class="p">,</span> <span class="n">members</span><span class="o">.</span><span class="n">pmdec</span><span class="p">,</span> <span class="n">s</span><span class="o">=</span><span class="mi">14</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="s1">'C3'</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="s1">'Hyades candidates'</span><span class="p">)</span>
+<span class="n">a</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="n">xlim</span><span class="o">=</span><span class="p">(</span><span class="o">-</span><span class="mi">150</span><span class="p">,</span> <span class="mi">250</span><span class="p">),</span> <span class="n">ylim</span><span class="o">=</span><span class="p">(</span><span class="o">-</span><span class="mi">250</span><span class="p">,</span> <span class="mi">150</span><span class="p">),</span> <span class="n">xlabel</span><span class="o">=</span><span class="s1">'pmra (mas/yr)'</span><span class="p">,</span> <span class="n">ylabel</span><span class="o">=</span><span class="s1">'pmdec (mas/yr)'</span><span class="p">,</span> <span class="n">title</span><span class="o">=</span><span class="s1">'Proper motion plane'</span><span class="p">);</span> <span class="n">a</span><span class="o">.</span><span class="n">legend</span><span class="p">()</span>
+
+<span class="n">a</span> <span class="o">=</span> <span class="n">axes</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span>
+<span class="n">a</span><span class="o">.</span><span class="n">scatter</span><span class="p">(</span><span class="n">s</span><span class="p">[</span><span class="s1">'ci'</span><span class="p">],</span> <span class="n">s</span><span class="p">[</span><span class="s1">'absmag'</span><span class="p">],</span> <span class="n">s</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="s1">'0.75'</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="s1">'stars within 50 pc'</span><span class="p">)</span>
+<span class="n">a</span><span class="o">.</span><span class="n">scatter</span><span class="p">(</span><span class="n">members</span><span class="p">[</span><span class="s1">'ci'</span><span class="p">],</span> <span class="n">members</span><span class="p">[</span><span class="s1">'absmag'</span><span class="p">],</span> <span class="n">s</span><span class="o">=</span><span class="mi">14</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="s1">'C3'</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="s1">'Hyades candidates'</span><span class="p">)</span>
+<span class="n">a</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="n">xlim</span><span class="o">=</span><span class="p">(</span><span class="o">-</span><span class="mf">0.4</span><span class="p">,</span> <span class="mf">2.2</span><span class="p">),</span> <span class="n">xlabel</span><span class="o">=</span><span class="s1">'B − V (mag)'</span><span class="p">,</span> <span class="n">ylabel</span><span class="o">=</span><span class="s1">'$M_V$ (mag)'</span><span class="p">,</span> <span class="n">title</span><span class="o">=</span><span class="s1">'H-R diagram of the candidates'</span><span class="p">)</span>
+<span class="n">a</span><span class="o">.</span><span class="n">invert_yaxis</span><span class="p">();</span> <span class="n">a</span><span class="o">.</span><span class="n">legend</span><span class="p">()</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">tight_layout</span><span class="p">();</span> <span class="n">plt</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="output_wrapper">
+<div class="output">
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_subarea output_stream output_stdout output_text">
+<pre>141 candidate members; median distance 46.4 pc
+</pre>
+</div>
+</div>
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_png output_subarea">
+<img alt="Figure 3" src="../../../assets/lessons/astrostatistics/en-python-data-tools-03.png" loading="lazy" data-fig="3"/>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c036"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<p>In the left plot the clump is visible even by eye. The right plot is an independent check: we <strong>never looked</strong> at colour or brightness when selecting the candidates, and still most of them lie on a thin, neat main sequence; even the few giants of the cluster can be seen at the upper right. This is what we expect from stars of the same age at the same distance.</p>
+<p>The median distance is about 46 parsecs, consistent with the 46.3 parsecs published from Hipparcos data (Perryman et al. 1998). With a few lines of code you have reproduced a published result.</p>
+<p>Some stars that do not belong to the cluster are still in the list. How they distort the mean, and how to build a summary that is not distorted, is the subject of <strong>descriptive statistics</strong>.</p>
+<h3 id="Saving-the-result">Saving the result</h3><p>Write your selection to a file so that you do not have to start again next time. Record <strong>which criteria</strong> you used in the file name or in a note next to it; you will not remember them in three months.</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c037">
+<div class="input">
+<div class="prompt input_prompt">In [18]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="n">members</span><span class="p">[[</span><span class="s1">'hip'</span><span class="p">,</span> <span class="s1">'ra'</span><span class="p">,</span> <span class="s1">'dec'</span><span class="p">,</span> <span class="s1">'dist'</span><span class="p">,</span> <span class="s1">'pmra'</span><span class="p">,</span> <span class="s1">'pmdec'</span><span class="p">,</span> <span class="s1">'rv'</span><span class="p">,</span> <span class="s1">'mag'</span><span class="p">,</span> <span class="s1">'ci'</span><span class="p">]]</span><span class="o">.</span><span class="n">to_csv</span><span class="p">(</span><span class="s1">'hyades_candidates_pm80-150.csv'</span><span class="p">,</span> <span class="n">index</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+<span class="n">pd</span><span class="o">.</span><span class="n">read_csv</span><span class="p">(</span><span class="s1">'hyades_candidates_pm80-150.csv'</span><span class="p">)</span><span class="o">.</span><span class="n">head</span><span class="p">(</span><span class="mi">3</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="output_wrapper">
+<div class="output">
+<div class="output_area">
+<div class="prompt output_prompt">Out[18]:</div>
+<div class="output_html rendered_html output_subarea output_execute_result"><div>
+<style scoped="">
+    .dataframe tbody tr th:only-of-type {
+        vertical-align: middle;
+    }
+
+    .dataframe tbody tr th {
+        vertical-align: top;
+    }
+
+    .dataframe thead th {
+        text-align: right;
+    }
+</style>
+<table border="1" class="dataframe">
+<thead>
+<tr style="text-align: right;">
+<th></th>
+<th>hip</th>
+<th>ra</th>
+<th>dec</th>
+<th>dist</th>
+<th>pmra</th>
+<th>pmdec</th>
+<th>rv</th>
+<th>mag</th>
+<th>ci</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<th>0</th>
+<td>18327.0</td>
+<td>3.918472</td>
+<td>16.998476</td>
+<td>41.9111</td>
+<td>148.37</td>
+<td>-25.09</td>
+<td>37.2</td>
+<td>8.99</td>
+<td>0.895</td>
+</tr>
+<tr>
+<th>1</th>
+<td>18735.0</td>
+<td>4.013545</td>
+<td>18.194000</td>
+<td>42.9000</td>
+<td>129.49</td>
+<td>-28.27</td>
+<td>25.0</td>
+<td>5.89</td>
+<td>0.319</td>
+</tr>
+<tr>
+<th>2</th>
+<td>18946.0</td>
+<td>4.060843</td>
+<td>19.455010</td>
+<td>42.9738</td>
+<td>119.02</td>
+<td>-34.19</td>
+<td>0.0</td>
+<td>10.12</td>
+<td>1.095</td>
+</tr>
+</tbody>
+</table>
+</div></div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c038"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h2 id="7.-Summary">7. Summary</h2><div class="table-scroll"><table>
+<thead>
+<tr>
+<th>What I want to do</th>
+<th>Command</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Read a text table</td>
+<td><code>pd.read_csv(file, sep=..., comment='#')</code></td>
+</tr>
+<tr>
+<td>Read a FITS table</td>
+<td><code>Table.read(file).to_pandas()</code></td>
+</tr>
+<tr>
+<td>Get to know it</td>
+<td><code>df.shape</code>, <code>df.info()</code>, <code>df.describe()</code></td>
+</tr>
+<tr>
+<td>Select</td>
+<td><code>df[(df.a &lt; 5) &amp; (df.b &gt; 1)]</code></td>
+</tr>
+<tr>
+<td>Summarise by group</td>
+<td><code>df.groupby('column').agg(...)</code></td>
+</tr>
+<tr>
+<td>Count missing values</td>
+<td><code>df.isna().sum()</code>, and count suspicious values (0, −9999) by hand</td>
+</tr>
+<tr>
+<td>Angle on the sky</td>
+<td><code>SkyCoord(...).separation(...)</code></td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>To remember:</strong> (1) When you open a file, look first at the number of rows, the types and the extreme values. (2) A missing value is not always <code>NaN</code>. (3) A catalogue is not the sky itself; it is the part the instrument could see.</p>
+<h2 id="8.-Exercises">8. Exercises</h2><p><strong>A. Computing course grades (Pandas practice).</strong> For 30 female and 25 male students:</p>
+<ol>
+<li>Generate midterm grades as random integers between 20 and 90 (<code>np.random.default_rng(148).integers</code>).</li>
+<li>Let the final grade differ from the midterm by at most 20 points up or down, staying within 0–100. <em>Hint:</em> <code>np.clip</code>.</li>
+<li>Round both grades <strong>up</strong> to a multiple of 5 (62 → 65, 29 → 30). <em>Hint:</em> <code>np.ceil(x/5)*5</code>.</li>
+<li>Course grade = 0.4 × midterm + 0.6 × final. Keep everything in a DataFrame together with the gender.</li>
+<li>Draw the histograms and the box plots by gender; find the percentage of students with a course grade of at least 50.</li>
+</ol>
+<p><strong>B. Catalogue practice.</strong></p>
+<ol>
+<li>How many of the stars within 10 pc in HYG are of type M? How many have a proper name (<code>proper</code>)? What do these two numbers tell you?</li>
+<li>List the 10 stars that look brightest and their distances. How many of them are also among the 10 nearest stars?</li>
+<li>Find the mean <code>logBH</code> of the quasars with $z &gt; 4$ and compare it with the whole catalogue. Why would it be hasty to interpret the difference simply as "black holes used to be bigger"?</li>
+<li>Draw the H-R diagram with the points coloured by distance (<code>c=s['dist']</code>, <code>plt.colorbar()</code>). Which stars disappear at which distance?</li>
+</ol>
+<p><strong>C. Your own cluster.</strong> Repeat Section 6 for <strong>Praesepe</strong> (M44; ra = 130.05°, dec = 19.62°, proper motion ≈ −36 and −13 mas/yr). Use a radius of 3°. Is the clump as clear as for the Hyades? Why not? <em>Hint:</em> Praesepe is about four times farther away.</p>
+<h2 id="Data-sources-and-references">Data sources and references</h2><p><strong>Data</strong></p>
+<ul>
+<li><strong>Globular clusters</strong> (<code>MW_GC.txt</code>): Nantais, J. B., Huchra, J. P., Barmby, P., Olsen, K. A. G., Jarrett, T. H. 2006, <em>AJ</em>, 131, 1416, <a href="https://doi.org/10.1086/500011">doi:10.1086/500011</a>. The K magnitudes come from the 2MASS survey. File: Penn State Center for Astrostatistics, <a href="https://sites.psu.edu/astrostatistics/datasets-glob-cluster/">data page</a>.</li>
+<li><strong>HYG star catalogue</strong> (<code>hyg_yildizlar.csv.gz</code>): HYG Database v4.1, D. Nash (astronexus), <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>, <a href="https://github.com/astronexus/HYG-Database">GitHub</a>. For this course, stars with unknown distance and the Sun were removed and the number of columns was reduced; this adaptation is shared under the same licence. Most distances come from Hipparcos: van Leeuwen, F. 2007, <em>A&amp;A</em>, 474, 653, <a href="https://doi.org/10.1051/0004-6361:20078357">doi:10.1051/0004-6361:20078357</a>.</li>
+<li><strong>SDSS DR7 quasars</strong> (<code>QSO_cat_Shen.fit</code>): Shen, Y. et al. 2011, <em>ApJS</em>, 194, 45, <a href="https://doi.org/10.1088/0067-0049/194/2/45">doi:10.1088/0067-0049/194/2/45</a>. Selected columns of the VizieR table J/ApJS/194/45.</li>
+</ul>
+<p><strong>Reading</strong></p>
+<ul>
+<li>Perryman, M. A. C. et al. 1998, <em>A&amp;A</em>, 331, 81 (distance and structure of the Hyades).</li>
+<li>Harris, C. R. et al. 2020, <em>Nature</em>, 585, 357, <a href="https://doi.org/10.1038/s41586-020-2649-2">doi:10.1038/s41586-020-2649-2</a> (NumPy).</li>
+<li>McKinney, W. 2010, <em>Proc. 9th Python in Science Conf.</em>, 56, <a href="https://doi.org/10.25080/Majora-92bf1922-00a">doi:10.25080/Majora-92bf1922-00a</a> (Pandas).</li>
+<li>Hunter, J. D. 2007, <em>Computing in Science &amp; Engineering</em>, 9, 90, <a href="https://doi.org/10.1109/MCSE.2007.55">doi:10.1109/MCSE.2007.55</a> (Matplotlib).</li>
+<li>Astropy Collaboration 2022, <em>ApJ</em>, 935, 167, <a href="https://doi.org/10.3847/1538-4357/ac7c74">doi:10.3847/1538-4357/ac7c74</a>.</li>
+</ul>
+</div>
+</div>
+</div>
+
+</article><div id="article-nav" class="article-nav"></div></main><div id="site-footer"></div>
+<script src="../../../assets/catalog.js"></script><script src="../../../assets/site.js"></script>
+<script>window.MathJax={tex:{inlineMath:[["$","$"]],displayMath:[["$$","$$"]]}};</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js" async></script></body></html>

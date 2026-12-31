@@ -138,7 +138,7 @@ def clean(h):
     return h
 
 
-def notebook_html(nb, lang, lid, root, figdir, prefix):
+def notebook_html(nb, lang, lid, root, figdir, prefix, folder="astroda27"):
     nb = nbformat.from_dict(nb)
     nb.cells = [c for c in nb.cells if c.get("id") != "colab-setup"]    # okurken gereksiz
     h, _ = HTMLExporter(template_name="basic").from_notebook_node(nb)
@@ -149,7 +149,7 @@ def notebook_html(nb, lang, lid, root, figdir, prefix):
         count += 1
         name = f"{lang}-{lid}-{count:02d}.png"
         (figdir / name).write_bytes(base64.b64decode(m.group(1)))
-        return f'src="{prefix}assets/lessons/astroda27/{name}" loading="lazy" data-fig="{count}"'
+        return f'src="{prefix}assets/lessons/{folder}/{name}" loading="lazy" data-fig="{count}"'
 
     h = re.sub(r'src="data:image/png;base64,([^"]+)"', save, h)
     h = re.sub(r'alt="No description has been provided for this image"([^>]*data-fig="(\d+)")',

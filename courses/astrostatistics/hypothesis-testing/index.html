@@ -1,0 +1,673 @@
+<!doctype html>
+<!-- Bu sayfayı tools/build_astrostatistics.py üretir; elle değiştirmeyin. / Generated file; do not edit by hand. -->
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#101c30">
+<meta name="description" content="What does a p-value say, and what does it not? t, KS, χ² and permutation tests on real astronomical questions."><title>Hypothesis Testing | SIDERA</title>
+<link rel="canonical" href="https://sidera-hub.github.io/courses/astrostatistics/hypothesis-testing/"><link rel="alternate" hreflang="tr" href="https://sidera-hub.github.io/tr/courses/astrostatistics/hypothesis-testing/">
+<link rel="icon" href="../../../assets/favicon.png" type="image/png"><link rel="stylesheet" href="../../../assets/style.css"><link rel="stylesheet" href="../../../assets/notebook.css"></head>
+<body data-lang="en" data-root="../../../" data-page="article" data-course="astrostatistics" data-lesson="hypothesis-testing" data-path="courses/astrostatistics/hypothesis-testing/">
+<a class="skip" href="#main">Skip to content</a><div id="site-header"></div>
+<main id="main" class="wrap article-page" tabindex="-1">
+<article class="article notebook">
+<p class="eyebrow">Astrostatistics</p>
+<div class="buttons lesson-actions"><a class="btn primary" href="https://colab.research.google.com/github/sidera-hub/sidera-hub.github.io/blob/main/materials/astrostatistics/en/05_Hypothesis_Testing.ipynb" target="_blank" rel="noopener">Open in Colab</a><a class="btn" href="../../../materials/astrostatistics/en/05_Hypothesis_Testing.ipynb" download>Download notebook (.ipynb)</a><a class="btn" href="https://github.com/sidera-hub/sidera-hub.github.io/blob/main/materials/astrostatistics/DATA_SOURCES.md" target="_blank" rel="noopener">Data sources</a><a class="btn" href="https://github.com/sidera-hub/sidera-hub.github.io/blob/main/materials/astrostatistics/en/05_Hypothesis_Testing.ipynb" target="_blank" rel="noopener">View on GitHub</a></div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c001"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h1 id="Hypothesis-Testing:-What-Does-a-p-value-Say,-and-What-Does-It-Not?">Hypothesis Testing: What Does a p-value Say, and What Does It Not?</h1><p><strong>Astrostatistics</strong> · Dr. N. Filiz Ak, Erciyes University</p>
+<p><strong>The question of this lesson:</strong> <em>Is the difference, relation or deviation I see real, or is it a random fluctuation?</em></p>
+<p>The mean velocities of two groups of stars will <em>never</em> be exactly equal. Because we take random samples, small differences are inevitable. The real question is this: <strong>is the difference I see larger than chance can easily produce?</strong> Hypothesis testing turns this question into a number.</p>
+<p>The method is simple, and it is just as easy to misinterpret. In 2016 the American Statistical Association had to publish an official statement explaining what a p-value is not. In this lesson we will therefore put more weight on <strong>interpretation</strong> than on calculation.</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th>Test</th>
+<th>The question it answers</th>
+<th>Its assumption</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Permutation</td>
+<td>(For any statistic) could the difference be chance?</td>
+<td>Labels are exchangeable</td>
+</tr>
+<tr>
+<td>One-sample <strong>t</strong></td>
+<td>Is the mean equal to a given value?</td>
+<td>Independent, roughly normal</td>
+</tr>
+<tr>
+<td>Two-sample <strong>t</strong> (Welch)</td>
+<td>Do two groups have the same mean?</td>
+<td>Independent, roughly normal</td>
+</tr>
+<tr>
+<td><strong>Kolmogorov–Smirnov</strong> (KS)</td>
+<td>Do two samples come from the same distribution?</td>
+<td>Continuous variable</td>
+</tr>
+<tr>
+<td><strong>χ² goodness of fit</strong></td>
+<td>Do the counts agree with the expected distribution?</td>
+<td>At least ~5 expected counts per bin</td>
+</tr>
+</tbody>
+</table></div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c002"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<nav class="toc" aria-label="In this lesson"><strong>In this lesson</strong><ol><li><a href="#Preparation">Preparation</a></li><li><a href="#1.-The-logic:-%22If-the-null-hypothesis-were-true%E2%80%A6%22">1. The logic: "If the null hypothesis were true…"</a></li><li><a href="#2.-One-sample-t-test-and-the-confidence-interval">2. One-sample t-test and the confidence interval</a></li><li><a href="#3.-Kolmogorov%E2%80%93Smirnov:-are-two-distributions-the-same?">3. Kolmogorov–Smirnov: are two distributions the same?</a></li><li><a href="#4.-%CF%87%C2%B2-goodness-of-fit:-do-the-counts-agree-with-the-expectation?">4. χ² goodness of fit: do the counts agree with the expectation?</a></li><li><a href="#5.-Traps">5. Traps</a></li><li><a href="#6.-Summary">6. Summary</a></li><li><a href="#7.-Exercises">7. Exercises</a></li><li><a href="#Data-sources-and-references">Data sources and references</a></li></ol></nav><h2 id="Preparation">Preparation</h2><p>This cell finds the data of the lesson and sets the plot style. Run it once, first.</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c003">
+<div class="input">
+<div class="prompt input_prompt">In [1]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="c1"># Course data: if a file is not on your computer, it is downloaded once from the SIDERA site</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">urllib.request</span><span class="w"> </span><span class="kn">import</span> <span class="n">urlretrieve</span>
+
+<span class="n">DATA</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="s1">'../veri'</span><span class="p">)</span> <span class="k">if</span> <span class="n">Path</span><span class="p">(</span><span class="s1">'../veri'</span><span class="p">)</span><span class="o">.</span><span class="n">exists</span><span class="p">()</span> <span class="k">else</span> <span class="n">Path</span><span class="p">(</span><span class="s1">'veri'</span><span class="p">)</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">data_file</span><span class="p">(</span><span class="n">name</span><span class="p">):</span>
+    <span class="n">path</span> <span class="o">=</span> <span class="n">DATA</span> <span class="o">/</span> <span class="n">name</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">path</span><span class="o">.</span><span class="n">exists</span><span class="p">():</span>
+        <span class="n">path</span><span class="o">.</span><span class="n">parent</span><span class="o">.</span><span class="n">mkdir</span><span class="p">(</span><span class="n">parents</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">exist_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+        <span class="n">urlretrieve</span><span class="p">(</span><span class="s1">'https://sidera-hub.github.io/materials/astrostatistics/veri/'</span> <span class="o">+</span> <span class="n">name</span><span class="p">,</span> <span class="n">path</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">path</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">warnings</span>
+<span class="n">warnings</span><span class="o">.</span><span class="n">filterwarnings</span><span class="p">(</span><span class="s1">'ignore'</span><span class="p">)</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">matplotlib.pyplot</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">plt</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">scipy</span><span class="w"> </span><span class="kn">import</span> <span class="n">stats</span>
+
+<span class="n">plt</span><span class="o">.</span><span class="n">rcParams</span><span class="o">.</span><span class="n">update</span><span class="p">({</span><span class="s1">'figure.figsize'</span><span class="p">:</span> <span class="p">(</span><span class="mf">8.5</span><span class="p">,</span> <span class="mf">4.6</span><span class="p">),</span> <span class="s1">'axes.grid'</span><span class="p">:</span> <span class="kc">True</span><span class="p">,</span> <span class="s1">'grid.alpha'</span><span class="p">:</span> <span class="mf">0.3</span><span class="p">,</span> <span class="s1">'font.size'</span><span class="p">:</span> <span class="mi">11</span><span class="p">,</span>
+                     <span class="s1">'axes.spines.top'</span><span class="p">:</span> <span class="kc">False</span><span class="p">,</span> <span class="s1">'axes.spines.right'</span><span class="p">:</span> <span class="kc">False</span><span class="p">})</span>
+<span class="n">rng</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">default_rng</span><span class="p">(</span><span class="mi">42</span><span class="p">)</span>          <span class="c1"># so that everyone sees the same random numbers</span>
+</pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c004"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h2 id="1.-The-logic:-%22If-the-null-hypothesis-were-true%E2%80%A6%22">1. The logic: "If the null hypothesis were true…"</h2><p>A test works like a court. The defendant is presumed innocent; the presumption is given up if the evidence makes it ridiculous.</p>
+<ol>
+<li>State the <strong>null hypothesis</strong> $H_0$: "there is no difference, no effect".</li>
+<li>Compute a <strong>test statistic</strong> from the data: a single number that measures the difference.</li>
+<li>Find the <strong>p-value</strong>: <em>the probability of seeing a statistic at least this extreme if $H_0$ were true.</em></li>
+<li>If p is smaller than a threshold α, chosen <strong>before looking at the data</strong>, $H_0$ is <strong>rejected</strong>. If not, we say "we could not reject it". We do not say "we accepted it": lack of evidence is not evidence of innocence.</li>
+</ol>
+<p><strong>What should the threshold be?</strong> In many fields α = 0.05 is customary, but this is weak evidence: even with no effect at all, one trial in twenty passes this threshold. For an important claim it is safer to choose a much stricter threshold (0.0001, for example). In physics and astronomy the threshold is usually given in σ: 3σ is p ≈ 0.003, 5σ is p ≈ 0.0000006.</p>
+<blockquote>
+<p><strong>What is a p-value NOT?</strong></p>
+<ul>
+<li>It is not "the probability that $H_0$ is true". p is calculated <em>assuming</em> that $H_0$ is true; the same number cannot give its probability. We will ask that question in the topic of <strong>Bayes' theorem</strong>.</li>
+<li>It is not "the probability that the result is due to chance".</li>
+<li>It is not the size or the importance of the effect.</li>
+</ul>
+</blockquote>
+<h3 id="Seeing-the-p-value:-the-permutation-test">Seeing the p-value: the permutation test</h3><p>Instead of a formula, let us apply the idea directly. If the two groups are really the same, it does not matter which asteroid is in which group; <strong>shuffling the labels should change nothing</strong>. If we shuffle the labels ten thousand times and compute the difference each time, we see what the world of $H_0$ can produce.</p>
+<p>Question: do asteroids with numbers up to 100 (discovered first, mostly large) differ in density from the others?</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c005">
+<div class="input">
+<div class="prompt input_prompt">In [2]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="n">ast</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">read_csv</span><span class="p">(</span><span class="n">data_file</span><span class="p">(</span><span class="s1">'astroid.dat'</span><span class="p">),</span> <span class="n">sep</span><span class="o">=</span><span class="sa">r</span><span class="s1">'\s+'</span><span class="p">,</span> <span class="n">comment</span><span class="o">=</span><span class="s1">'#'</span><span class="p">,</span> <span class="n">names</span><span class="o">=</span><span class="p">[</span><span class="s1">'no'</span><span class="p">,</span> <span class="s1">'name'</span><span class="p">,</span> <span class="s1">'density'</span><span class="p">,</span> <span class="s1">'error'</span><span class="p">])</span>
+<span class="n">low_number</span> <span class="o">=</span> <span class="n">ast</span><span class="o">.</span><span class="n">density</span><span class="p">[</span><span class="n">ast</span><span class="o">.</span><span class="n">no</span> <span class="o">&lt;=</span> <span class="mi">100</span><span class="p">]</span><span class="o">.</span><span class="n">values</span>
+<span class="n">high_number</span> <span class="o">=</span> <span class="n">ast</span><span class="o">.</span><span class="n">density</span><span class="p">[</span><span class="n">ast</span><span class="o">.</span><span class="n">no</span> <span class="o">&gt;</span> <span class="mi">100</span><span class="p">]</span><span class="o">.</span><span class="n">values</span>
+<span class="n">observed</span> <span class="o">=</span> <span class="n">low_number</span><span class="o">.</span><span class="n">mean</span><span class="p">()</span> <span class="o">-</span> <span class="n">high_number</span><span class="o">.</span><span class="n">mean</span><span class="p">()</span>
+
+<span class="n">everything</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">r_</span><span class="p">[</span><span class="n">low_number</span><span class="p">,</span> <span class="n">high_number</span><span class="p">]</span>
+<span class="n">differences</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">empty</span><span class="p">(</span><span class="mi">10000</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">10000</span><span class="p">):</span>
+    <span class="n">shuffle</span> <span class="o">=</span> <span class="n">rng</span><span class="o">.</span><span class="n">permutation</span><span class="p">(</span><span class="n">everything</span><span class="p">)</span>
+    <span class="n">differences</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">=</span> <span class="n">shuffle</span><span class="p">[:</span><span class="nb">len</span><span class="p">(</span><span class="n">low_number</span><span class="p">)]</span><span class="o">.</span><span class="n">mean</span><span class="p">()</span> <span class="o">-</span> <span class="n">shuffle</span><span class="p">[</span><span class="nb">len</span><span class="p">(</span><span class="n">low_number</span><span class="p">):]</span><span class="o">.</span><span class="n">mean</span><span class="p">()</span>
+<span class="n">p_value</span> <span class="o">=</span> <span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">differences</span><span class="p">)</span> <span class="o">&gt;=</span> <span class="nb">abs</span><span class="p">(</span><span class="n">observed</span><span class="p">))</span> <span class="o">+</span> <span class="mi">1</span><span class="p">)</span> <span class="o">/</span> <span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">differences</span><span class="p">)</span> <span class="o">+</span> <span class="mi">1</span><span class="p">)</span>
+
+<span class="n">plt</span><span class="o">.</span><span class="n">hist</span><span class="p">(</span><span class="n">differences</span><span class="p">,</span> <span class="n">bins</span><span class="o">=</span><span class="mi">60</span><span class="p">,</span> <span class="n">density</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">alpha</span><span class="o">=</span><span class="mf">0.6</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="s1">'the world of H₀: shuffled labels'</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">axvline</span><span class="p">(</span><span class="n">observed</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="s1">'C3'</span><span class="p">,</span> <span class="n">lw</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="sa">f</span><span class="s1">'observed difference = </span><span class="si">{</span><span class="n">observed</span><span class="si">:</span><span class="s1">.2f</span><span class="si">}</span><span class="s1">'</span><span class="p">);</span> <span class="n">plt</span><span class="o">.</span><span class="n">axvline</span><span class="p">(</span><span class="o">-</span><span class="n">observed</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="s1">'C3'</span><span class="p">,</span> <span class="n">lw</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">ls</span><span class="o">=</span><span class="s1">'--'</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">xlabel</span><span class="p">(</span><span class="s1">'difference of mean densities (g/cm³)'</span><span class="p">);</span> <span class="n">plt</span><span class="o">.</span><span class="n">yticks</span><span class="p">([]);</span> <span class="n">plt</span><span class="o">.</span><span class="n">legend</span><span class="p">();</span> <span class="n">plt</span><span class="o">.</span><span class="n">title</span><span class="p">(</span><span class="sa">f</span><span class="s1">'Permutation test: p = </span><span class="si">{</span><span class="n">p_value</span><span class="si">:</span><span class="s1">.2f</span><span class="si">}</span><span class="s1">'</span><span class="p">);</span> <span class="n">plt</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">low_number</span><span class="p">)</span><span class="si">}</span><span class="s2"> + </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">high_number</span><span class="p">)</span><span class="si">}</span><span class="s2"> asteroids;  Welch t: p = </span><span class="si">{</span><span class="n">stats</span><span class="o">.</span><span class="n">ttest_ind</span><span class="p">(</span><span class="n">low_number</span><span class="p">,</span><span class="w"> </span><span class="n">high_number</span><span class="p">,</span><span class="w"> </span><span class="n">equal_var</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span><span class="o">.</span><span class="n">pvalue</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="output_wrapper">
+<div class="output">
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_png output_subarea">
+<img alt="Figure 1" src="../../../assets/lessons/astrostatistics/en-hypothesis-testing-01.png" loading="lazy" data-fig="1"/>
+</div>
+</div>
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_subarea output_stream output_stdout output_text">
+<pre>12 + 15 asteroids;  Welch t: p = 0.76
+</pre>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c006"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<p>The observed difference is right in the middle of the shuffled distribution: chance produces it easily. We cannot reject $H_0$. (The "+1" in the calculation of p counts the observed arrangement itself as one of the possible arrangements; in this way p is never zero.)</p>
+<p>The Welch t-test gave a similar value. It does the same job without shuffling, with a formula, <em>assuming normality</em>. <strong>If you are not sure which test to use, the permutation test is a good first choice.</strong></p>
+<h2 id="2.-One-sample-t-test-and-the-confidence-interval">2. One-sample t-test and the confidence interval</h2><p>This time the question is about a single group: can the mean density of asteroids be equal to a given value $\mu_0$? The test statistic is the ratio of the difference to the standard error:</p>
+<p>$$ t = \frac{\bar x - \mu_0}{s/\sqrt N} $$</p>
+<p>$t$ answers "how many standard errors is the mean away from the expected value?". Instead of trying a single $\mu_0$, let us scan all possible values and find which ones are <em>not</em> rejected.</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c007">
+<div class="input">
+<div class="prompt input_prompt">In [3]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="n">x</span> <span class="o">=</span> <span class="n">ast</span><span class="o">.</span><span class="n">density</span><span class="o">.</span><span class="n">values</span>
+<span class="k">for</span> <span class="n">mu0</span> <span class="ow">in</span> <span class="p">[</span><span class="mf">1.5</span><span class="p">,</span> <span class="mf">2.0</span><span class="p">,</span> <span class="mf">2.5</span><span class="p">]:</span>
+    <span class="n">t</span><span class="p">,</span> <span class="n">p</span> <span class="o">=</span> <span class="n">stats</span><span class="o">.</span><span class="n">ttest_1samp</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">mu0</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"μ₀ = </span><span class="si">{</span><span class="n">mu0</span><span class="si">}</span><span class="s2">:  t = </span><span class="si">{</span><span class="n">t</span><span class="si">:</span><span class="s2">5.2f</span><span class="si">}</span><span class="s2">,  p = </span><span class="si">{</span><span class="n">p</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2">  → </span><span class="si">{</span><span class="s1">'reject'</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="n">p</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mf">0.05</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="s1">'cannot reject'</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+
+<span class="n">mu_scan</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">linspace</span><span class="p">(</span><span class="mf">1.4</span><span class="p">,</span> <span class="mf">2.9</span><span class="p">,</span> <span class="mi">1000</span><span class="p">)</span>
+<span class="n">p_scan</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="n">stats</span><span class="o">.</span><span class="n">ttest_1samp</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">m</span><span class="p">)</span><span class="o">.</span><span class="n">pvalue</span> <span class="k">for</span> <span class="n">m</span> <span class="ow">in</span> <span class="n">mu_scan</span><span class="p">])</span>
+<span class="n">accepted</span> <span class="o">=</span> <span class="n">mu_scan</span><span class="p">[</span><span class="n">p_scan</span> <span class="o">&gt;</span> <span class="mf">0.05</span><span class="p">]</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">mu_scan</span><span class="p">,</span> <span class="n">p_scan</span><span class="p">,</span> <span class="n">lw</span><span class="o">=</span><span class="mi">2</span><span class="p">);</span> <span class="n">plt</span><span class="o">.</span><span class="n">axhline</span><span class="p">(</span><span class="mf">0.05</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="s1">'C3'</span><span class="p">,</span> <span class="n">ls</span><span class="o">=</span><span class="s1">'--'</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="s1">'p = 0.05'</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">axvspan</span><span class="p">(</span><span class="n">accepted</span><span class="o">.</span><span class="n">min</span><span class="p">(),</span> <span class="n">accepted</span><span class="o">.</span><span class="n">max</span><span class="p">(),</span> <span class="n">alpha</span><span class="o">=</span><span class="mf">0.15</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="sa">f</span><span class="s1">'p &gt; 0.05: [</span><span class="si">{</span><span class="n">accepted</span><span class="o">.</span><span class="n">min</span><span class="p">()</span><span class="si">:</span><span class="s1">.2f</span><span class="si">}</span><span class="s1">, </span><span class="si">{</span><span class="n">accepted</span><span class="o">.</span><span class="n">max</span><span class="p">()</span><span class="si">:</span><span class="s1">.2f</span><span class="si">}</span><span class="s1">]'</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">xlabel</span><span class="p">(</span><span class="s1">'tested mean μ₀ (g/cm³)'</span><span class="p">);</span> <span class="n">plt</span><span class="o">.</span><span class="n">ylabel</span><span class="p">(</span><span class="s1">'p-value'</span><span class="p">);</span> <span class="n">plt</span><span class="o">.</span><span class="n">legend</span><span class="p">();</span> <span class="n">plt</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"95</span><span class="si">% c</span><span class="s2">onfidence interval from the formula:"</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="n">stats</span><span class="o">.</span><span class="n">t</span><span class="o">.</span><span class="n">interval</span><span class="p">(</span><span class="mf">0.95</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">x</span><span class="p">)</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="n">x</span><span class="o">.</span><span class="n">mean</span><span class="p">(),</span> <span class="n">stats</span><span class="o">.</span><span class="n">sem</span><span class="p">(</span><span class="n">x</span><span class="p">)),</span> <span class="mi">2</span><span class="p">))</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="output_wrapper">
+<div class="output">
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_subarea output_stream output_stdout output_text">
+<pre>μ₀ = 1.5:  t =  3.24,  p = 0.003  → reject
+μ₀ = 2.0:  t =  0.74,  p = 0.464  → cannot reject
+μ₀ = 2.5:  t = -1.75,  p = 0.091  → cannot reject
+</pre>
+</div>
+</div>
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_png output_subarea">
+<img alt="Figure 2" src="../../../assets/lessons/astrostatistics/en-hypothesis-testing-02.png" loading="lazy" data-fig="2"/>
+</div>
+</div>
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_subarea output_stream output_stdout output_text">
+<pre>95% confidence interval from the formula: [1.74 2.56]
+</pre>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c008"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<p><strong>The values of $\mu_0$ that are not rejected make up exactly the 95% confidence interval.</strong> The test and the confidence interval are two sides of the same coin. The interval carries more information: it does not just say "we could not reject 2.0", it shows <em>which values</em> are consistent with the data. In a paper, give the interval next to the p-value whenever you can.</p>
+<h2 id="3.-Kolmogorov%E2%80%93Smirnov:-are-two-distributions-the-same?">3. Kolmogorov–Smirnov: are two distributions the same?</h2><p>Two distributions with equal means can have very different shapes. The KS test looks not only at the mean but at <strong>the whole distribution</strong>: the test statistic is $D$, the <strong>largest vertical distance</strong> between the CDFs of the two samples.</p>
+<h3 id="Application:-do-stars-speed-up-as-they-get-older?">Application: do stars speed up as they get older?</h3><p>A star born in the disc of the Galaxy passes by giant molecular clouds and spiral arms for billions of years; each encounter disturbs its orbit a little. If this is true, <strong>the velocities of old stellar populations should be more scattered</strong>.</p>
+<p>We cannot measure age directly, but we have a good proxy. Blue stars on the main sequence (B − V &lt; 0.3) are short-lived, so they are <em>young</em>. Sun-like stars (0.6 &lt; B − V &lt; 0.8) can live for ten billion years and are a mixture of <em>all ages</em>. Since most radial velocities in HYG are not measured, we use the <strong>tangential velocity</strong> in the plane of the sky:</p>
+<p>$$ v_t\,[\text{km/s}] = 4.74\;\mu\,[''/\text{yr}]\;d\,[\text{pc}] $$</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c009">
+<div class="input">
+<div class="prompt input_prompt">In [4]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="n">hyg</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">read_csv</span><span class="p">(</span><span class="n">data_file</span><span class="p">(</span><span class="s1">'hyg_yildizlar.csv.gz'</span><span class="p">))</span>
+<span class="n">hyg</span><span class="p">[</span><span class="s1">'v_t'</span><span class="p">]</span> <span class="o">=</span> <span class="mf">4.74</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">hypot</span><span class="p">(</span><span class="n">hyg</span><span class="o">.</span><span class="n">pmra</span><span class="p">,</span> <span class="n">hyg</span><span class="o">.</span><span class="n">pmdec</span><span class="p">)</span><span class="o">/</span><span class="mi">1000</span> <span class="o">*</span> <span class="n">hyg</span><span class="o">.</span><span class="n">dist</span>
+<span class="n">main_seq</span> <span class="o">=</span> <span class="n">hyg</span><span class="p">[(</span><span class="n">hyg</span><span class="o">.</span><span class="n">dist</span> <span class="o">&lt;</span> <span class="mi">60</span><span class="p">)</span> <span class="o">&amp;</span> <span class="p">(</span><span class="n">hyg</span><span class="o">.</span><span class="n">absmag</span> <span class="o">&gt;</span> <span class="mf">5.5</span><span class="o">*</span><span class="n">hyg</span><span class="o">.</span><span class="n">ci</span><span class="p">)]</span>             <span class="c1"># leave out the giants</span>
+<span class="n">hot</span> <span class="o">=</span> <span class="n">main_seq</span><span class="o">.</span><span class="n">v_t</span><span class="p">[</span><span class="n">main_seq</span><span class="o">.</span><span class="n">ci</span> <span class="o">&lt;</span> <span class="mf">0.3</span><span class="p">]</span><span class="o">.</span><span class="n">values</span>
+<span class="n">cool</span> <span class="o">=</span> <span class="n">main_seq</span><span class="o">.</span><span class="n">v_t</span><span class="p">[</span><span class="n">main_seq</span><span class="o">.</span><span class="n">ci</span><span class="o">.</span><span class="n">between</span><span class="p">(</span><span class="mf">0.6</span><span class="p">,</span> <span class="mf">0.8</span><span class="p">)]</span><span class="o">.</span><span class="n">values</span>
+<span class="n">ks</span> <span class="o">=</span> <span class="n">stats</span><span class="o">.</span><span class="n">ks_2samp</span><span class="p">(</span><span class="n">hot</span><span class="p">,</span> <span class="n">cool</span><span class="p">)</span>
+
+<span class="n">fig</span><span class="p">,</span> <span class="n">axes</span> <span class="o">=</span> <span class="n">plt</span><span class="o">.</span><span class="n">subplots</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mi">13</span><span class="p">,</span> <span class="mf">4.4</span><span class="p">))</span>
+<span class="k">for</span> <span class="n">v</span><span class="p">,</span> <span class="n">name</span><span class="p">,</span> <span class="n">c</span> <span class="ow">in</span> <span class="p">[(</span><span class="n">hot</span><span class="p">,</span> <span class="sa">f</span><span class="s1">'blue, young (N = </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">hot</span><span class="p">)</span><span class="si">}</span><span class="s1">)'</span><span class="p">,</span> <span class="s1">'C0'</span><span class="p">),</span> <span class="p">(</span><span class="n">cool</span><span class="p">,</span> <span class="sa">f</span><span class="s1">'Sun-like, mixed ages (N = </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">cool</span><span class="p">)</span><span class="si">}</span><span class="s1">)'</span><span class="p">,</span> <span class="s1">'C1'</span><span class="p">)]:</span>
+    <span class="n">axes</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">hist</span><span class="p">(</span><span class="n">v</span><span class="p">,</span> <span class="n">bins</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">160</span><span class="p">,</span> <span class="mi">5</span><span class="p">),</span> <span class="n">density</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">histtype</span><span class="o">=</span><span class="s1">'step'</span><span class="p">,</span> <span class="n">lw</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="n">c</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="n">name</span><span class="p">)</span>
+    <span class="n">axes</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">step</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">sort</span><span class="p">(</span><span class="n">v</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">v</span><span class="p">)</span><span class="o">+</span><span class="mi">1</span><span class="p">)</span><span class="o">/</span><span class="nb">len</span><span class="p">(</span><span class="n">v</span><span class="p">),</span> <span class="n">where</span><span class="o">=</span><span class="s1">'post'</span><span class="p">,</span> <span class="n">lw</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="n">c</span><span class="p">)</span>
+<span class="n">axes</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="n">xlabel</span><span class="o">=</span><span class="s1">'tangential velocity (km/s)'</span><span class="p">,</span> <span class="n">ylabel</span><span class="o">=</span><span class="s1">'probability density'</span><span class="p">);</span> <span class="n">axes</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">legend</span><span class="p">()</span>
+<span class="n">x0</span> <span class="o">=</span> <span class="n">ks</span><span class="o">.</span><span class="n">statistic_location</span>
+<span class="n">axes</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">plot</span><span class="p">([</span><span class="n">x0</span><span class="p">,</span> <span class="n">x0</span><span class="p">],</span> <span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">hot</span> <span class="o">&lt;=</span> <span class="n">x0</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">cool</span> <span class="o">&lt;=</span> <span class="n">x0</span><span class="p">)],</span> <span class="s1">'k-'</span><span class="p">,</span> <span class="n">lw</span><span class="o">=</span><span class="mf">2.5</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="sa">f</span><span class="s1">'D = </span><span class="si">{</span><span class="n">ks</span><span class="o">.</span><span class="n">statistic</span><span class="si">:</span><span class="s1">.2f</span><span class="si">}</span><span class="s1">'</span><span class="p">)</span>
+<span class="n">axes</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="n">xlim</span><span class="o">=</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">160</span><span class="p">),</span> <span class="n">xlabel</span><span class="o">=</span><span class="s1">'tangential velocity (km/s)'</span><span class="p">,</span> <span class="n">ylabel</span><span class="o">=</span><span class="s1">'CDF'</span><span class="p">);</span> <span class="n">axes</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">legend</span><span class="p">()</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">tight_layout</span><span class="p">();</span> <span class="n">plt</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Median velocity: </span><span class="si">{</span><span class="n">np</span><span class="o">.</span><span class="n">median</span><span class="p">(</span><span class="n">hot</span><span class="p">)</span><span class="si">:</span><span class="s2">.0f</span><span class="si">}</span><span class="s2"> and </span><span class="si">{</span><span class="n">np</span><span class="o">.</span><span class="n">median</span><span class="p">(</span><span class="n">cool</span><span class="p">)</span><span class="si">:</span><span class="s2">.0f</span><span class="si">}</span><span class="s2"> km/s;   KS: D = </span><span class="si">{</span><span class="n">ks</span><span class="o">.</span><span class="n">statistic</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">, p = </span><span class="si">{</span><span class="n">ks</span><span class="o">.</span><span class="n">pvalue</span><span class="si">:</span><span class="s2">.0e</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="output_wrapper">
+<div class="output">
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_png output_subarea">
+<img alt="Figure 3" src="../../../assets/lessons/astrostatistics/en-hypothesis-testing-03.png" loading="lazy" data-fig="3"/>
+</div>
+</div>
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_subarea output_stream output_stdout output_text">
+<pre>Median velocity: 19 and 34 km/s;   KS: D = 0.37, p = 2e-46
+</pre>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c010"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<p>The difference is both very large and statistically beyond dispute. This relation has been studied in detail with Hipparcos data (Dehnen &amp; Binney 1998): the velocity dispersion increases from blue to red and flattens around B − V ≈ 0.6. That is where the stars begin whose lifetime reaches the age of the disc.</p>
+<p><strong>Could it be a selection effect?</strong> Make this question a habit. Some faint stars were included in Hipparcos precisely <em>because they move fast</em>, which could artificially increase the velocities of the cool group. In exercise 3 you will limit the sample in brightness and see for yourself that the difference remains.</p>
+<h3 id="Globular-clusters:-are-the-shapes-the-same?">Globular clusters: are the shapes the same?</h3><p>When measuring the distance to Andromeda in the topic of descriptive statistics, we assumed that the globular cluster magnitudes of the two galaxies have <strong>the same distribution</strong>. Now we can test this assumption. To remove the difference in distance we subtract from each sample its own median and compare only the shape.</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c011">
+<div class="input">
+<div class="prompt input_prompt">In [5]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="n">mw</span>  <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">read_csv</span><span class="p">(</span><span class="n">data_file</span><span class="p">(</span><span class="s1">'MW_GC.txt'</span><span class="p">),</span>  <span class="n">sep</span><span class="o">=</span><span class="sa">r</span><span class="s1">'\s+'</span><span class="p">,</span> <span class="n">comment</span><span class="o">=</span><span class="s1">'#'</span><span class="p">,</span> <span class="n">names</span><span class="o">=</span><span class="p">[</span><span class="s1">'name'</span><span class="p">,</span> <span class="s1">'K'</span><span class="p">])</span><span class="o">.</span><span class="n">K</span><span class="o">.</span><span class="n">values</span>
+<span class="n">m31</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">read_csv</span><span class="p">(</span><span class="n">data_file</span><span class="p">(</span><span class="s1">'AND_GC.txt'</span><span class="p">),</span> <span class="n">sep</span><span class="o">=</span><span class="sa">r</span><span class="s1">'\s+'</span><span class="p">,</span> <span class="n">comment</span><span class="o">=</span><span class="s1">'#'</span><span class="p">,</span> <span class="n">names</span><span class="o">=</span><span class="p">[</span><span class="s1">'name'</span><span class="p">,</span> <span class="s1">'K'</span><span class="p">])</span><span class="o">.</span><span class="n">K</span><span class="o">.</span><span class="n">values</span>
+<span class="n">a</span><span class="p">,</span> <span class="n">b</span> <span class="o">=</span> <span class="n">mw</span> <span class="o">-</span> <span class="n">np</span><span class="o">.</span><span class="n">median</span><span class="p">(</span><span class="n">mw</span><span class="p">),</span> <span class="n">m31</span> <span class="o">-</span> <span class="n">np</span><span class="o">.</span><span class="n">median</span><span class="p">(</span><span class="n">m31</span><span class="p">)</span>
+
+<span class="k">for</span> <span class="n">v</span><span class="p">,</span> <span class="n">name</span> <span class="ow">in</span> <span class="p">[(</span><span class="n">a</span><span class="p">,</span> <span class="sa">f</span><span class="s1">'Milky Way (N = </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">a</span><span class="p">)</span><span class="si">}</span><span class="s1">)'</span><span class="p">),</span> <span class="p">(</span><span class="n">b</span><span class="p">,</span> <span class="sa">f</span><span class="s1">'M31 (N = </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">b</span><span class="p">)</span><span class="si">}</span><span class="s1">)'</span><span class="p">)]:</span>
+    <span class="n">plt</span><span class="o">.</span><span class="n">step</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">sort</span><span class="p">(</span><span class="n">v</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">v</span><span class="p">)</span><span class="o">+</span><span class="mi">1</span><span class="p">)</span><span class="o">/</span><span class="nb">len</span><span class="p">(</span><span class="n">v</span><span class="p">),</span> <span class="n">where</span><span class="o">=</span><span class="s1">'post'</span><span class="p">,</span> <span class="n">lw</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="n">name</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">xlabel</span><span class="p">(</span><span class="s1">'K − median (mag)'</span><span class="p">);</span> <span class="n">plt</span><span class="o">.</span><span class="n">ylabel</span><span class="p">(</span><span class="s1">'CDF'</span><span class="p">);</span> <span class="n">plt</span><span class="o">.</span><span class="n">legend</span><span class="p">();</span> <span class="n">plt</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"KS                          : p = </span><span class="si">{</span><span class="n">stats</span><span class="o">.</span><span class="n">ks_2samp</span><span class="p">(</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="n">b</span><span class="p">)</span><span class="o">.</span><span class="n">pvalue</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Levene (are variances equal?): p = </span><span class="si">{</span><span class="n">stats</span><span class="o">.</span><span class="n">levene</span><span class="p">(</span><span class="n">mw</span><span class="p">,</span><span class="w"> </span><span class="n">m31</span><span class="p">)</span><span class="o">.</span><span class="n">pvalue</span><span class="si">:</span><span class="s2">.0e</span><span class="si">}</span><span class="s2">   (σ = </span><span class="si">{</span><span class="n">mw</span><span class="o">.</span><span class="n">std</span><span class="p">(</span><span class="n">ddof</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2"> and </span><span class="si">{</span><span class="n">m31</span><span class="o">.</span><span class="n">std</span><span class="p">(</span><span class="n">ddof</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">)"</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="output_wrapper">
+<div class="output">
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_png output_subarea">
+<img alt="Figure 4" src="../../../assets/lessons/astrostatistics/en-hypothesis-testing-04.png" loading="lazy" data-fig="4"/>
+</div>
+</div>
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_subarea output_stream output_stdout output_text">
+<pre>KS                          : p = 0.020
+Levene (are variances equal?): p = 4e-06   (σ = 1.80 and 1.19)
+</pre>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c012"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<p>Two tests look at the same data and speak with different certainty. KS gave a borderline result (p ≈ 0.02), while Levene spoke very clearly. This is because <strong>every test is skilled at seeing a particular kind of difference.</strong> Levene compares the spread directly; KS looks for any difference but is sensitive to the middle of the distribution and does not see the tails well. (Also, since we computed the medians from the same data and subtracted them, the KS p-value here is only approximate.)</p>
+<p>The conclusion: the distribution of the M31 sample is <strong>narrower</strong>. One end of the distribution may have been cut off because the survey misses faint clusters in M31. The two populations may also be truly different. <strong>A rejected hypothesis is not the end of the research but the beginning of the next question.</strong></p>
+<h3 id="Are-the-data-normal?">Are the data normal?</h3><p>Many methods, such as the t-test, require approximate normality. A <strong>Q-Q plot</strong> compares the percentiles of the data with those of a Gaussian: if the points lie on the line, the distribution is close to normal. The Shapiro–Wilk test answers the same question with a p-value.</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c013">
+<div class="input">
+<div class="prompt input_prompt">In [6]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="n">fig</span><span class="p">,</span> <span class="n">axes</span> <span class="o">=</span> <span class="n">plt</span><span class="o">.</span><span class="n">subplots</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mi">15</span><span class="p">,</span> <span class="mf">4.3</span><span class="p">))</span>
+<span class="k">for</span> <span class="n">ax</span><span class="p">,</span> <span class="p">(</span><span class="n">v</span><span class="p">,</span> <span class="n">name</span><span class="p">)</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">axes</span><span class="p">,</span> <span class="p">[(</span><span class="n">mw</span><span class="p">,</span> <span class="s1">'Milky Way clusters'</span><span class="p">),</span> <span class="p">(</span><span class="n">ast</span><span class="o">.</span><span class="n">density</span><span class="o">.</span><span class="n">values</span><span class="p">,</span> <span class="s1">'Asteroid densities'</span><span class="p">),</span> <span class="p">(</span><span class="n">cool</span><span class="p">[:</span><span class="mi">500</span><span class="p">],</span> <span class="s1">'Tangential velocities (N = 500)'</span><span class="p">)]):</span>
+    <span class="n">stats</span><span class="o">.</span><span class="n">probplot</span><span class="p">(</span><span class="n">v</span><span class="p">,</span> <span class="n">dist</span><span class="o">=</span><span class="s1">'norm'</span><span class="p">,</span> <span class="n">plot</span><span class="o">=</span><span class="n">ax</span><span class="p">)</span>
+    <span class="n">ax</span><span class="o">.</span><span class="n">set_title</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="se">\n</span><span class="s1">Shapiro–Wilk p = </span><span class="si">{</span><span class="n">stats</span><span class="o">.</span><span class="n">shapiro</span><span class="p">(</span><span class="n">v</span><span class="p">)</span><span class="o">.</span><span class="n">pvalue</span><span class="si">:</span><span class="s1">.2g</span><span class="si">}</span><span class="s1">'</span><span class="p">,</span> <span class="n">fontsize</span><span class="o">=</span><span class="mi">11</span><span class="p">)</span>
+    <span class="n">ax</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="n">xlabel</span><span class="o">=</span><span class="s1">'theoretical quantiles (σ)'</span><span class="p">,</span> <span class="n">ylabel</span><span class="o">=</span><span class="s1">'data'</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">tight_layout</span><span class="p">();</span> <span class="n">plt</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="output_wrapper">
+<div class="output">
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_png output_subarea">
+<img alt="Figure 5" src="../../../assets/lessons/astrostatistics/en-hypothesis-testing-05.png" loading="lazy" data-fig="5"/>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c014"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<p>The Milky Way clusters stay close to the line. For the asteroids, the two points at the right end (Interamnia and Hispania, two measurements with very large errors) break away from it. The tangential velocities show a strong curvature: velocity cannot be negative and it has a long tail to the right.</p>
+<h2 id="4.-%CF%87%C2%B2-goodness-of-fit:-do-the-counts-agree-with-the-expectation?">4. χ² goodness of fit: do the counts agree with the expectation?</h2><p>If we have counts, we compare the observed ($O_i$) and the expected ($E_i$) numbers bin by bin:</p>
+<p>$$\chi^2 = \sum_i \frac{(O_i - E_i)^2}{E_i}, \qquad \text{degrees of freedom} = k - 1 - (\text{number of parameters found from the data})$$</p>
+<p>Where does the $E_i$ in the denominator come from? From the Poisson noise of the counts: the variance is equal to the expected number. Each term is the square of "how many σ is the deviation?".</p>
+<p><strong>Question:</strong> Do the photons we counted 200 times in the pixels of a detector follow a Poisson distribution? Let us try two detectors: one is perfect, the other has a read-out noise of 4 electrons.</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c015">
+<div class="input">
+<div class="prompt input_prompt">In [7]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="k">def</span><span class="w"> </span><span class="nf">poisson_chi2</span><span class="p">(</span><span class="n">counts</span><span class="p">,</span> <span class="n">name</span><span class="p">):</span>
+    <span class="n">lam</span> <span class="o">=</span> <span class="n">counts</span><span class="o">.</span><span class="n">mean</span><span class="p">()</span>
+    <span class="n">edges</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="n">counts</span><span class="o">.</span><span class="n">min</span><span class="p">(),</span> <span class="n">counts</span><span class="o">.</span><span class="n">max</span><span class="p">()</span> <span class="o">+</span> <span class="mi">1</span><span class="p">)</span>
+    <span class="n">O</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">counts</span> <span class="o">==</span> <span class="n">k</span><span class="p">)</span> <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="n">edges</span><span class="p">])</span>
+    <span class="n">E</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">counts</span><span class="p">)</span> <span class="o">*</span> <span class="n">stats</span><span class="o">.</span><span class="n">poisson</span><span class="o">.</span><span class="n">pmf</span><span class="p">(</span><span class="n">edges</span><span class="p">,</span> <span class="n">lam</span><span class="p">)</span>
+    <span class="c1"># Merge bins with fewer than 5 expected counts with their neighbour</span>
+    <span class="n">Ob</span><span class="p">,</span> <span class="n">Eb</span><span class="p">,</span> <span class="n">o</span><span class="p">,</span> <span class="n">e</span> <span class="o">=</span> <span class="p">[],</span> <span class="p">[],</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span>
+    <span class="k">for</span> <span class="n">oi</span><span class="p">,</span> <span class="n">ei</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">O</span><span class="p">,</span> <span class="n">E</span><span class="p">):</span>
+        <span class="n">o</span> <span class="o">+=</span> <span class="n">oi</span><span class="p">;</span> <span class="n">e</span> <span class="o">+=</span> <span class="n">ei</span>
+        <span class="k">if</span> <span class="n">e</span> <span class="o">&gt;=</span> <span class="mi">5</span><span class="p">:</span>
+            <span class="n">Ob</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">o</span><span class="p">);</span> <span class="n">Eb</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">e</span><span class="p">);</span> <span class="n">o</span><span class="p">,</span> <span class="n">e</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span>
+    <span class="n">Ob</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="o">+=</span> <span class="n">o</span><span class="p">;</span> <span class="n">Eb</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="o">+=</span> <span class="n">e</span>
+    <span class="n">Ob</span><span class="p">,</span> <span class="n">Eb</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">Ob</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">Eb</span><span class="p">)</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">Ob</span><span class="p">)</span> <span class="o">/</span> <span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">Eb</span><span class="p">)</span>
+    <span class="n">chi2</span><span class="p">,</span> <span class="n">p</span> <span class="o">=</span> <span class="n">stats</span><span class="o">.</span><span class="n">chisquare</span><span class="p">(</span><span class="n">Ob</span><span class="p">,</span> <span class="n">Eb</span><span class="p">,</span> <span class="n">ddof</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>          <span class="c1"># λ was found from the data → one degree of freedom less</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">:</span><span class="s2">28s</span><span class="si">}</span><span class="s2"> mean </span><span class="si">{</span><span class="n">lam</span><span class="si">:</span><span class="s2">.1f</span><span class="si">}</span><span class="s2">, variance </span><span class="si">{</span><span class="n">counts</span><span class="o">.</span><span class="n">var</span><span class="p">()</span><span class="si">:</span><span class="s2">.1f</span><span class="si">}</span><span class="s2">  |  χ² = </span><span class="si">{</span><span class="n">chi2</span><span class="si">:</span><span class="s2">5.1f</span><span class="si">}</span><span class="s2"> / </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">Ob</span><span class="p">)</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">2</span><span class="si">}</span><span class="s2">,  p = </span><span class="si">{</span><span class="n">p</span><span class="si">:</span><span class="s2">.1e</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+
+<span class="n">poisson_chi2</span><span class="p">(</span><span class="n">rng</span><span class="o">.</span><span class="n">poisson</span><span class="p">(</span><span class="mi">20</span><span class="p">,</span> <span class="mi">200</span><span class="p">),</span> <span class="s1">'Perfect detector'</span><span class="p">)</span>
+<span class="n">poisson_chi2</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="n">rng</span><span class="o">.</span><span class="n">poisson</span><span class="p">(</span><span class="mi">20</span><span class="p">,</span> <span class="mi">200</span><span class="p">)</span> <span class="o">+</span> <span class="n">rng</span><span class="o">.</span><span class="n">normal</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">4</span><span class="p">,</span> <span class="mi">200</span><span class="p">))</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="nb">int</span><span class="p">),</span> <span class="s1">'Detector with read-out noise'</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="output_wrapper">
+<div class="output">
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_subarea output_stream output_stdout output_text">
+<pre>Perfect detector             mean 19.3, variance 22.2  |  χ² =  11.2 / 14,  p = 6.7e-01
+Detector with read-out noise mean 20.3, variance 32.8  |  χ² =  54.4 / 15,  p = 2.2e-06
+</pre>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c016"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<p>For the first detector χ² is close to the number of degrees of freedom: the agreement is good. For the second, the variance is clearly larger than the mean (<strong>overdispersion</strong>) and the test catches it. The practical lesson: if the ratio <em>variance/mean</em> is larger than 1, your data contain another noise source besides photons.</p>
+<h2 id="5.-Traps">5. Traps</h2><h3 id="5.1-The-power-of-a-test:-what-does-%22we-could-not-reject%22-mean?">5.1 The power of a test: what does "we could not reject" mean?</h3><p>A test can be wrong in two ways:</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th></th>
+<th>$H_0$ is actually true</th>
+<th>$H_0$ is actually false</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>We rejected</strong></td>
+<td><strong>Type I error</strong> (false alarm), with probability α</td>
+<td>Correct decision, with probability = <strong>power</strong></td>
+</tr>
+<tr>
+<td><strong>We could not reject</strong></td>
+<td>Correct decision</td>
+<td><strong>Type II error</strong> (missed discovery)</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Power</strong> is the probability of catching a real effect, and it depends on the sample size. Suppose there really is a difference of 0.5σ between two groups. With how many stars can we see it?</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c017">
+<div class="input">
+<div class="prompt input_prompt">In [8]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="n">sizes</span> <span class="o">=</span> <span class="p">[</span><span class="mi">5</span><span class="p">,</span> <span class="mi">10</span><span class="p">,</span> <span class="mi">20</span><span class="p">,</span> <span class="mi">40</span><span class="p">,</span> <span class="mi">64</span><span class="p">,</span> <span class="mi">100</span><span class="p">,</span> <span class="mi">150</span><span class="p">,</span> <span class="mi">200</span><span class="p">]</span>
+<span class="n">power</span> <span class="o">=</span> <span class="p">{}</span>
+<span class="k">for</span> <span class="n">diff</span> <span class="ow">in</span> <span class="p">[</span><span class="mf">0.2</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">]:</span>
+    <span class="n">power</span><span class="p">[</span><span class="n">diff</span><span class="p">]</span> <span class="o">=</span> <span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">stats</span><span class="o">.</span><span class="n">ttest_ind</span><span class="p">(</span><span class="n">rng</span><span class="o">.</span><span class="n">normal</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="p">(</span><span class="mi">2000</span><span class="p">,</span> <span class="n">n</span><span class="p">)),</span> <span class="n">rng</span><span class="o">.</span><span class="n">normal</span><span class="p">(</span><span class="n">diff</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="p">(</span><span class="mi">2000</span><span class="p">,</span> <span class="n">n</span><span class="p">)),</span> <span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span><span class="o">.</span><span class="n">pvalue</span> <span class="o">&lt;</span> <span class="mf">0.05</span><span class="p">)</span> <span class="k">for</span> <span class="n">n</span> <span class="ow">in</span> <span class="n">sizes</span><span class="p">]</span>
+    <span class="n">plt</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">sizes</span><span class="p">,</span> <span class="n">power</span><span class="p">[</span><span class="n">diff</span><span class="p">],</span> <span class="s1">'o-'</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="sa">f</span><span class="s1">'true difference = </span><span class="si">{</span><span class="n">diff</span><span class="si">}</span><span class="s1">σ'</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">axhline</span><span class="p">(</span><span class="mf">0.8</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="s1">'0.5'</span><span class="p">,</span> <span class="n">ls</span><span class="o">=</span><span class="s1">'--'</span><span class="p">);</span> <span class="n">plt</span><span class="o">.</span><span class="n">ylim</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mf">1.03</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">xlabel</span><span class="p">(</span><span class="s1">'stars per group'</span><span class="p">);</span> <span class="n">plt</span><span class="o">.</span><span class="n">ylabel</span><span class="p">(</span><span class="s1">'power: probability of catching the difference'</span><span class="p">);</span> <span class="n">plt</span><span class="o">.</span><span class="n">legend</span><span class="p">();</span> <span class="n">plt</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"0.5σ difference, 10 stars per group: missed in </span><span class="si">{</span><span class="mi">100</span><span class="o">*</span><span class="p">(</span><span class="mi">1</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">power</span><span class="p">[</span><span class="mf">0.5</span><span class="p">][</span><span class="mi">1</span><span class="p">])</span><span class="si">:</span><span class="s2">.0f</span><span class="si">}</span><span class="s2">% of the trials"</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="output_wrapper">
+<div class="output">
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_png output_subarea">
+<img alt="Figure 6" src="../../../assets/lessons/astrostatistics/en-hypothesis-testing-06.png" loading="lazy" data-fig="6"/>
+</div>
+</div>
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_subarea output_stream output_stdout output_text">
+<pre>0.5σ difference, 10 stars per group: missed in 82% of the trials
+</pre>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c018"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<p>With ten stars per group we usually miss a difference of half a σ that <em>really exists</em>. For the common target of 80% power, about 64 stars per group are needed. So the "no difference" we found with 27 asteroids does not show that there is no difference; it only says that it is <em>not large enough to be seen with so little data</em>. Do a power calculation before writing an observing proposal: you will know how many stars to ask for.</p>
+<h3 id="5.2-If-you-search-enough,-you-will-find:-multiple-testing">5.2 If you search enough, you will find: multiple testing</h3><p>If you do 20 independent tests, on average one of them gives p &lt; 0.05 even with no real effect at all. In astronomy this is not the exception but the rule: we test thousands of frequencies in a periodogram, or millions of positions in an image, at the same time. Physicists call it the <strong>look-elsewhere effect</strong>.</p>
+<p>A realistic example: an X-ray image has 10,000 positions with a background of 5 photons on average in each. Only 100 of them contain a real source (10 extra photons). For each position we test the hypothesis "background only" and try three strategies:</p>
+<ul>
+<li><strong>No correction:</strong> p &lt; 0.05.</li>
+<li><strong>Bonferroni:</strong> p &lt; 0.05 / (number of tests). It hardly allows even a single false alarm.</li>
+<li><strong>False discovery rate</strong> (FDR, Benjamini–Hochberg): at most 5% of what I call a "discovery" should be false.</li>
+</ul>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c019">
+<div class="input">
+<div class="prompt input_prompt">In [9]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="n">real</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="mi">10000</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">bool</span><span class="p">);</span> <span class="n">real</span><span class="p">[:</span><span class="mi">100</span><span class="p">]</span> <span class="o">=</span> <span class="kc">True</span>
+<span class="n">counts</span> <span class="o">=</span> <span class="n">rng</span><span class="o">.</span><span class="n">poisson</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">real</span><span class="p">,</span> <span class="mi">15</span><span class="p">,</span> <span class="mi">5</span><span class="p">))</span>
+<span class="n">p_values</span> <span class="o">=</span> <span class="n">stats</span><span class="o">.</span><span class="n">poisson</span><span class="o">.</span><span class="n">sf</span><span class="p">(</span><span class="n">counts</span> <span class="o">-</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">5</span><span class="p">)</span>                    <span class="c1"># P(k ≥ counted | background)</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="s1">''</span><span class="si">:</span><span class="s2">22s</span><span class="si">}</span><span class="s2">   found     real    false"</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">found</span> <span class="ow">in</span> <span class="p">[(</span><span class="s1">'No correction'</span><span class="p">,</span> <span class="n">p_values</span> <span class="o">&lt;</span> <span class="mf">0.05</span><span class="p">),</span> <span class="p">(</span><span class="s1">'Bonferroni'</span><span class="p">,</span> <span class="n">p_values</span> <span class="o">&lt;</span> <span class="mf">0.05</span><span class="o">/</span><span class="nb">len</span><span class="p">(</span><span class="n">p_values</span><span class="p">)),</span>
+                    <span class="p">(</span><span class="s1">'FDR (5%)'</span><span class="p">,</span> <span class="n">stats</span><span class="o">.</span><span class="n">false_discovery_control</span><span class="p">(</span><span class="n">p_values</span><span class="p">)</span> <span class="o">&lt;</span> <span class="mf">0.05</span><span class="p">)]:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">:</span><span class="s2">22s</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">found</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span><span class="si">:</span><span class="s2">7d</span><span class="si">}</span><span class="s2">  </span><span class="si">{</span><span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">found</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="n">real</span><span class="p">)</span><span class="si">:</span><span class="s2">7d</span><span class="si">}</span><span class="s2">  </span><span class="si">{</span><span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">found</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="o">~</span><span class="n">real</span><span class="p">)</span><span class="si">:</span><span class="s2">6d</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+
+<span class="c1"># Extra experiment: 10,000 t-tests in which H₀ is always true</span>
+<span class="n">p_null</span> <span class="o">=</span> <span class="n">stats</span><span class="o">.</span><span class="n">ttest_ind</span><span class="p">(</span><span class="n">rng</span><span class="o">.</span><span class="n">normal</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="p">(</span><span class="mi">10000</span><span class="p">,</span> <span class="mi">20</span><span class="p">)),</span> <span class="n">rng</span><span class="o">.</span><span class="n">normal</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="p">(</span><span class="mi">10000</span><span class="p">,</span> <span class="mi">20</span><span class="p">)),</span> <span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span><span class="o">.</span><span class="n">pvalue</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">hist</span><span class="p">(</span><span class="n">p_null</span><span class="p">,</span> <span class="n">bins</span><span class="o">=</span><span class="mi">20</span><span class="p">,</span> <span class="nb">range</span><span class="o">=</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">),</span> <span class="n">alpha</span><span class="o">=</span><span class="mf">0.6</span><span class="p">,</span> <span class="n">edgecolor</span><span class="o">=</span><span class="s1">'white'</span><span class="p">);</span> <span class="n">plt</span><span class="o">.</span><span class="n">axvspan</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mf">0.05</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="s1">'C3'</span><span class="p">,</span> <span class="n">alpha</span><span class="o">=</span><span class="mf">0.25</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="sa">f</span><span class="s1">'p &lt; 0.05: </span><span class="si">{</span><span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">p_null</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mf">0.05</span><span class="p">)</span><span class="si">}</span><span class="s1"> false alarms'</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">xlabel</span><span class="p">(</span><span class="s1">'p-value'</span><span class="p">);</span> <span class="n">plt</span><span class="o">.</span><span class="n">ylabel</span><span class="p">(</span><span class="s1">'number of tests'</span><span class="p">);</span> <span class="n">plt</span><span class="o">.</span><span class="n">title</span><span class="p">(</span><span class="s1">'p-values when there is no effect'</span><span class="p">);</span> <span class="n">plt</span><span class="o">.</span><span class="n">legend</span><span class="p">(</span><span class="n">loc</span><span class="o">=</span><span class="s1">'lower right'</span><span class="p">);</span> <span class="n">plt</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="output_wrapper">
+<div class="output">
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_subarea output_stream output_stdout output_text">
+<pre>                         found     real    false
+No correction              419       91     328
+Bonferroni                  12       12       0
+FDR (5%)                    32       32       0
+</pre>
+</div>
+</div>
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_png output_subarea">
+<img alt="Figure 7" src="../../../assets/lessons/astrostatistics/en-hypothesis-testing-07.png" loading="lazy" data-fig="7"/>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c020"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<p>The great majority of the uncorrected source list is false: we found almost all real sources, but among hundreds of ghosts. With Bonferroni there are practically no ghosts, but we missed most of the real sources. FDR lies in between; it is <strong>a deliberate compromise</strong>, and this is why it is common in large surveys (Miller et al. 2001).</p>
+<p>The plot shows where the false alarms come from: when $H_0$ is true, p-values are distributed <strong>uniformly</strong> between 0 and 1. The 5% share that falls in the region p &lt; 0.05 is therefore always there; the more tests you do, the more false alarms you collect.</p>
+<blockquote>
+<p><strong>Trials the reader is not told about.</strong> Suppose you selected your sample in twenty different ways (another brightness limit, another colour range…) and repeated the test each time. If you publish only the selection that gave p &lt; 0.05, you have done twenty tests but appear to have done one. The reader cannot know about the other nineteen and takes the result to be more reliable than it is. So <strong>state in your paper how many selections and how many tests you tried.</strong></p>
+</blockquote>
+<h3 id="5.3-%22Significant%22-does-not-mean-important">5.3 "Significant" does not mean important</h3><p>As the sample grows, a test catches even negligibly small differences. Let us divide the SDSS quasars into those detected and those not detected in the FIRST radio survey, and compare their black hole masses. Next to the p-value we put an <strong>effect size</strong>: Cohen's $d$ is the ratio of the difference of means to the typical scatter.</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c021">
+<div class="input">
+<div class="prompt input_prompt">In [10]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">astropy.table</span><span class="w"> </span><span class="kn">import</span> <span class="n">Table</span>
+<span class="n">q</span> <span class="o">=</span> <span class="n">Table</span><span class="o">.</span><span class="n">read</span><span class="p">(</span><span class="n">data_file</span><span class="p">(</span><span class="s1">'QSO_cat_Shen.fit'</span><span class="p">))</span><span class="o">.</span><span class="n">to_pandas</span><span class="p">()</span><span class="o">.</span><span class="n">dropna</span><span class="p">(</span><span class="n">subset</span><span class="o">=</span><span class="p">[</span><span class="s1">'logBH'</span><span class="p">])</span>
+<span class="n">radio</span> <span class="o">=</span> <span class="n">q</span><span class="o">.</span><span class="n">F6cm</span><span class="o">.</span><span class="n">notna</span><span class="p">()</span>
+<span class="n">a</span><span class="p">,</span> <span class="n">b</span> <span class="o">=</span> <span class="n">q</span><span class="o">.</span><span class="n">logBH</span><span class="p">[</span><span class="n">radio</span><span class="p">],</span> <span class="n">q</span><span class="o">.</span><span class="n">logBH</span><span class="p">[</span><span class="o">~</span><span class="n">radio</span><span class="p">]</span>
+<span class="n">diff</span> <span class="o">=</span> <span class="n">a</span><span class="o">.</span><span class="n">mean</span><span class="p">()</span> <span class="o">-</span> <span class="n">b</span><span class="o">.</span><span class="n">mean</span><span class="p">()</span>
+<span class="n">d</span> <span class="o">=</span> <span class="n">diff</span> <span class="o">/</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">((</span><span class="n">a</span><span class="o">.</span><span class="n">var</span><span class="p">()</span> <span class="o">+</span> <span class="n">b</span><span class="o">.</span><span class="n">var</span><span class="p">())</span> <span class="o">/</span> <span class="mi">2</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Detected in radio N = </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">a</span><span class="p">)</span><span class="si">}</span><span class="s2">,  not detected N = </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">b</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"log mass difference = </span><span class="si">{</span><span class="n">diff</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2"> dex   p = </span><span class="si">{</span><span class="n">stats</span><span class="o">.</span><span class="n">ttest_ind</span><span class="p">(</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="n">b</span><span class="p">,</span><span class="w"> </span><span class="n">equal_var</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span><span class="o">.</span><span class="n">pvalue</span><span class="si">:</span><span class="s2">.0e</span><span class="si">}</span><span class="s2">   Cohen d = </span><span class="si">{</span><span class="n">d</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+
+<span class="n">plt</span><span class="o">.</span><span class="n">hist</span><span class="p">(</span><span class="n">b</span><span class="p">,</span> <span class="n">bins</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="mi">7</span><span class="p">,</span> <span class="mi">11</span><span class="p">,</span> <span class="mf">0.1</span><span class="p">),</span> <span class="n">density</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">alpha</span><span class="o">=</span><span class="mf">0.5</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="s1">'not detected'</span><span class="p">);</span> <span class="n">plt</span><span class="o">.</span><span class="n">hist</span><span class="p">(</span><span class="n">a</span><span class="p">,</span> <span class="n">bins</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="mi">7</span><span class="p">,</span> <span class="mi">11</span><span class="p">,</span> <span class="mf">0.1</span><span class="p">),</span> <span class="n">density</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">histtype</span><span class="o">=</span><span class="s1">'step'</span><span class="p">,</span> <span class="n">lw</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="s1">'C3'</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="s1">'detected in radio'</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">xlabel</span><span class="p">(</span><span class="s1">'log $M_</span><span class="si">{BH}</span><span class="s1">$ ($M_</span><span class="se">\\</span><span class="s1">odot$)'</span><span class="p">);</span> <span class="n">plt</span><span class="o">.</span><span class="n">ylabel</span><span class="p">(</span><span class="s1">'probability density'</span><span class="p">);</span> <span class="n">plt</span><span class="o">.</span><span class="n">legend</span><span class="p">();</span> <span class="n">plt</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="output_wrapper">
+<div class="output">
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_subarea output_stream output_stdout output_text">
+<pre>Detected in radio N = 9237,  not detected N = 95509
+log mass difference = 0.065 dex   p = 4e-29   Cohen d = 0.13
+</pre>
+</div>
+</div>
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_png output_subarea">
+<img alt="Figure 8" src="../../../assets/lessons/astrostatistics/en-hypothesis-testing-08.png" loading="lazy" data-fig="8"/>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c022"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<p>The p-value is extraordinarily small, but the two histograms lie almost on top of each other. The difference is about 0.07 dex (16%); even the uncertainty in the mass of a single quasar is many times larger. The difference is "significant", but it does not help you tell which group a single quasar belongs to. <strong>Whether an effect is important is decided by physics, not by statistics.</strong></p>
+<p>Moreover, the groups themselves are questionable: "not detected in FIRST" does not mean "no radio emission". The survey covers only part of the sky and misses faint sources. A very small p-value does not repair <strong>a badly posed question</strong>.</p>
+<h2 id="6.-Summary">6. Summary</h2><div class="table-scroll"><table>
+<thead>
+<tr>
+<th>My question</th>
+<th>Test</th>
+<th>SciPy</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Mean = $\mu_0$?</td>
+<td>One-sample t</td>
+<td><code>stats.ttest_1samp</code></td>
+</tr>
+<tr>
+<td>Are two means equal?</td>
+<td>Welch t</td>
+<td><code>stats.ttest_ind(..., equal_var=False)</code></td>
+</tr>
+<tr>
+<td>Are two distributions the same?</td>
+<td>KS, Anderson–Darling</td>
+<td><code>stats.ks_2samp</code>, <code>stats.anderson_ksamp</code></td>
+</tr>
+<tr>
+<td>Are the spreads equal?</td>
+<td>Levene</td>
+<td><code>stats.levene</code></td>
+</tr>
+<tr>
+<td>Is it normal?</td>
+<td>Q-Q plot, Shapiro–Wilk</td>
+<td><code>stats.probplot</code>, <code>stats.shapiro</code></td>
+</tr>
+<tr>
+<td>Do the counts agree with the model?</td>
+<td>χ² goodness of fit</td>
+<td><code>stats.chisquare</code></td>
+</tr>
+<tr>
+<td>No assumptions, any statistic</td>
+<td>Permutation</td>
+<td>with a loop or <code>stats.permutation_test</code></td>
+</tr>
+<tr>
+<td>Many tests at once</td>
+<td>Bonferroni, FDR</td>
+<td><code>stats.false_discovery_control</code></td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Checklist for writing up a result:</strong> Did I choose the hypothesis and the threshold before looking at the data? How many tests did I do? Did I give the sample size and the effect size? Could a selection effect have produced the same result?</p>
+<h2 id="7.-Exercises">7. Exercises</h2><ol>
+<li>Repeat the one-sample t-test only with asteroids whose error is below 0.3. Does the confidence interval become narrower or wider? Why?</li>
+<li>Apply the KS test to the globular clusters <strong>without subtracting the medians</strong>. Why does the p-value drop to zero, and why is this result misleading?</li>
+<li><strong>Testing the selection effect.</strong> Repeat the stellar velocity example only with bright stars (<code>mag &lt; 7.5</code>). Does the velocity difference remain? What does this say about the explanation "they were selected because they are fast"?</li>
+<li><strong>Velocity versus colour.</strong> Compute and plot the standard deviation of the tangential velocity in B − V slices of 0.1 from 0 to 1.2. Where does the increase stop? Where is the colour of the Sun (0.65) relative to this point?</li>
+<li>In the χ² example change the read-out noise from 0 to 8; for each value repeat the test 200 times and plot the fraction of rejections. From which value on does the test begin to "see" the noise? (What you have plotted is the <strong>power</strong> of the test.)</li>
+<li>Select 200 random quasars from the quasar example and repeat the test. Is the difference still "significant"? Do this 1000 times and find the power.</li>
+<li>In the multiple testing example, increase the brightness of the real sources from 10 to 20 photons. Does the ranking of the three strategies change?</li>
+</ol>
+<h2 id="Data-sources-and-references">Data sources and references</h2><p><strong>Data</strong></p>
+<ul>
+<li><strong>Asteroid densities</strong> (<code>astroid.dat</code>): Britt, D. T., Yeomans, D., Housen, K., Consolmagno, G. 2002, in <em>Asteroids III</em>, p. 485; Behrend, R. et al. 2006, <em>A&amp;A</em>, 446, 1177, <a href="https://doi.org/10.1051/0004-6361:20053709">doi:10.1051/0004-6361:20053709</a>; Marchis, F. et al. 2006, <em>Nature</em>, 439, 565, <a href="https://doi.org/10.1038/nature04350">doi:10.1038/nature04350</a>. Compilation: Penn State Center for Astrostatistics, <a href="https://sites.psu.edu/astrostatistics/datasets-asteroid-densities/">data page</a>.</li>
+<li><strong>Globular clusters</strong> (<code>MW_GC.txt</code>, <code>AND_GC.txt</code>): Nantais, J. B. et al. 2006, <em>AJ</em>, 131, 1416, <a href="https://doi.org/10.1086/500011">doi:10.1086/500011</a>; Penn State Center for Astrostatistics, <a href="https://sites.psu.edu/astrostatistics/datasets-glob-cluster/">data page</a>.</li>
+<li><strong>HYG star catalogue</strong> (<code>hyg_yildizlar.csv.gz</code>): HYG Database v4.1, D. Nash (astronexus), <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>, <a href="https://github.com/astronexus/HYG-Database">GitHub</a>; shortened for this course.</li>
+<li><strong>SDSS DR7 quasars</strong> (<code>QSO_cat_Shen.fit</code>): Shen, Y. et al. 2011, <em>ApJS</em>, 194, 45, <a href="https://doi.org/10.1088/0067-0049/194/2/45">doi:10.1088/0067-0049/194/2/45</a>; VizieR J/ApJS/194/45.</li>
+<li>The detector, power and X-ray image examples are artificial data generated in the lesson.</li>
+</ul>
+<p><strong>Reading</strong></p>
+<ul>
+<li>Wasserstein, R. L., Lazar, N. A. 2016, <em>The American Statistician</em>, 70, 129, <a href="https://doi.org/10.1080/00031305.2016.1154108">doi:10.1080/00031305.2016.1154108</a> (statement on p-values; short and easy to read).</li>
+<li>Dehnen, W., Binney, J. J. 1998, <em>MNRAS</em>, 298, 387, <a href="https://doi.org/10.1046/j.1365-8711.1998.01600.x">doi:10.1046/j.1365-8711.1998.01600.x</a> (stellar velocities with Hipparcos).</li>
+<li>Benjamini, Y., Hochberg, Y. 1995, <em>J. R. Stat. Soc. B</em>, 57, 289, <a href="https://doi.org/10.1111/j.2517-6161.1995.tb02031.x">doi:10.1111/j.2517-6161.1995.tb02031.x</a>; Miller, C. J. et al. 2001, <em>AJ</em>, 122, 3492, <a href="https://doi.org/10.1086/324109">doi:10.1086/324109</a> (FDR and its use in astronomy).</li>
+<li>Feigelson, E. D., Babu, G. J. 2012, <em>Modern Statistical Methods for Astronomy</em>, Cambridge University Press, <a href="https://doi.org/10.1017/CBO9781139015653">doi:10.1017/CBO9781139015653</a>.</li>
+</ul>
+</div>
+</div>
+</div>
+
+</article><div id="article-nav" class="article-nav"></div></main><div id="site-footer"></div>
+<script src="../../../assets/catalog.js"></script><script src="../../../assets/site.js"></script>
+<script>window.MathJax={tex:{inlineMath:[["$","$"]],displayMath:[["$$","$$"]]}};</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js" async></script></body></html>

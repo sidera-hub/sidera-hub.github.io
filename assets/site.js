@@ -50,7 +50,7 @@
       if(lesson.github)buttons+='<a class="btn" href="'+esc(lesson.github)+'" target="_blank" rel="noopener">'+text("Source notebook","Kaynak defter")+'</a>';
       note='<p class="resource-note">'+text("Currently hosted on Dr. Filiz Ak’s personal website; the notebook and lesson are in Turkish. It will be migrated to SIDERA later.","Şu anda Dr. Filiz Ak'ın kişisel sayfasında yayımlanıyor. Daha sonra SIDERA'ya taşınacak.")+'</p>';
     }
-    return '<article class="lesson-card '+(on?"current":"")+'"><div class="lesson-number" aria-hidden="true">'+String(i+1).padStart(2,"0")+'</div><div><div class="lesson-top"><span class="lesson-type">'+type+'</span><span class="chip">'+(on?text("On SIDERA","SIDERA'da"):ext?text("External resource","Dış kaynak"):text("In preparation","Hazırlanıyor"))+'</span></div><h3>'+esc(get(lesson.title))+'</h3><p>'+esc(get(lesson.description))+'</p>'+chips([get(lesson.level),get(lesson.data)].filter(Boolean))+(buttons?'<div class="buttons">'+buttons+'</div>':'')+note+'</div></article>';
+    return '<article class="lesson-card '+(on?"current":"")+'"><div class="lesson-number" aria-hidden="true">'+(c.lessons.some(x=>x.core)?(lesson.core?c.lessons.filter(x=>x.core).indexOf(lesson)+1:"✦"):String(i+1).padStart(2,"0"))+'</div><div><div class="lesson-top"><span class="lesson-type">'+type+'</span><span class="chip">'+(on?text("On SIDERA","SIDERA'da"):ext?text("External resource","Dış kaynak"):text("In preparation","Hazırlanıyor"))+'</span></div><h3>'+esc(get(lesson.title))+'</h3><p>'+esc(get(lesson.description))+'</p>'+chips([get(lesson.level),get(lesson.data)].filter(Boolean))+(buttons?'<div class="buttons">'+buttons+'</div>':'')+note+'</div></article>';
   }
   function coursePage(){
     const m=doc.getElementById("main"), c=data.find(x=>x.id===body.dataset.course);
@@ -64,6 +64,19 @@
     let content='<a class="btn" href="'+link(lang,coursePath(body.dataset.course||"astrostatistics"))+'">'+text("Back to course","Derse dön")+'</a>';
     if(c){let i=c.lessons.findIndex(x=>x.id===body.dataset.lesson),next=c.lessons[i+1];if(next&&next.status==="published")content+='<a class="btn primary" href="'+link(lang,next.path)+'">'+text("Next lesson","Sonraki ders")+'</a>';else if(next&&next.externalUrl)content+='<a class="btn primary" href="'+esc(next.externalUrl)+'" target="_blank" rel="noopener">'+text("Next lesson (external)","Sonraki ders (dış kaynak)")+'</a>'}
     target.innerHTML=content;
+  }
+  // Copy button at the top right of every code block (not on outputs).
+  function copyButtons(){
+    const copyIcon='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg>', okIcon='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.5l5 5L20 6.5"/></svg>', label=text("Copy code","Kodu kopyala"), done=text("Copied","Kopyalandı");
+    const live=doc.createElement("span");live.className="sr-only";live.setAttribute("aria-live","polite");body.appendChild(live);
+    const write=t=>navigator.clipboard&&window.isSecureContext?navigator.clipboard.writeText(t):new Promise((ok,no)=>{const a=doc.createElement("textarea");a.value=t;a.style.cssText="position:fixed;opacity:0";body.appendChild(a);a.select();const r=doc.execCommand("copy");a.remove();r?ok():no()});
+    doc.querySelectorAll(".notebook .highlight, .notebook .text_cell_render pre").forEach(el=>{
+      if(el.tagName==="PRE"&&el.closest(".highlight"))return;
+      const box=doc.createElement("div");box.className="code-box";el.parentNode.insertBefore(box,el);box.appendChild(el);
+      const b=doc.createElement("button");b.type="button";b.className="copy-code";b.title=label;b.setAttribute("aria-label",label);b.innerHTML=copyIcon;box.appendChild(b);
+      let timer;
+      b.addEventListener("click",()=>write(el.innerText.replace(/\n+$/,"")+"\n").then(()=>{b.innerHTML=okIcon;b.classList.add("done");b.title=done;live.textContent=done;clearTimeout(timer);timer=setTimeout(()=>{b.innerHTML=copyIcon;b.classList.remove("done");b.title=label;live.textContent=""},1800)}).catch(()=>{const r=doc.createRange();r.selectNodeContents(el);const g=getSelection();g.removeAllRanges();g.addRange(r)}));
+    });
   }
   // Illustration-only miniature data plots. No dependencies or network calls.
   function drawVisuals(){
@@ -103,6 +116,6 @@
     });
   }
   header();
-  if(page==="home")homePage();else if(page==="course")coursePage();else if(page==="article")articlePage();
+  if(page==="home")homePage();else if(page==="course")coursePage();else if(page==="article"){articlePage();copyButtons();}
   footer();
 })();

@@ -1,5 +1,6 @@
 """
-Defterlerdeki değişiklikleri SIDERA sitesine gönderir.
+Defterlerdeki değişiklikleri SIDERA sitesine gönderir: AstroDA27 kış okulu (TBAE klasörü) ve
+onun yanındaki Astroistatistik klasörü birlikte işlenir.
 
     python tools/yayimla.py ~/Documents/Dersler/TBAE            yayımlar (önce sorar)
     python tools/yayimla.py ~/Documents/Dersler/TBAE --deneme   yalnızca denetler, göndermez
@@ -20,10 +21,10 @@ from pathlib import Path
 import nbformat
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import build_astrostatistics as A
 import build_winter_school as W
 
 ROOT = Path(__file__).resolve().parents[1]
-PAGE = f"{W.SITE}/tr/courses/{W.COURSE}/"
 
 
 def git(*args, check=True):
@@ -56,9 +57,29 @@ def sources(nb):
     return [c.source.strip() for c in nb.cells if c.source.strip() and c.get("id") != "colab-setup"]
 
 
-def changed(src, lang, name):
+def drift(mod, src, L):
+    """TR ve EN hücreleri aynı kimliği (id) taşır: yalnızca bir dilde değişen hücreleri bulur."""
+    old, new = {}, {}
+    for g in ("tr", "en"):
+        r = git("show", f"HEAD:{mod.MAT}/{g}/{L['nb'][g]}", check=False)
+        if r.returncode:
+            return []
+        old[g] = {c.get("id"): c.source.strip() for c in nbformat.reads(r.stdout, as_version=4).cells}
+        new[g] = {c.get("id"): c.source.strip() for c in nbformat.read(src / g / L["nb"][g], as_version=4).cells if c.source.strip()}
+    diff = {g: {i for i in old[g].keys() | new[g].keys() if old[g].get(i) != new[g].get(i)} for g in old}
+    out = []
+    for g, h, ad in (("tr", "en", "Türkçede değişti, İngilizcede aynı"), ("en", "tr", "İngilizcede değişti, Türkçede aynı")):
+        order = list(new[g])
+        for i in sorted(diff[g] - diff[h], key=lambda i: order.index(i) if i in order else -1):
+            text = new[g].get(i) or old[g].get(i)
+            where = f"{order.index(i) + 1}. hücre" if i in order else "silinen hücre"
+            out.append(f"{ad}: {where}, \"{text.splitlines()[0][:55]}\"")
+    return out
+
+
+def changed(mod, src, lang, name):
     """Defterin metni ya da kodu, son yayımlanan sürümden farklı mı? Hiç yayımlanmadıysa None."""
-    old = git("show", f"HEAD:{W.MAT}/{lang}/{name}", check=False)
+    old = git("show", f"HEAD:{mod.MAT}/{lang}/{name}", check=False)
     if old.returncode:
         return None
     return sources(nbformat.reads(old.stdout, as_version=4)) != sources(nbformat.read(src / lang / name, as_version=4))
@@ -70,7 +91,7 @@ def preview():
             pass
     s = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Quiet, directory=str(ROOT)))
     threading.Thread(target=s.serve_forever, daemon=True).start()
-    webbrowser.open(f"http://127.0.0.1:{s.server_port}/tr/courses/{W.COURSE}/")
+    webbrowser.open(f"http://127.0.0.1:{s.server_port}/tr/")
     print("Önizleme tarayıcıda açıldı. Bunu yalnızca siz görüyorsunuz.")
 
 
@@ -80,16 +101,20 @@ def main():
     if len(args) != 1:
         sys.exit(__doc__)
     src = Path(args[0]).expanduser().resolve()
+    courses = [(W, src, "AstroDA27")]
+    if (src.parent / A.NAME).is_dir():
+        courses.append((A, src.parent / A.NAME, A.NAME))
 
     print("1/4  Defterler denetleniyor")
     bad = {}
-    for L in W.LESSONS:
-        for lang in ("tr", "en"):
-            p = src / lang / L["nb"][lang]
-            if not p.exists():
-                stop(f"{lang}/{p.name} bulunamadı. Adını değiştirdiyseniz tools/build_winter_school.py içinde de değiştirin.")
-            if probs := problems(p):
-                bad[f"{lang}/{p.name}"] = probs
+    for mod, folder, _ in courses:
+        for L in mod.LESSONS:
+            for lang in ("tr", "en"):
+                p = folder / lang / L["nb"][lang]
+                if not p.exists():
+                    stop(f"{folder.name}/{lang}/{p.name} bulunamadı. Adını değiştirdiyseniz tools/{mod.__name__}.py içinde de değiştirin.")
+                if probs := problems(p):
+                    bad[f"{folder.name}/{lang}/{p.name}"] = probs
     if bad:
         for name, probs in bad.items():
             print(f"\n  {name}")
@@ -106,18 +131,24 @@ def main():
         stop(f"GitHub'daki sürümle birleştirilemedi. Bu iletiyi Claude'a gösterin:\n{e}")
 
     print("3/4  Web sayfaları yenileniyor")
-    names, warn = [], []
-    for L in W.LESSONS:
-        ch = {g: changed(src, g, L["nb"][g]) for g in ("tr", "en")}
-        for g, v in ch.items():
-            if v is None or v:
-                names.append(f"{L['title']['tr']} ({g.upper()}){' [ilk kez]' if v is None else ''}")
-        if ch["tr"] and ch["en"] is False:
-            warn.append(f"{L['title']['tr']}: Türkçesi değişti, İngilizcesi değişmedi.")
-        if ch["en"] and ch["tr"] is False:
-            warn.append(f"{L['title']['tr']}: İngilizcesi değişti, Türkçesi değişmedi.")
-    with contextlib.redirect_stdout(io.StringIO()):
-        W.build(src)
+    names, warn, touched = [], [], []
+    for mod, folder, course in courses:
+        for L in mod.LESSONS:
+            title = f"{course}, {L['title']['tr']}"
+            ch = {g: changed(mod, folder, g, L["nb"][g]) for g in ("tr", "en")}
+            for g, v in ch.items():
+                if v is None or v:
+                    names.append(f"{title} ({g.upper()}){' [ilk kez]' if v is None else ''}")
+                    if course not in touched:
+                        touched.append(course)
+            if mod is A:
+                warn += [f"{title}: {x}" for x in drift(mod, folder, L)]
+            elif ch["tr"] and ch["en"] is False:
+                warn.append(f"{title}: Türkçesi değişti, İngilizcesi değişmedi.")
+            elif ch["en"] and ch["tr"] is False:
+                warn.append(f"{title}: İngilizcesi değişti, Türkçesi değişmedi.")
+        with contextlib.redirect_stdout(io.StringIO()):
+            mod.build(folder)
     files = [l[3:] for l in git("status", "--porcelain", "-uall").stdout.splitlines()]
     ahead = int(git("rev-list", "--count", "origin/main..HEAD").stdout)
     if not files and not ahead:
@@ -144,11 +175,11 @@ def main():
             break
     if files:
         git("add", "-A")
-        git("commit", "-m", "AstroDA27: " + (", ".join(names) or "çıktılar ve veriler") + " güncellendi")
+        git("commit", "-m", (" ve ".join(touched) or "Site") + " güncellendi", *(["-m", "\n".join(names)] if names else []))
     r = git("-c", "http.postBuffer=157286400", "push", "origin", "HEAD:main", check=False)   # büyük gönderimler için
     if r.returncode:
         stop("GitHub'a gönderilemedi. Giriş gerekiyorsa Terminal'de  gh auth login  yazın, sonra yeniden deneyin.\n" + r.stderr.strip())
-    print(f"\nGÖNDERİLDİ. Site birkaç dakika içinde güncellenir:\n{PAGE}")
+    print(f"\nGÖNDERİLDİ. Site birkaç dakika içinde güncellenir:\n{W.SITE}/tr/")
 
 
 if __name__ == "__main__":

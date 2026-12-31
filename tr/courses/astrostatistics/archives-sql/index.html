@@ -1,0 +1,1505 @@
+<!doctype html>
+<!-- Bu sayfayı tools/build_astrostatistics.py üretir; elle değiştirmeyin. / Generated file; do not edit by hand. -->
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#101c30">
+<meta name="description" content="SQL, ADQL ve astroquery ile Gaia, SIMBAD, VizieR ve SDSS arşivlerinden doğru veriyi seçin."><title>Astronomi Arşivlerinden Veri Almak | SIDERA</title>
+<link rel="canonical" href="https://sidera-hub.github.io/tr/courses/astrostatistics/archives-sql/"><link rel="alternate" hreflang="en" href="https://sidera-hub.github.io/courses/astrostatistics/archives-sql/">
+<link rel="icon" href="../../../../assets/favicon.png" type="image/png"><link rel="stylesheet" href="../../../../assets/style.css"><link rel="stylesheet" href="../../../../assets/notebook.css"></head>
+<body data-lang="tr" data-root="../../../../" data-page="article" data-course="astrostatistics" data-lesson="archives-sql" data-path="courses/astrostatistics/archives-sql/">
+<a class="skip" href="#main">İçeriğe geç</a><div id="site-header"></div>
+<main id="main" class="wrap article-page" tabindex="-1">
+<article class="article notebook">
+<p class="eyebrow">Astroistatistik</p>
+<div class="buttons lesson-actions"><a class="btn primary" href="https://colab.research.google.com/github/sidera-hub/sidera-hub.github.io/blob/main/materials/astrostatistics/tr/04_Veri_Erisimi_SQL_ADQL.ipynb" target="_blank" rel="noopener">Colab'da aç</a><a class="btn" href="../../../../materials/astrostatistics/tr/04_Veri_Erisimi_SQL_ADQL.ipynb" download>Defteri indir (.ipynb)</a><a class="btn" href="https://github.com/sidera-hub/sidera-hub.github.io/blob/main/materials/astrostatistics/DATA_SOURCES.md" target="_blank" rel="noopener">Veri kaynakları</a><a class="btn" href="https://github.com/sidera-hub/sidera-hub.github.io/blob/main/materials/astrostatistics/tr/04_Veri_Erisimi_SQL_ADQL.ipynb" target="_blank" rel="noopener">GitHub'da gör</a></div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c001"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h1 id="Astronomi-Ar%C5%9Fivlerinden-Veri-Almak:-SQL,-ADQL-ve-astroquery">Astronomi Arşivlerinden Veri Almak: SQL, ADQL ve astroquery</h1><p><strong>Astroistatistik</strong> · Dr. N. Filiz Ak, Erciyes Üniversitesi</p>
+<p><strong>Dersin sorusu:</strong> <em>İhtiyacım olan yıldızları ya da gökadaları milyarlarca satırlık bir arşivden nasıl seçip indiririm?</em></p>
+<p>Bugüne kadar verimiz hazır dosyalardaydı. Araştırmada ise işin en belirleyici adımı çoğu zaman daha öncedir: <strong>hangi cisimleri, hangi ölçütlerle seçtiniz?</strong> Gaia'nın üçüncü veri yayınında 1,8 milyar kaynak var. Hepsini indirip bilgisayarınızda süzemezsiniz. Bunun yerine arşive bir soru gönderirsiniz, arşiv yalnızca yanıtı yollar.</p>
+<p>Bu sorunun dili onlarca yıldır aynıdır: <strong>SQL</strong>. Bir kez öğrendiğinizde Gaia, SDSS, SIMBAD ve VizieR'in kapısı birden açılır. Üstelik yazdığınız sorgu, örnekleminizi <em>nasıl seçtiğinizin eksiksiz kaydıdır</em>; makaleye koyduğunuzda herkes aynı örneklemi yeniden elde edebilir.</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th>Bölüm</th>
+<th>Ne öğreneceksiniz?</th>
+<th>İnternet</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1–2</td>
+<td>SQL'in mantığı ve HYG kataloğunda alıştırma</td>
+<td>Gerekmez</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Gökyüzüne özgü SQL: ADQL</td>
+<td>Gerekmez</td>
+</tr>
+<tr>
+<td>4</td>
+<td><code>astroquery</code> ile SIMBAD, VizieR, Gaia ve SDSS</td>
+<td>Yalnızca sorguyu yenilerseniz</td>
+</tr>
+<tr>
+<td>5</td>
+<td>İyi alışkanlıklar, sunucu yanıt vermediğinde ne yapılır</td>
+<td>Gerekmez</td>
+</tr>
+</tbody>
+</table></div>
+<blockquote>
+<p>🌐 Dördüncü bölümdeki sorguların sonuçları dersle birlikte <strong>hazır gelir</strong>; arşiv o gün çalışmasa bile ders baştan sona yürür. Sorguyu gerçekten arşive göndermek için ilgili satıra <code>yenile=True</code> ekleyin.</p>
+</blockquote>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c002"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<nav class="toc" aria-label="Bu derste"><strong>Bu derste</strong><ol><li><a href="#Haz%C4%B1rl%C4%B1k">Hazırlık</a></li><li><a href="#1.-SQL'in-mant%C4%B1%C4%9F%C4%B1">1. SQL'in mantığı</a></li><li><a href="#2.-%C4%B0nternetsiz-al%C4%B1%C5%9Ft%C4%B1rma:-HYG'yi-veritaban%C4%B1na-koymak">2. İnternetsiz alıştırma: HYG'yi veritabanına koymak</a></li><li><a href="#3.-ADQL:-g%C3%B6ky%C3%BCz%C3%BCne-%C3%B6zg%C3%BC-SQL">3. ADQL: gökyüzüne özgü SQL</a></li><li><a href="#4.-astroquery-ile-ar%C5%9Fivlere-ba%C4%9Flanmak">4. astroquery ile arşivlere bağlanmak</a></li><li><a href="#5.-%C4%B0yi-al%C4%B1%C5%9Fkanl%C4%B1klar">5. İyi alışkanlıklar</a></li><li><a href="#6.-%C3%96zet">6. Özet</a></li><li><a href="#7.-Al%C4%B1%C5%9Ft%C4%B1rmalar">7. Alıştırmalar</a></li><li><a href="#Veri-kaynaklar%C4%B1-ve-kaynak%C3%A7a">Veri kaynakları ve kaynakça</a></li></ol></nav><h2 id="Haz%C4%B1rl%C4%B1k">Hazırlık</h2><p>Dersin verilerini bulan ve grafik ayarlarını yapan hücre. İlk sırada bir kez çalıştırın.</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c003">
+<div class="input">
+<div class="prompt input_prompt">In [1]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="c1"># Ders verileri: dosya bilgisayarınızda yoksa SIDERA sitesinden bir kez indirilir</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">urllib.request</span><span class="w"> </span><span class="kn">import</span> <span class="n">urlretrieve</span>
+
+<span class="n">VERI</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="s1">'../veri'</span><span class="p">)</span> <span class="k">if</span> <span class="n">Path</span><span class="p">(</span><span class="s1">'../veri'</span><span class="p">)</span><span class="o">.</span><span class="n">exists</span><span class="p">()</span> <span class="k">else</span> <span class="n">Path</span><span class="p">(</span><span class="s1">'veri'</span><span class="p">)</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">veri</span><span class="p">(</span><span class="n">ad</span><span class="p">):</span>
+    <span class="n">yol</span> <span class="o">=</span> <span class="n">VERI</span> <span class="o">/</span> <span class="n">ad</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">yol</span><span class="o">.</span><span class="n">exists</span><span class="p">():</span>
+        <span class="n">yol</span><span class="o">.</span><span class="n">parent</span><span class="o">.</span><span class="n">mkdir</span><span class="p">(</span><span class="n">parents</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">exist_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+        <span class="n">urlretrieve</span><span class="p">(</span><span class="s1">'https://sidera-hub.github.io/materials/astrostatistics/veri/'</span> <span class="o">+</span> <span class="n">ad</span><span class="p">,</span> <span class="n">yol</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">yol</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">warnings</span>
+<span class="n">warnings</span><span class="o">.</span><span class="n">filterwarnings</span><span class="p">(</span><span class="s1">'ignore'</span><span class="p">)</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">matplotlib.pyplot</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">plt</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">matplotlib.colors</span><span class="w"> </span><span class="kn">import</span> <span class="n">LogNorm</span>
+
+<span class="k">try</span><span class="p">:</span>
+    <span class="kn">import</span><span class="w"> </span><span class="nn">astroquery</span>
+<span class="k">except</span> <span class="ne">ImportError</span><span class="p">:</span>                      <span class="c1"># Google Colab'da yüklü gelmez</span>
+    <span class="o">%</span><span class="k">pip</span> install -q astroquery
+
+<span class="n">plt</span><span class="o">.</span><span class="n">rcParams</span><span class="o">.</span><span class="n">update</span><span class="p">({</span><span class="s1">'figure.figsize'</span><span class="p">:</span> <span class="p">(</span><span class="mf">8.5</span><span class="p">,</span> <span class="mi">5</span><span class="p">),</span> <span class="s1">'axes.grid'</span><span class="p">:</span> <span class="kc">True</span><span class="p">,</span> <span class="s1">'grid.alpha'</span><span class="p">:</span> <span class="mf">0.3</span><span class="p">,</span> <span class="s1">'font.size'</span><span class="p">:</span> <span class="mi">11</span><span class="p">,</span>
+                     <span class="s1">'axes.spines.top'</span><span class="p">:</span> <span class="kc">False</span><span class="p">,</span> <span class="s1">'axes.spines.right'</span><span class="p">:</span> <span class="kc">False</span><span class="p">})</span>
+</pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c004"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h2 id="1.-SQL'in-mant%C4%B1%C4%9F%C4%B1">1. SQL'in mantığı</h2><p>Arşivler <strong>tablolardan</strong> oluşur. Bir SQL sorgusu, sıradan bir cümlenin kalıba dökülmüş hâlidir: "<em>Şu tablodan, şu koşulları sağlayan cisimlerin, şu sütunlarını, şu sırayla ver.</em>"</p>
+<div class="highlight"><pre><span></span><span class="k">SELECT</span><span class="w">   </span><span class="n">sütunlar</span><span class="w">            </span><span class="c1">-- hangi bilgiler?</span>
+<span class="k">FROM</span><span class="w">     </span><span class="n">tablo</span><span class="w">               </span><span class="c1">-- hangi katalog?</span>
+<span class="k">WHERE</span><span class="w">    </span><span class="n">koşullar</span><span class="w">            </span><span class="c1">-- hangi cisimler?</span>
+<span class="k">ORDER</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">sütun</span><span class="w">               </span><span class="c1">-- hangi sırayla?</span>
+</pre></div>
+<p>SQL'de <em>nasıl</em> bulunacağını değil, <em>ne</em> istediğinizi söylersiniz; en hızlı yolu sunucu bulur. Pandas biliyorsanız düşünme biçimi tanıdık gelecek:</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th>SQL</th>
+<th>Pandas karşılığı</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>SELECT a, b FROM t</code></td>
+<td><code>t[['a', 'b']]</code></td>
+</tr>
+<tr>
+<td><code>WHERE mag &lt; 6 AND ci &gt; 1</code></td>
+<td><code>t[(t.mag &lt; 6) &amp; (t.ci &gt; 1)]</code></td>
+</tr>
+<tr>
+<td><code>ORDER BY dist</code></td>
+<td><code>t.sort_values('dist')</code></td>
+</tr>
+<tr>
+<td><code>GROUP BY tur</code> ile <code>COUNT(*)</code>, <code>AVG(x)</code></td>
+<td><code>t.groupby('tur').agg(...)</code></td>
+</tr>
+<tr>
+<td><code>JOIN ... ON</code></td>
+<td><code>pd.merge(...)</code></td>
+</tr>
+<tr>
+<td><code>LIMIT 10</code> (SQL) / <code>TOP 10</code> (ADQL)</td>
+<td><code>t.head(10)</code></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="2.-%C4%B0nternetsiz-al%C4%B1%C5%9Ft%C4%B1rma:-HYG'yi-veritaban%C4%B1na-koymak">2. İnternetsiz alıştırma: HYG'yi veritabanına koymak</h2><p>Python'la gelen <strong>SQLite</strong>, bilgisayarınızın belleğinde küçük bir veritabanı kurar. Yanlış yazmaktan korkmadan alıştırma yapabilirsiniz. 109 bin yıldızlık HYG kataloğunu <code>yildizlar</code> adlı bir tabloya koyuyoruz.</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c005">
+<div class="input">
+<div class="prompt input_prompt">In [2]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">sqlite3</span>
+<span class="n">hyg</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">read_csv</span><span class="p">(</span><span class="n">veri</span><span class="p">(</span><span class="s1">'hyg_yildizlar.csv.gz'</span><span class="p">))</span>
+<span class="n">vt</span> <span class="o">=</span> <span class="n">sqlite3</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span><span class="s1">':memory:'</span><span class="p">)</span>
+<span class="n">hyg</span><span class="o">.</span><span class="n">to_sql</span><span class="p">(</span><span class="s1">'yildizlar'</span><span class="p">,</span> <span class="n">vt</span><span class="p">,</span> <span class="n">index</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">sql</span><span class="p">(</span><span class="n">sorgu</span><span class="p">):</span>
+    <span class="k">return</span> <span class="n">pd</span><span class="o">.</span><span class="n">read_sql_query</span><span class="p">(</span><span class="n">sorgu</span><span class="p">,</span> <span class="n">vt</span><span class="p">)</span>
+
+<span class="n">sql</span><span class="p">(</span><span class="s2">"SELECT COUNT(*) AS sayi FROM yildizlar"</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="output_wrapper">
+<div class="output">
+<div class="output_area">
+<div class="prompt output_prompt">Out[2]:</div>
+<div class="output_html rendered_html output_subarea output_execute_result"><div>
+<style scoped="">
+    .dataframe tbody tr th:only-of-type {
+        vertical-align: middle;
+    }
+
+    .dataframe tbody tr th {
+        vertical-align: top;
+    }
+
+    .dataframe thead th {
+        text-align: right;
+    }
+</style>
+<table border="1" class="dataframe">
+<thead>
+<tr style="text-align: right;">
+<th></th>
+<th>sayi</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<th>0</th>
+<td>109400</td>
+</tr>
+</tbody>
+</table>
+</div></div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c006"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h3 id="Se%C3%A7mek-ve-s%C4%B1ralamak">Seçmek ve sıralamak</h3><p>Gökyüzünün en parlak, özel adı olan on yıldızı. <code>IS NOT NULL</code> "boş olmasın" demektir; SQL'de boş değer <code>= NULL</code> ile <strong>sınanamaz</strong>, bu sık yapılan bir hatadır.</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c007">
+<div class="input">
+<div class="prompt input_prompt">In [3]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="n">sql</span><span class="p">(</span><span class="s1">'''</span>
+<span class="s1">SELECT proper, mag, dist, spect</span>
+<span class="s1">FROM yildizlar</span>
+<span class="s1">WHERE proper IS NOT NULL</span>
+<span class="s1">ORDER BY mag</span>
+<span class="s1">LIMIT 10</span>
+<span class="s1">'''</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="output_wrapper">
+<div class="output">
+<div class="output_area">
+<div class="prompt output_prompt">Out[3]:</div>
+<div class="output_html rendered_html output_subarea output_execute_result"><div>
+<style scoped="">
+    .dataframe tbody tr th:only-of-type {
+        vertical-align: middle;
+    }
+
+    .dataframe tbody tr th {
+        vertical-align: top;
+    }
+
+    .dataframe thead th {
+        text-align: right;
+    }
+</style>
+<table border="1" class="dataframe">
+<thead>
+<tr style="text-align: right;">
+<th></th>
+<th>proper</th>
+<th>mag</th>
+<th>dist</th>
+<th>spect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<th>0</th>
+<td>Sirius</td>
+<td>-1.44</td>
+<td>2.6371</td>
+<td>A0m...</td>
+</tr>
+<tr>
+<th>1</th>
+<td>Canopus</td>
+<td>-0.62</td>
+<td>94.7867</td>
+<td>F0Ib</td>
+</tr>
+<tr>
+<th>2</th>
+<td>Arcturus</td>
+<td>-0.05</td>
+<td>11.2575</td>
+<td>K2IIIp</td>
+</tr>
+<tr>
+<th>3</th>
+<td>Rigil Kentaurus</td>
+<td>-0.01</td>
+<td>1.3248</td>
+<td>G2V</td>
+</tr>
+<tr>
+<th>4</th>
+<td>Vega</td>
+<td>0.03</td>
+<td>7.6787</td>
+<td>A0Vvar</td>
+</tr>
+<tr>
+<th>5</th>
+<td>Capella</td>
+<td>0.08</td>
+<td>13.1234</td>
+<td>M1: comp</td>
+</tr>
+<tr>
+<th>6</th>
+<td>Rigel</td>
+<td>0.18</td>
+<td>264.5503</td>
+<td>B8Ia</td>
+</tr>
+<tr>
+<th>7</th>
+<td>Procyon</td>
+<td>0.40</td>
+<td>3.5142</td>
+<td>F5IV-V</td>
+</tr>
+<tr>
+<th>8</th>
+<td>Achernar</td>
+<td>0.45</td>
+<td>42.7533</td>
+<td>B3Vp</td>
+</tr>
+<tr>
+<th>9</th>
+<td>Betelgeuse</td>
+<td>0.45</td>
+<td>152.6718</td>
+<td>M2Ib</td>
+</tr>
+</tbody>
+</table>
+</div></div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c008"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h3 id="Birden-%C3%A7ok-ko%C5%9Ful">Birden çok koşul</h3><p>On parsek içindeki kırmızı cüceler: yakın <strong>ve</strong> kırmızı <strong>ve</strong> sönük. Koşulları değiştirip kaç yıldız kaldığını izleyin.</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c009">
+<div class="input">
+<div class="prompt input_prompt">In [4]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="n">sql</span><span class="p">(</span><span class="s1">'''</span>
+<span class="s1">SELECT hip, proper, dist, ci, absmag, spect</span>
+<span class="s1">FROM yildizlar</span>
+<span class="s1">WHERE dist &lt; 10 AND ci &gt; 1.4 AND absmag &gt; 9</span>
+<span class="s1">ORDER BY dist</span>
+<span class="s1">LIMIT 8</span>
+<span class="s1">'''</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="output_wrapper">
+<div class="output">
+<div class="output_area">
+<div class="prompt output_prompt">Out[4]:</div>
+<div class="output_html rendered_html output_subarea output_execute_result"><div>
+<style scoped="">
+    .dataframe tbody tr th:only-of-type {
+        vertical-align: middle;
+    }
+
+    .dataframe tbody tr th {
+        vertical-align: top;
+    }
+
+    .dataframe thead th {
+        text-align: right;
+    }
+</style>
+<table border="1" class="dataframe">
+<thead>
+<tr style="text-align: right;">
+<th></th>
+<th>hip</th>
+<th>proper</th>
+<th>dist</th>
+<th>ci</th>
+<th>absmag</th>
+<th>spect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<th>0</th>
+<td>70890.0</td>
+<td>Proxima Centauri</td>
+<td>1.2959</td>
+<td>1.807</td>
+<td>15.447</td>
+<td>M5Ve</td>
+</tr>
+<tr>
+<th>1</th>
+<td>87937.0</td>
+<td>Barnard's Star</td>
+<td>1.8238</td>
+<td>1.570</td>
+<td>13.235</td>
+<td>sdM4</td>
+</tr>
+<tr>
+<th>2</th>
+<td>NaN</td>
+<td>Wolf 359</td>
+<td>2.3906</td>
+<td>2.000</td>
+<td>16.557</td>
+<td>M6</td>
+</tr>
+<tr>
+<th>3</th>
+<td>54035.0</td>
+<td>Lalande 21185</td>
+<td>2.5469</td>
+<td>1.502</td>
+<td>10.460</td>
+<td>M2V</td>
+</tr>
+<tr>
+<th>4</th>
+<td>NaN</td>
+<td>NaN</td>
+<td>2.6267</td>
+<td>1.850</td>
+<td>15.473</td>
+<td>dM5.5e</td>
+</tr>
+<tr>
+<th>5</th>
+<td>92403.0</td>
+<td>Ross 154</td>
+<td>2.9698</td>
+<td>1.510</td>
+<td>13.006</td>
+<td>M3.5Ve</td>
+</tr>
+<tr>
+<th>6</th>
+<td>NaN</td>
+<td>Ross 248</td>
+<td>3.1686</td>
+<td>1.900</td>
+<td>14.786</td>
+<td>dM6  e</td>
+</tr>
+<tr>
+<th>7</th>
+<td>114046.0</td>
+<td>Lacaille 9352</td>
+<td>3.2759</td>
+<td>1.483</td>
+<td>9.773</td>
+<td>M2/M3V</td>
+</tr>
+</tbody>
+</table>
+</div></div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c010"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h3 id="Gruplamak-ve-%C3%B6zetlemek">Gruplamak ve özetlemek</h3><p>Tayf türüne göre istatistik. <code>WHERE</code> satırları gruplamadan <strong>önce</strong> süzer, <code>HAVING</code> ise grupları gruplamadan <strong>sonra</strong> süzer.</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c011">
+<div class="input">
+<div class="prompt input_prompt">In [5]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="n">sql</span><span class="p">(</span><span class="s1">'''</span>
+<span class="s1">SELECT SUBSTR(spect, 1, 1)   AS tur,</span>
+<span class="s1">       COUNT(*)              AS sayi,</span>
+<span class="s1">       ROUND(AVG(ci), 2)     AS ort_renk,</span>
+<span class="s1">       ROUND(AVG(absmag), 2) AS ort_MV</span>
+<span class="s1">FROM yildizlar</span>
+<span class="s1">WHERE SUBSTR(spect, 1, 1) IN ('O','B','A','F','G','K','M')</span>
+<span class="s1">GROUP BY tur</span>
+<span class="s1">HAVING COUNT(*) &gt; 50</span>
+<span class="s1">ORDER BY ort_renk</span>
+<span class="s1">'''</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="output_wrapper">
+<div class="output">
+<div class="output_area">
+<div class="prompt output_prompt">Out[5]:</div>
+<div class="output_html rendered_html output_subarea output_execute_result"><div>
+<style scoped="">
+    .dataframe tbody tr th:only-of-type {
+        vertical-align: middle;
+    }
+
+    .dataframe tbody tr th {
+        vertical-align: top;
+    }
+
+    .dataframe thead th {
+        text-align: right;
+    }
+</style>
+<table border="1" class="dataframe">
+<thead>
+<tr style="text-align: right;">
+<th></th>
+<th>tur</th>
+<th>sayi</th>
+<th>ort_renk</th>
+<th>ort_MV</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<th>0</th>
+<td>B</td>
+<td>8219</td>
+<td>0.03</td>
+<td>-0.06</td>
+</tr>
+<tr>
+<th>1</th>
+<td>A</td>
+<td>17540</td>
+<td>0.18</td>
+<td>1.30</td>
+</tr>
+<tr>
+<th>2</th>
+<td>O</td>
+<td>116</td>
+<td>0.25</td>
+<td>-0.90</td>
+</tr>
+<tr>
+<th>3</th>
+<td>F</td>
+<td>24696</td>
+<td>0.47</td>
+<td>2.79</td>
+</tr>
+<tr>
+<th>4</th>
+<td>G</td>
+<td>21669</td>
+<td>0.78</td>
+<td>2.80</td>
+</tr>
+<tr>
+<th>5</th>
+<td>K</td>
+<td>28969</td>
+<td>1.19</td>
+<td>1.33</td>
+</tr>
+<tr>
+<th>6</th>
+<td>M</td>
+<td>4363</td>
+<td>1.54</td>
+<td>2.90</td>
+</tr>
+</tbody>
+</table>
+</div></div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c012"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<p><strong>Sonucu sorgulayın!</strong> Sorgu hatasız çalıştı, ama tabloda iki tuhaflık var:</p>
+<ul>
+<li><strong>O yıldızları B ve A'dan daha kırmızı görünüyor.</strong> Oysa en sıcak, en mavi yıldızlar onlardır. O yıldızları seyrektir, çoğunlukla uzakta ve Gökada düzlemindedir; aradaki <strong>yıldızlararası toz</strong> mavi ışığı daha çok soğurup onları kızartır.</li>
+<li><strong>M yıldızlarının ortalama salt parlaklığı G yıldızlarınınkine yakın.</strong> Yakınımızdaki M'ler çok sönük cücelerdir, ama katalog parlaklıkla sınırlı olduğu için uzaktan yalnızca <strong>M devleri</strong> girebilmiştir. Yine <strong>seçim etkisi</strong>.</li>
+</ul>
+<p>Veritabanı size tam olarak <em>istediğinizi</em> verir. İstediğinizin <em>ne anlama geldiğini</em> yorumlamak sizin işinizdir.</p>
+<h3 id="%C4%B0ki-tabloyu-birle%C5%9Ftirmek:-JOIN">İki tabloyu birleştirmek: JOIN</h3><p>Arşivlerde bilgi tablolara bölünmüştür: konumlar birinde, tayf ölçümleri ötekindedir. <code>JOIN</code> ortak bir sütun üzerinden satırları eşleştirir. Örnek olarak her tayf sınıfının tipik sıcaklığını ayrı bir tabloya koyup yıldızlarla birleştiriyoruz.</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c013">
+<div class="input">
+<div class="prompt input_prompt">In [6]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="n">sicaklik</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">({</span><span class="s1">'tur'</span><span class="p">:</span> <span class="nb">list</span><span class="p">(</span><span class="s1">'OBAFGKM'</span><span class="p">),</span> <span class="s1">'Teff_K'</span><span class="p">:</span> <span class="p">[</span><span class="mi">35000</span><span class="p">,</span> <span class="mi">18000</span><span class="p">,</span> <span class="mi">8500</span><span class="p">,</span> <span class="mi">6500</span><span class="p">,</span> <span class="mi">5600</span><span class="p">,</span> <span class="mi">4500</span><span class="p">,</span> <span class="mi">3200</span><span class="p">]})</span>
+<span class="n">sicaklik</span><span class="o">.</span><span class="n">to_sql</span><span class="p">(</span><span class="s1">'sicaklik'</span><span class="p">,</span> <span class="n">vt</span><span class="p">,</span> <span class="n">index</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+<span class="n">sql</span><span class="p">(</span><span class="s1">'''</span>
+<span class="s1">SELECT y.proper, y.spect, s.Teff_K, y.dist</span>
+<span class="s1">FROM yildizlar AS y</span>
+<span class="s1">JOIN sicaklik  AS s ON SUBSTR(y.spect, 1, 1) = s.tur</span>
+<span class="s1">WHERE y.proper IS NOT NULL AND y.dist &lt; 15</span>
+<span class="s1">ORDER BY y.dist</span>
+<span class="s1">LIMIT 8</span>
+<span class="s1">'''</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="output_wrapper">
+<div class="output">
+<div class="output_area">
+<div class="prompt output_prompt">Out[6]:</div>
+<div class="output_html rendered_html output_subarea output_execute_result"><div>
+<style scoped="">
+    .dataframe tbody tr th:only-of-type {
+        vertical-align: middle;
+    }
+
+    .dataframe tbody tr th {
+        vertical-align: top;
+    }
+
+    .dataframe thead th {
+        text-align: right;
+    }
+</style>
+<table border="1" class="dataframe">
+<thead>
+<tr style="text-align: right;">
+<th></th>
+<th>proper</th>
+<th>spect</th>
+<th>Teff_K</th>
+<th>dist</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<th>0</th>
+<td>Proxima Centauri</td>
+<td>M5Ve</td>
+<td>3200</td>
+<td>1.2959</td>
+</tr>
+<tr>
+<th>1</th>
+<td>Toliman</td>
+<td>K1V</td>
+<td>4500</td>
+<td>1.3248</td>
+</tr>
+<tr>
+<th>2</th>
+<td>Rigil Kentaurus</td>
+<td>G2V</td>
+<td>5600</td>
+<td>1.3248</td>
+</tr>
+<tr>
+<th>3</th>
+<td>Wolf 359</td>
+<td>M6</td>
+<td>3200</td>
+<td>2.3906</td>
+</tr>
+<tr>
+<th>4</th>
+<td>Lalande 21185</td>
+<td>M2V</td>
+<td>3200</td>
+<td>2.5469</td>
+</tr>
+<tr>
+<th>5</th>
+<td>Sirius</td>
+<td>A0m...</td>
+<td>8500</td>
+<td>2.6371</td>
+</tr>
+<tr>
+<th>6</th>
+<td>Ross 154</td>
+<td>M3.5Ve</td>
+<td>3200</td>
+<td>2.9698</td>
+</tr>
+<tr>
+<th>7</th>
+<td>Ran</td>
+<td>K2V</td>
+<td>4500</td>
+<td>3.2161</td>
+</tr>
+</tbody>
+</table>
+</div></div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c014"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<p>Tabloda Proxima Centauri var ama tayf türü küçük harfle başlayan (<code>sdM4</code>, <code>dM5.5e</code>) yıldızlar, örneğin Barnard Yıldızı, yok! <code>JOIN</code> eşleşmeyen satırları <strong>sessizce atar</strong>. Birleştirmeden sonra satır sayısını denetleyin; bütün yıldızları korumak isterseniz <code>LEFT JOIN</code> kullanın.</p>
+<h3 id="Sorgu-i%C3%A7inde-sorgu">Sorgu içinde sorgu</h3><p>Koşulun kendisi de bir sorgu olabilir: 20 parsek içindeki yıldızların ortalamasından <strong>en az 6 kadir daha parlak</strong> olanlar kimler?</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c015">
+<div class="input">
+<div class="prompt input_prompt">In [7]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="n">sql</span><span class="p">(</span><span class="s1">'''</span>
+<span class="s1">SELECT proper, spect, absmag, dist</span>
+<span class="s1">FROM yildizlar</span>
+<span class="s1">WHERE dist &lt; 20</span>
+<span class="s1">  AND absmag &lt; (SELECT AVG(absmag) - 6 FROM yildizlar WHERE dist &lt; 20)</span>
+<span class="s1">ORDER BY absmag</span>
+<span class="s1">LIMIT 10</span>
+<span class="s1">'''</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="output_wrapper">
+<div class="output">
+<div class="output_area">
+<div class="prompt output_prompt">Out[7]:</div>
+<div class="output_html rendered_html output_subarea output_execute_result"><div>
+<style scoped="">
+    .dataframe tbody tr th:only-of-type {
+        vertical-align: middle;
+    }
+
+    .dataframe tbody tr th {
+        vertical-align: top;
+    }
+
+    .dataframe thead th {
+        text-align: right;
+    }
+</style>
+<table border="1" class="dataframe">
+<thead>
+<tr style="text-align: right;">
+<th></th>
+<th>proper</th>
+<th>spect</th>
+<th>absmag</th>
+<th>dist</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<th>0</th>
+<td>Capella</td>
+<td>M1: comp</td>
+<td>-0.510</td>
+<td>13.1234</td>
+</tr>
+<tr>
+<th>1</th>
+<td>Arcturus</td>
+<td>K2IIIp</td>
+<td>-0.307</td>
+<td>11.2575</td>
+</tr>
+<tr>
+<th>2</th>
+<td>NaN</td>
+<td>G0 III</td>
+<td>0.401</td>
+<td>12.9383</td>
+</tr>
+<tr>
+<th>3</th>
+<td>Vega</td>
+<td>A0Vvar</td>
+<td>0.604</td>
+<td>7.6787</td>
+</tr>
+<tr>
+<th>4</th>
+<td>Castor</td>
+<td>A2Vm</td>
+<td>0.615</td>
+<td>15.5958</td>
+</tr>
+<tr>
+<th>5</th>
+<td>Menkent</td>
+<td>K0IIIb</td>
+<td>0.780</td>
+<td>18.0343</td>
+</tr>
+<tr>
+<th>6</th>
+<td>Larawag</td>
+<td>K2IIIb</td>
+<td>0.836</td>
+<td>19.5351</td>
+</tr>
+<tr>
+<th>7</th>
+<td>Pollux</td>
+<td>K0IIIvar</td>
+<td>1.084</td>
+<td>10.3584</td>
+</tr>
+<tr>
+<th>8</th>
+<td>Caph</td>
+<td>F2III-IV</td>
+<td>1.155</td>
+<td>16.7842</td>
+</tr>
+<tr>
+<th>9</th>
+<td>Rasalhague</td>
+<td>A5III</td>
+<td>1.215</td>
+<td>14.8965</td>
+</tr>
+</tbody>
+</table>
+</div></div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c016"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h2 id="3.-ADQL:-g%C3%B6ky%C3%BCz%C3%BCne-%C3%B6zg%C3%BC-SQL">3. ADQL: gökyüzüne özgü SQL</h2><p>Astronomide en sık sorulan soru "şu yönde neler var?" sorusudur ve sıradan SQL küre geometrisini bilmez. <strong>ADQL</strong> (Astronomical Data Query Language) SQL'e bunu ekler. Uluslararası Sanal Gözlemevi'nin (IVOA) ortak dilidir; Gaia, SIMBAD, VizieR ve pek çok arşiv onu <strong>TAP</strong> adlı ortak bir kapıdan kabul eder.</p>
+<div class="highlight"><pre><span></span><span class="c1">-- Hyades merkezinin 10° çevresindeki, paralaksı iyi ölçülmüş, 33-67 pc arasındaki yıldızlar</span>
+<span class="k">SELECT</span><span class="w"> </span><span class="n">source_id</span><span class="p">,</span><span class="w"> </span><span class="n">ra</span><span class="p">,</span><span class="w"> </span><span class="nb">dec</span><span class="p">,</span><span class="w"> </span><span class="n">parallax</span><span class="p">,</span><span class="w"> </span><span class="n">pmra</span><span class="p">,</span><span class="w"> </span><span class="n">pmdec</span><span class="p">,</span><span class="w"> </span><span class="n">phot_g_mean_mag</span><span class="p">,</span><span class="w"> </span><span class="n">bp_rp</span>
+<span class="k">FROM</span><span class="w"> </span><span class="n">gaiadr3</span><span class="p">.</span><span class="n">gaia_source</span>
+<span class="k">WHERE</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">CONTAINS</span><span class="p">(</span><span class="n">POINT</span><span class="p">(</span><span class="s1">'ICRS'</span><span class="p">,</span><span class="w"> </span><span class="n">ra</span><span class="p">,</span><span class="w"> </span><span class="nb">dec</span><span class="p">),</span><span class="w"> </span><span class="n">CIRCLE</span><span class="p">(</span><span class="s1">'ICRS'</span><span class="p">,</span><span class="w"> </span><span class="mi">66</span><span class="p">.</span><span class="mi">75</span><span class="p">,</span><span class="w"> </span><span class="mi">15</span><span class="p">.</span><span class="mi">87</span><span class="p">,</span><span class="w"> </span><span class="mi">10</span><span class="p">))</span>
+<span class="w">  </span><span class="k">AND</span><span class="w"> </span><span class="n">parallax</span><span class="w"> </span><span class="k">BETWEEN</span><span class="w"> </span><span class="mi">15</span><span class="w"> </span><span class="k">AND</span><span class="w"> </span><span class="mi">30</span>
+<span class="w">  </span><span class="k">AND</span><span class="w"> </span><span class="n">parallax_over_error</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mi">20</span>
+</pre></div>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th>ADQL</th>
+<th>Anlamı</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>TOP n</code></td>
+<td>İlk n satır (SQLite'taki <code>LIMIT</code>)</td>
+</tr>
+<tr>
+<td><code>POINT</code>, <code>CIRCLE</code>, <code>POLYGON</code></td>
+<td>Gökyüzünde nokta ve bölgeler (derece)</td>
+</tr>
+<tr>
+<td><code>CONTAINS(nokta, bölge) = 1</code></td>
+<td>Nokta bölgenin içinde mi? Buna <strong>koni araması</strong> denir</td>
+</tr>
+<tr>
+<td><code>DISTANCE(nokta1, nokta2)</code></td>
+<td>İki nokta arasındaki açı (derece)</td>
+</tr>
+</tbody>
+</table></div>
+<blockquote>
+<p><strong><code>TOP n</code> rastgele örneklem değildir.</strong> Sunucu, bulduğu ilk n satırı verir; bunlar gökyüzünün tek bir köşesinden gelebilir. Gaia'da rastgele bir örneklem için <code>ORDER BY random_index</code> ekleyin.</p>
+</blockquote>
+<p>Hazır örnekler: <a href="https://gea.esac.esa.int/archive-help/adql/examples/">Gaia ADQL örnekleri</a> · <a href="https://skyserver.sdss.org/dr18/SearchTools/sqlsearch">SDSS SQL sayfası</a></p>
+<h2 id="4.-astroquery-ile-ar%C5%9Fivlere-ba%C4%9Flanmak">4. <code>astroquery</code> ile arşivlere bağlanmak</h2><p><code>astroquery</code> arşivlerle Python'dan konuşmayı sağlar. Önce küçük bir yardımcı yazalım: sonucu bir kez indirip diske kaydetsin, sonraki çalıştırmalarda diskten okusun. Aynı sorguyu her seferinde göndermek hem sizi bekletir hem de herkesin kullandığı bir sunucuyu yorar.</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c017">
+<div class="input">
+<div class="prompt input_prompt">In [8]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="k">def</span><span class="w"> </span><span class="nf">getir</span><span class="p">(</span><span class="n">ad</span><span class="p">,</span> <span class="n">sorgu</span><span class="p">,</span> <span class="n">yenile</span><span class="o">=</span><span class="kc">False</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Kayıtlı sonucu okur; yenile=True ise sorguyu arşive gönderir ve sonucu kaydeder."""</span>
+    <span class="k">if</span> <span class="n">yenile</span><span class="p">:</span>
+        <span class="n">df</span> <span class="o">=</span> <span class="n">sorgu</span><span class="p">()</span>
+        <span class="p">(</span><span class="n">VERI</span> <span class="o">/</span> <span class="s1">'onbellek'</span><span class="p">)</span><span class="o">.</span><span class="n">mkdir</span><span class="p">(</span><span class="n">parents</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">exist_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+        <span class="n">df</span><span class="o">.</span><span class="n">to_csv</span><span class="p">(</span><span class="n">VERI</span> <span class="o">/</span> <span class="s1">'onbellek'</span> <span class="o">/</span> <span class="n">ad</span><span class="p">,</span> <span class="n">index</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">df</span>
+    <span class="k">return</span> <span class="n">pd</span><span class="o">.</span><span class="n">read_csv</span><span class="p">(</span><span class="n">veri</span><span class="p">(</span><span class="s1">'onbellek/'</span> <span class="o">+</span> <span class="n">ad</span><span class="p">))</span>
+</pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c018"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h3 id="4.1-SIMBAD:-%22Bu-cisim-ne?%22">4.1 SIMBAD: "Bu cisim ne?"</h3><p>SIMBAD, hakkında makale yazılmış cisimlerin kimlik kartlarını tutar: konum, tür, tayf, uzaklık, hız. Bir cismin adını duyduğunuzda ilk bakacağınız yer burasıdır.</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c019">
+<div class="input">
+<div class="prompt input_prompt">In [9]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="k">def</span><span class="w"> </span><span class="nf">nesne_indir</span><span class="p">():</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">astroquery.simbad</span><span class="w"> </span><span class="kn">import</span> <span class="n">Simbad</span>
+    <span class="n">s</span> <span class="o">=</span> <span class="n">Simbad</span><span class="p">()</span>
+    <span class="n">s</span><span class="o">.</span><span class="n">add_votable_fields</span><span class="p">(</span><span class="s1">'otype'</span><span class="p">,</span> <span class="s1">'sp'</span><span class="p">,</span> <span class="s1">'plx_value'</span><span class="p">,</span> <span class="s1">'rvz_radvel'</span><span class="p">,</span> <span class="s1">'rvz_redshift'</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">s</span><span class="o">.</span><span class="n">query_objects</span><span class="p">([</span><span class="s1">'Aldebaran'</span><span class="p">,</span> <span class="s1">'Betelgeuse'</span><span class="p">,</span> <span class="s1">'M 87'</span><span class="p">,</span> <span class="s1">'3C 273'</span><span class="p">,</span> <span class="s1">'NGC 104'</span><span class="p">])</span><span class="o">.</span><span class="n">to_pandas</span><span class="p">()</span>
+
+<span class="n">nesneler</span> <span class="o">=</span> <span class="n">getir</span><span class="p">(</span><span class="s1">'simbad_cisimler.csv'</span><span class="p">,</span> <span class="n">nesne_indir</span><span class="p">)</span>
+<span class="n">nesneler</span><span class="p">[[</span><span class="s1">'user_specified_id'</span><span class="p">,</span> <span class="s1">'main_id'</span><span class="p">,</span> <span class="s1">'otype'</span><span class="p">,</span> <span class="s1">'sp_type'</span><span class="p">,</span> <span class="s1">'plx_value'</span><span class="p">,</span> <span class="s1">'rvz_radvel'</span><span class="p">,</span> <span class="s1">'rvz_redshift'</span><span class="p">]]</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="output_wrapper">
+<div class="output">
+<div class="output_area">
+<div class="prompt output_prompt">Out[9]:</div>
+<div class="output_html rendered_html output_subarea output_execute_result"><div>
+<style scoped="">
+    .dataframe tbody tr th:only-of-type {
+        vertical-align: middle;
+    }
+
+    .dataframe tbody tr th {
+        vertical-align: top;
+    }
+
+    .dataframe thead th {
+        text-align: right;
+    }
+</style>
+<table border="1" class="dataframe">
+<thead>
+<tr style="text-align: right;">
+<th></th>
+<th>user_specified_id</th>
+<th>main_id</th>
+<th>otype</th>
+<th>sp_type</th>
+<th>plx_value</th>
+<th>rvz_radvel</th>
+<th>rvz_redshift</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<th>0</th>
+<td>Aldebaran</td>
+<td>* alf Tau</td>
+<td>LP?</td>
+<td>K5+III</td>
+<td>48.9400</td>
+<td>54.398000</td>
+<td>0.000181</td>
+</tr>
+<tr>
+<th>1</th>
+<td>Betelgeuse</td>
+<td>* alf Ori</td>
+<td>s*r</td>
+<td>M1-M2Ia-Iab</td>
+<td>6.5500</td>
+<td>21.910000</td>
+<td>0.000073</td>
+</tr>
+<tr>
+<th>2</th>
+<td>M 87</td>
+<td>M  87</td>
+<td>AGN</td>
+<td>NaN</td>
+<td>NaN</td>
+<td>1256.484177</td>
+<td>0.004200</td>
+</tr>
+<tr>
+<th>3</th>
+<td>3C 273</td>
+<td>3C 273</td>
+<td>BLL</td>
+<td>NaN</td>
+<td>0.0108</td>
+<td>43555.485956</td>
+<td>0.157568</td>
+</tr>
+<tr>
+<th>4</th>
+<td>NGC 104</td>
+<td>NGC   104</td>
+<td>GlC</td>
+<td>NaN</td>
+<td>0.2320</td>
+<td>-17.200000</td>
+<td>-0.000057</td>
+</tr>
+</tbody>
+</table>
+</div></div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c020"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<p>Boş hücreler (<code>NaN</code>) bilgi eksikliğidir, sıfır değildir: M87'nin paralaksı ölçülemeyecek kadar küçüktür.</p>
+<p><code>otype</code> sütunundaki kısaltmalar cismin türüdür: <code>GlC</code> küresel küme, <code>AGN</code> etkin gökada çekirdeği, <code>s*r</code> kırmızı üstdev. İlk kuazar olarak bilinen 3C 273'ün "kuazar" yerine <code>BLL</code> ile gösterilmesi şaşırtıcı olabilir. SIMBAD'daki türler farklı yayınlardan derlenir ve zamanla değişir; <strong>sınıflandırmayı kanıt değil, ipucu sayın.</strong></p>
+<p>SIMBAD da ADQL konuşur. Virgo kümesindeki dev gökada M87'nin yarım derece çevresinde en çok hangi türden cisim kayıtlı?</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c021">
+<div class="input">
+<div class="prompt input_prompt">In [10]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="k">def</span><span class="w"> </span><span class="nf">cevre_indir</span><span class="p">():</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">astroquery.simbad</span><span class="w"> </span><span class="kn">import</span> <span class="n">Simbad</span>
+    <span class="k">return</span> <span class="n">Simbad</span><span class="o">.</span><span class="n">query_tap</span><span class="p">(</span><span class="s1">'''</span>
+<span class="s1">        SELECT TOP 10 otype, COUNT(*) AS n</span>
+<span class="s1">        FROM basic</span>
+<span class="s1">        WHERE 1 = CONTAINS(POINT('ICRS', ra, dec), CIRCLE('ICRS', 187.70593, 12.39112, 0.5))</span>
+<span class="s1">        GROUP BY otype</span>
+<span class="s1">        ORDER BY n DESC'''</span><span class="p">)</span><span class="o">.</span><span class="n">to_pandas</span><span class="p">()</span>
+
+<span class="n">cevre</span> <span class="o">=</span> <span class="n">getir</span><span class="p">(</span><span class="s1">'simbad_m87_cevresi.csv'</span><span class="p">,</span> <span class="n">cevre_indir</span><span class="p">)</span>
+<span class="n">cevre</span><span class="o">.</span><span class="n">T</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="output_wrapper">
+<div class="output">
+<div class="output_area">
+<div class="prompt output_prompt">Out[10]:</div>
+<div class="output_html rendered_html output_subarea output_execute_result"><div>
+<style scoped="">
+    .dataframe tbody tr th:only-of-type {
+        vertical-align: middle;
+    }
+
+    .dataframe tbody tr th {
+        vertical-align: top;
+    }
+
+    .dataframe thead th {
+        text-align: right;
+    }
+</style>
+<table border="1" class="dataframe">
+<thead>
+<tr style="text-align: right;">
+<th></th>
+<th>0</th>
+<th>1</th>
+<th>2</th>
+<th>3</th>
+<th>4</th>
+<th>5</th>
+<th>6</th>
+<th>7</th>
+<th>8</th>
+<th>9</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<th>otype</th>
+<td>GlC</td>
+<td>Gl?</td>
+<td>PN</td>
+<td>PN?</td>
+<td>G</td>
+<td>*</td>
+<td>X</td>
+<td>No*</td>
+<td>?</td>
+<td>GiC</td>
+</tr>
+<tr>
+<th>n</th>
+<td>2201</td>
+<td>1687</td>
+<td>295</td>
+<td>292</td>
+<td>271</td>
+<td>265</td>
+<td>197</td>
+<td>159</td>
+<td>98</td>
+<td>81</td>
+</tr>
+</tbody>
+</table>
+</div></div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c022"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<p>Yanıt <strong>küresel kümeler</strong> (<code>GlC</code>), ardından küresel küme adayları (<code>Gl?</code>): M87, bilinen en kalabalık küresel küme sistemlerinden birine sahiptir. Ama bir uyarı: SIMBAD bir gökyüzü taraması değildir, <em>insanların neyle ilgilendiğini</em> gösterir. Bu yüzden SIMBAD'dan sayım yapıp "bu bölgede şu tür cisimler daha çok" diye sonuç çıkarılmaz.</p>
+<h3 id="4.2-VizieR:-%22Makaledeki-tabloyu-istiyorum%22">4.2 VizieR: "Makaledeki tabloyu istiyorum"</h3><p>VizieR, yayımlanmış on binlerce kataloğu tek çatı altında toplar. Her birinin bir kimliği vardır: <code>I/239/hip_main</code> Hipparcos, <code>J/ApJS/194/45</code> kullandığımız SDSS kuazar kataloğu, <code>II/328/allwise</code> ise kızılötesi AllWISE kataloğudur.</p>
+<p>AllWISE'dan 2° yarıçaplı bir alan alalım. Etkin gökada çekirdeklerinde sıcak toz ışır; bu yüzden $W1-W2$ rengi yıldızlarınkinden kırmızıdır. $W1 - W2 &gt; 0{,}8$ yaygın bir AGN seçim ölçütüdür (Stern ve ark. 2012).</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c023">
+<div class="input">
+<div class="prompt input_prompt">In [11]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="k">def</span><span class="w"> </span><span class="nf">wise_indir</span><span class="p">():</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">astroquery.vizier</span><span class="w"> </span><span class="kn">import</span> <span class="n">Vizier</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">astropy.coordinates</span><span class="w"> </span><span class="kn">import</span> <span class="n">SkyCoord</span>
+    <span class="kn">import</span><span class="w"> </span><span class="nn">astropy.units</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">u</span>
+    <span class="n">v</span> <span class="o">=</span> <span class="n">Vizier</span><span class="p">(</span><span class="n">columns</span><span class="o">=</span><span class="p">[</span><span class="s1">'W1mag'</span><span class="p">,</span> <span class="s1">'W2mag'</span><span class="p">,</span> <span class="s1">'W3mag'</span><span class="p">],</span> <span class="n">row_limit</span><span class="o">=-</span><span class="mi">1</span><span class="p">,</span>
+               <span class="n">column_filters</span><span class="o">=</span><span class="p">{</span><span class="s1">'e_W1mag'</span><span class="p">:</span> <span class="s1">'&lt;0.1'</span><span class="p">,</span> <span class="s1">'e_W2mag'</span><span class="p">:</span> <span class="s1">'&lt;0.1'</span><span class="p">,</span> <span class="s1">'e_W3mag'</span><span class="p">:</span> <span class="s1">'&lt;0.2'</span><span class="p">})</span>
+    <span class="k">return</span> <span class="n">v</span><span class="o">.</span><span class="n">query_region</span><span class="p">(</span><span class="n">SkyCoord</span><span class="p">(</span><span class="mi">180</span><span class="o">*</span><span class="n">u</span><span class="o">.</span><span class="n">deg</span><span class="p">,</span> <span class="mi">30</span><span class="o">*</span><span class="n">u</span><span class="o">.</span><span class="n">deg</span><span class="p">),</span> <span class="n">radius</span><span class="o">=</span><span class="mi">2</span><span class="o">*</span><span class="n">u</span><span class="o">.</span><span class="n">deg</span><span class="p">,</span> <span class="n">catalog</span><span class="o">=</span><span class="s1">'II/328/allwise'</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">to_pandas</span><span class="p">()</span>
+
+<span class="n">wise</span> <span class="o">=</span> <span class="n">getir</span><span class="p">(</span><span class="s1">'wise_bolge.csv.gz'</span><span class="p">,</span> <span class="n">wise_indir</span><span class="p">)</span>
+<span class="n">w12</span><span class="p">,</span> <span class="n">w23</span> <span class="o">=</span> <span class="n">wise</span><span class="o">.</span><span class="n">W1mag</span> <span class="o">-</span> <span class="n">wise</span><span class="o">.</span><span class="n">W2mag</span><span class="p">,</span> <span class="n">wise</span><span class="o">.</span><span class="n">W2mag</span> <span class="o">-</span> <span class="n">wise</span><span class="o">.</span><span class="n">W3mag</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">scatter</span><span class="p">(</span><span class="n">w23</span><span class="p">,</span> <span class="n">w12</span><span class="p">,</span> <span class="n">s</span><span class="o">=</span><span class="mi">4</span><span class="p">,</span> <span class="n">alpha</span><span class="o">=</span><span class="mf">0.4</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="s1">'0.4'</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">scatter</span><span class="p">(</span><span class="n">w23</span><span class="p">[</span><span class="n">w12</span> <span class="o">&gt;</span> <span class="mf">0.8</span><span class="p">],</span> <span class="n">w12</span><span class="p">[</span><span class="n">w12</span> <span class="o">&gt;</span> <span class="mf">0.8</span><span class="p">],</span> <span class="n">s</span><span class="o">=</span><span class="mi">8</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="s1">'C3'</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="sa">f</span><span class="s1">'W1 − W2 &gt; 0.8: </span><span class="si">{</span><span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">w12</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mf">0.8</span><span class="p">)</span><span class="si">}</span><span class="s1"> AGN adayı'</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">axhline</span><span class="p">(</span><span class="mf">0.8</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="s1">'C3'</span><span class="p">,</span> <span class="n">ls</span><span class="o">=</span><span class="s1">'--'</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">ylim</span><span class="p">(</span><span class="o">-</span><span class="mf">0.6</span><span class="p">,</span> <span class="mf">2.6</span><span class="p">);</span> <span class="n">plt</span><span class="o">.</span><span class="n">xlabel</span><span class="p">(</span><span class="s1">'W2 − W3 (kadir)'</span><span class="p">);</span> <span class="n">plt</span><span class="o">.</span><span class="n">ylabel</span><span class="p">(</span><span class="s1">'W1 − W2 (kadir)'</span><span class="p">);</span> <span class="n">plt</span><span class="o">.</span><span class="n">legend</span><span class="p">(</span><span class="n">loc</span><span class="o">=</span><span class="s1">'upper left'</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">title</span><span class="p">(</span><span class="sa">f</span><span class="s1">'AllWISE, </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">wise</span><span class="p">)</span><span class="si">}</span><span class="s1"> kaynak'</span><span class="p">);</span> <span class="n">plt</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="output_wrapper">
+<div class="output">
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_png output_subarea">
+<img alt="Şekil 1" src="../../../../assets/lessons/astrostatistics/tr-archives-sql-01.png" loading="lazy" data-fig="1"/>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c024"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<p>Soldaki, sıfır çevresindeki öbek <strong>yıldızlardır</strong>: kızılötesinde renkleri neredeyse sıfırdır. Sağ alttaki geniş öbek yıldız oluşturan <strong>gökadalardır</strong>. Kırmızı noktalar AGN adaylarıdır. Tek bir renk ölçütü, tayf almadan binlerce kaynak arasından en ilginçlerini ayırmamıza yetti.</p>
+<h3 id="4.3-Gaia:-Hyades'e-milyar-y%C4%B1ld%C4%B1zl%C4%B1k-bir-katalogdan-bakmak">4.3 Gaia: Hyades'e milyar yıldızlık bir katalogdan bakmak</h3><p>Hipparcos yaklaşık 118 bin yıldız ölçmüştü; Gaia 1,8 milyar kaynak içeriyor. Bölüm 3'teki sorguyu, bir kalite koşulu ekleyerek (<code>ruwe &lt; 1.4</code>: astrometrik çözüm tek yıldızla uyumlu) gönderiyoruz. Büyük sorgularda <code>launch_job_async</code> kullanılır: iş sunucuda sıraya girer, bitince sonucu alırsınız.</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c025">
+<div class="input">
+<div class="prompt input_prompt">In [12]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="k">def</span><span class="w"> </span><span class="nf">hyades_indir</span><span class="p">():</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">astroquery.gaia</span><span class="w"> </span><span class="kn">import</span> <span class="n">Gaia</span>
+    <span class="n">Gaia</span><span class="o">.</span><span class="n">ROW_LIMIT</span> <span class="o">=</span> <span class="o">-</span><span class="mi">1</span>
+    <span class="k">return</span> <span class="n">Gaia</span><span class="o">.</span><span class="n">launch_job_async</span><span class="p">(</span><span class="s1">'''</span>
+<span class="s1">        SELECT source_id, ra, dec, parallax, parallax_error, pmra, pmdec, radial_velocity,</span>
+<span class="s1">               phot_g_mean_mag, bp_rp, ruwe</span>
+<span class="s1">        FROM gaiadr3.gaia_source</span>
+<span class="s1">        WHERE 1 = CONTAINS(POINT('ICRS', ra, dec), CIRCLE('ICRS', 66.75, 15.87, 10))</span>
+<span class="s1">          AND parallax BETWEEN 15 AND 30</span>
+<span class="s1">          AND parallax_over_error &gt; 20</span>
+<span class="s1">          AND ruwe &lt; 1.4'''</span><span class="p">)</span><span class="o">.</span><span class="n">get_results</span><span class="p">()</span><span class="o">.</span><span class="n">to_pandas</span><span class="p">()</span>
+
+<span class="n">gaia</span> <span class="o">=</span> <span class="n">getir</span><span class="p">(</span><span class="s1">'gaia_hyades.csv'</span><span class="p">,</span> <span class="n">hyades_indir</span><span class="p">)</span>
+<span class="n">gaia</span><span class="p">[</span><span class="s1">'M_G'</span><span class="p">]</span> <span class="o">=</span> <span class="n">gaia</span><span class="o">.</span><span class="n">phot_g_mean_mag</span> <span class="o">+</span> <span class="mi">5</span><span class="o">*</span><span class="n">np</span><span class="o">.</span><span class="n">log10</span><span class="p">(</span><span class="n">gaia</span><span class="o">.</span><span class="n">parallax</span><span class="o">/</span><span class="mi">1000</span><span class="p">)</span> <span class="o">+</span> <span class="mi">5</span>
+<span class="n">fark</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">hypot</span><span class="p">(</span><span class="n">gaia</span><span class="o">.</span><span class="n">pmra</span> <span class="o">-</span> <span class="mi">104</span><span class="p">,</span> <span class="n">gaia</span><span class="o">.</span><span class="n">pmdec</span> <span class="o">+</span> <span class="mi">28</span><span class="p">)</span>             <span class="c1"># kümenin özhareketinden sapma</span>
+<span class="n">kume</span> <span class="o">=</span> <span class="n">gaia</span><span class="p">[</span><span class="n">fark</span> <span class="o">&lt;</span> <span class="mi">40</span><span class="p">]</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">gaia</span><span class="p">)</span><span class="si">}</span><span class="s2"> yıldız indi; </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">kume</span><span class="p">)</span><span class="si">}</span><span class="s2"> Hyades adayı; ortanca uzaklık </span><span class="si">{</span><span class="p">(</span><span class="mi">1000</span><span class="o">/</span><span class="n">kume</span><span class="o">.</span><span class="n">parallax</span><span class="p">)</span><span class="o">.</span><span class="n">median</span><span class="p">()</span><span class="si">:</span><span class="s2">.1f</span><span class="si">}</span><span class="s2"> pc"</span><span class="p">)</span>
+
+<span class="n">fig</span><span class="p">,</span> <span class="n">axes</span> <span class="o">=</span> <span class="n">plt</span><span class="o">.</span><span class="n">subplots</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mi">14</span><span class="p">,</span> <span class="mf">5.8</span><span class="p">))</span>
+<span class="n">a</span> <span class="o">=</span> <span class="n">axes</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+<span class="n">a</span><span class="o">.</span><span class="n">scatter</span><span class="p">(</span><span class="n">gaia</span><span class="o">.</span><span class="n">pmra</span><span class="p">,</span> <span class="n">gaia</span><span class="o">.</span><span class="n">pmdec</span><span class="p">,</span> <span class="n">s</span><span class="o">=</span><span class="mi">8</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="s1">'0.6'</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="s1">'33–67 pc arasındaki yıldızlar'</span><span class="p">);</span> <span class="n">a</span><span class="o">.</span><span class="n">scatter</span><span class="p">(</span><span class="n">kume</span><span class="o">.</span><span class="n">pmra</span><span class="p">,</span> <span class="n">kume</span><span class="o">.</span><span class="n">pmdec</span><span class="p">,</span> <span class="n">s</span><span class="o">=</span><span class="mi">8</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="s1">'C3'</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="s1">'Hyades adayları'</span><span class="p">)</span>
+<span class="n">a</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="n">xlim</span><span class="o">=</span><span class="p">(</span><span class="o">-</span><span class="mi">250</span><span class="p">,</span> <span class="mi">300</span><span class="p">),</span> <span class="n">ylim</span><span class="o">=</span><span class="p">(</span><span class="o">-</span><span class="mi">350</span><span class="p">,</span> <span class="mi">200</span><span class="p">),</span> <span class="n">xlabel</span><span class="o">=</span><span class="s1">'pmra (mas/yıl)'</span><span class="p">,</span> <span class="n">ylabel</span><span class="o">=</span><span class="s1">'pmdec (mas/yıl)'</span><span class="p">,</span> <span class="n">title</span><span class="o">=</span><span class="s1">'Özhareket düzlemi'</span><span class="p">);</span> <span class="n">a</span><span class="o">.</span><span class="n">legend</span><span class="p">()</span>
+<span class="n">a</span> <span class="o">=</span> <span class="n">axes</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span>
+<span class="n">a</span><span class="o">.</span><span class="n">scatter</span><span class="p">(</span><span class="n">gaia</span><span class="o">.</span><span class="n">bp_rp</span><span class="p">,</span> <span class="n">gaia</span><span class="o">.</span><span class="n">M_G</span><span class="p">,</span> <span class="n">s</span><span class="o">=</span><span class="mi">8</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="s1">'0.7'</span><span class="p">);</span> <span class="n">a</span><span class="o">.</span><span class="n">scatter</span><span class="p">(</span><span class="n">kume</span><span class="o">.</span><span class="n">bp_rp</span><span class="p">,</span> <span class="n">kume</span><span class="o">.</span><span class="n">M_G</span><span class="p">,</span> <span class="n">s</span><span class="o">=</span><span class="mi">10</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="s1">'C3'</span><span class="p">)</span>
+<span class="n">a</span><span class="o">.</span><span class="n">invert_yaxis</span><span class="p">();</span> <span class="n">a</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="n">xlabel</span><span class="o">=</span><span class="s1">'BP − RP (kadir)'</span><span class="p">,</span> <span class="n">ylabel</span><span class="o">=</span><span class="s1">'$M_G$ (kadir)'</span><span class="p">,</span> <span class="n">title</span><span class="o">=</span><span class="s1">'Renk–parlaklık diyagramı'</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">tight_layout</span><span class="p">();</span> <span class="n">plt</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="output_wrapper">
+<div class="output">
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_subarea output_stream output_stdout output_text">
+<pre>882 yıldız indi; 412 Hyades adayı; ortanca uzaklık 47.4 pc
+</pre>
+</div>
+</div>
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_png output_subarea">
+<img alt="Şekil 2" src="../../../../assets/lessons/astrostatistics/tr-archives-sql-02.png" loading="lazy" data-fig="2"/>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c026"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<p>Aynı kümeyi HYG kataloğunda aradığımızda 141 aday bulmuştuk. Gaia yalnızca daha çok yıldız getirmiyor, <strong>farklı</strong> yıldızlar getiriyor: ana kol, Hipparcos'un göremediği sönük M cücelerine kadar iniyor; sol altta ise kümenin <strong>beyaz cüceleri</strong> beliriyor. Bunlar, kümenin bir zamanlar en parlak olan yıldızlarının kalıntılarıdır.</p>
+<p>Ortanca uzaklık yaklaşık 47 parsek; Gaia ile yayımlanan değerlerle (yaklaşık 47–47,5 parsek) uyumlu.</p>
+<blockquote>
+<p>Hâlâ birkaç alan yıldızı listede. Özhareket çevresine çizdiğimiz 40 mas/yıl'lık daire elle verilmiş bir karardı. Bu kararı veriye bırakmanın yolunu <strong>kümeleme konusunda</strong> göreceğiz.</p>
+</blockquote>
+<h3 id="4.4-Gaia:-G%C3%BCne%C5%9F'in-%C3%A7evresindeki-y%C4%B1ld%C4%B1zlar%C4%B1n-tam-portresi">4.4 Gaia: Güneş'in çevresindeki yıldızların tam portresi</h3><p>Bu kez 100 parsek içindeki yıldızlardan rastgele 40 bin tanesini istiyoruz. Sorgudaki kalite kesimleri Gaia ekibinin H-R diyagramı çalışmasındakileri örnek alır (Gaia Collaboration, Babusiaux ve ark. 2018). Her satırın bir gerekçesi vardır:</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th>Koşul</th>
+<th>Neden?</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>parallax &gt; 10</code></td>
+<td>Uzaklık 100 parsekten küçük</td>
+</tr>
+<tr>
+<td><code>parallax_over_error &gt; 10</code></td>
+<td>Uzaklık hatası %10'dan küçük</td>
+</tr>
+<tr>
+<td><code>phot_..._flux_over_error &gt; ...</code></td>
+<td>Renk güvenilir</td>
+</tr>
+<tr>
+<td><code>phot_bp_rp_excess_factor</code> aralığı</td>
+<td>Komşu yıldızın ışığı karışmamış</td>
+</tr>
+<tr>
+<td><code>ruwe &lt; 1.4</code></td>
+<td>Astrometrik çözüm düzgün</td>
+</tr>
+<tr>
+<td><code>ORDER BY random_index</code></td>
+<td>Bütün gökyüzünden rastgele örneklem</td>
+</tr>
+</tbody>
+</table></div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c027">
+<div class="input">
+<div class="prompt input_prompt">In [13]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="k">def</span><span class="w"> </span><span class="nf">ornek_indir</span><span class="p">():</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">astroquery.gaia</span><span class="w"> </span><span class="kn">import</span> <span class="n">Gaia</span>
+    <span class="n">Gaia</span><span class="o">.</span><span class="n">ROW_LIMIT</span> <span class="o">=</span> <span class="o">-</span><span class="mi">1</span>
+    <span class="k">return</span> <span class="n">Gaia</span><span class="o">.</span><span class="n">launch_job_async</span><span class="p">(</span><span class="s1">'''</span>
+<span class="s1">        SELECT TOP 40000 parallax, phot_g_mean_mag, bp_rp</span>
+<span class="s1">        FROM gaiadr3.gaia_source</span>
+<span class="s1">        WHERE parallax &gt; 10 AND parallax_over_error &gt; 10</span>
+<span class="s1">          AND visibility_periods_used &gt; 8</span>
+<span class="s1">          AND phot_g_mean_flux_over_error &gt; 50</span>
+<span class="s1">          AND phot_bp_mean_flux_over_error &gt; 20 AND phot_rp_mean_flux_over_error &gt; 20</span>
+<span class="s1">          AND phot_bp_rp_excess_factor &lt; 1.3 + 0.06*POWER(bp_rp, 2)</span>
+<span class="s1">          AND phot_bp_rp_excess_factor &gt; 1.0 + 0.015*POWER(bp_rp, 2)</span>
+<span class="s1">          AND ruwe &lt; 1.4</span>
+<span class="s1">        ORDER BY random_index'''</span><span class="p">)</span><span class="o">.</span><span class="n">get_results</span><span class="p">()</span><span class="o">.</span><span class="n">to_pandas</span><span class="p">()</span>
+
+<span class="n">g100</span> <span class="o">=</span> <span class="n">getir</span><span class="p">(</span><span class="s1">'gaia_100pc.csv.gz'</span><span class="p">,</span> <span class="n">ornek_indir</span><span class="p">)</span>
+<span class="n">g100</span><span class="p">[</span><span class="s1">'M_G'</span><span class="p">]</span> <span class="o">=</span> <span class="n">g100</span><span class="o">.</span><span class="n">phot_g_mean_mag</span> <span class="o">+</span> <span class="mi">5</span><span class="o">*</span><span class="n">np</span><span class="o">.</span><span class="n">log10</span><span class="p">(</span><span class="n">g100</span><span class="o">.</span><span class="n">parallax</span><span class="o">/</span><span class="mi">1000</span><span class="p">)</span> <span class="o">+</span> <span class="mi">5</span>
+
+<span class="n">fig</span><span class="p">,</span> <span class="n">ax</span> <span class="o">=</span> <span class="n">plt</span><span class="o">.</span><span class="n">subplots</span><span class="p">(</span><span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mi">8</span><span class="p">,</span> <span class="mf">7.5</span><span class="p">))</span>
+<span class="n">h</span> <span class="o">=</span> <span class="n">ax</span><span class="o">.</span><span class="n">hist2d</span><span class="p">(</span><span class="n">g100</span><span class="o">.</span><span class="n">bp_rp</span><span class="p">,</span> <span class="n">g100</span><span class="o">.</span><span class="n">M_G</span><span class="p">,</span> <span class="n">bins</span><span class="o">=</span><span class="mi">250</span><span class="p">,</span> <span class="n">cmin</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">norm</span><span class="o">=</span><span class="n">LogNorm</span><span class="p">(),</span> <span class="n">cmap</span><span class="o">=</span><span class="s1">'viridis'</span><span class="p">)</span>
+<span class="n">ax</span><span class="o">.</span><span class="n">invert_yaxis</span><span class="p">();</span> <span class="n">ax</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="n">xlabel</span><span class="o">=</span><span class="s1">'BP − RP (kadir)'</span><span class="p">,</span> <span class="n">ylabel</span><span class="o">=</span><span class="s1">'$M_G$ (kadir)'</span><span class="p">,</span> <span class="n">title</span><span class="o">=</span><span class="s1">'Gaia DR3: 100 parsek içinden 40 000 yıldız'</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">colorbar</span><span class="p">(</span><span class="n">h</span><span class="p">[</span><span class="mi">3</span><span class="p">],</span> <span class="n">label</span><span class="o">=</span><span class="s1">'yıldız sayısı'</span><span class="p">);</span> <span class="n">plt</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="output_wrapper">
+<div class="output">
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_png output_subarea">
+<img alt="Şekil 3" src="../../../../assets/lessons/astrostatistics/tr-archives-sql-03.png" loading="lazy" data-fig="3"/>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c028"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<p>Hipparcos'la çizilen diyagramda devler kalabalık, sönük yıldızlar seyrekti. Burada tersi geçerli: yıldızların büyük çoğunluğu sağ alttaki <strong>kırmızı cücelerdir</strong>, devler ise seyrek bir serpintidir. Gökada komşuluğumuzun gerçeğe çok daha yakın portresi budur. Gökyüzü değişmedi; <em>aletin sınırı</em> değişti.</p>
+<h3 id="4.5-SDSS:-iki-t%C3%BCr-g%C3%B6kada">4.5 SDSS: iki tür gökada</h3><p>SDSS doğrudan SQL kabul eder. Tayf bilgisi <code>SpecObj</code>, parlaklıklar <code>PhotoObj</code> tablosundadır; ikisini <code>JOIN</code> ile birleştiriyoruz. 0,02 ile 0,12 kırmızıya kayması arasındaki 20 bin gökadanın $u-r$ rengine bakalım.</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c029">
+<div class="input">
+<div class="prompt input_prompt">In [14]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="k">def</span><span class="w"> </span><span class="nf">galaksi_indir</span><span class="p">():</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">astroquery.sdss</span><span class="w"> </span><span class="kn">import</span> <span class="n">SDSS</span>
+    <span class="k">return</span> <span class="n">SDSS</span><span class="o">.</span><span class="n">query_sql</span><span class="p">(</span><span class="s1">'''</span>
+<span class="s1">        SELECT TOP 20000 s.ra, s.dec, s.z AS redshift,</span>
+<span class="s1">               p.petroMag_r - p.extinction_r AS r,</span>
+<span class="s1">               p.modelMag_u - p.extinction_u AS u_model,</span>
+<span class="s1">               p.modelMag_r - p.extinction_r AS r_model</span>
+<span class="s1">        FROM SpecObj AS s</span>
+<span class="s1">        JOIN PhotoObj AS p ON s.bestObjID = p.objID</span>
+<span class="s1">        WHERE s.class = 'GALAXY' AND s.zWarning = 0</span>
+<span class="s1">          AND s.legacy_target1 &amp; 64 &gt; 0            -- ana gökada örneklemi</span>
+<span class="s1">          AND s.z BETWEEN 0.02 AND 0.12</span>
+<span class="s1">          AND s.ra BETWEEN 150 AND 200 AND s.dec BETWEEN 0 AND 20'''</span><span class="p">,</span> <span class="n">data_release</span><span class="o">=</span><span class="mi">17</span><span class="p">,</span> <span class="n">timeout</span><span class="o">=</span><span class="mi">200</span><span class="p">)</span><span class="o">.</span><span class="n">to_pandas</span><span class="p">()</span>
+
+<span class="n">gal</span> <span class="o">=</span> <span class="n">getir</span><span class="p">(</span><span class="s1">'sdss_galaksiler.csv.gz'</span><span class="p">,</span> <span class="n">galaksi_indir</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">gal</span><span class="p">[[</span><span class="s1">'r'</span><span class="p">,</span> <span class="s1">'u_model'</span><span class="p">,</span> <span class="s1">'r_model'</span><span class="p">]]</span><span class="o">.</span><span class="n">agg</span><span class="p">([</span><span class="s1">'min'</span><span class="p">,</span> <span class="s1">'median'</span><span class="p">,</span> <span class="s1">'max'</span><span class="p">])</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="mi">2</span><span class="p">))</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="output_wrapper">
+<div class="output">
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_subarea output_stream output_stdout output_text">
+<pre>              r  u_model  r_model
+min    -9999.08 -9999.18 -9999.08
+median    17.00    19.11    16.93
+max       29.18    27.47    24.76
+</pre>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c030"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<p>En küçük değerlere bakın: <strong>−9999 kadir!</strong> Bunlar gökada değil, "ölçülemedi" kodudur. Yirmi bin satırdan yalnızca birkaçı böyle, ama ortalamayı ya da histogramın sınırlarını bozmaya yeterler. Çizmeden önce temizliyoruz.</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c031">
+<div class="input">
+<div class="prompt input_prompt">In [15]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="n">temiz</span> <span class="o">=</span> <span class="n">gal</span><span class="p">[(</span><span class="n">gal</span><span class="p">[[</span><span class="s1">'r'</span><span class="p">,</span> <span class="s1">'u_model'</span><span class="p">,</span> <span class="s1">'r_model'</span><span class="p">]]</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">)</span><span class="o">.</span><span class="n">all</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)]</span>
+<span class="n">renk</span> <span class="o">=</span> <span class="n">temiz</span><span class="o">.</span><span class="n">u_model</span> <span class="o">-</span> <span class="n">temiz</span><span class="o">.</span><span class="n">r_model</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">gal</span><span class="p">)</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="nb">len</span><span class="p">(</span><span class="n">temiz</span><span class="p">)</span><span class="si">}</span><span class="s2"> satır atıldı; u − r &lt; 2.22: %</span><span class="si">{</span><span class="mi">100</span><span class="o">*</span><span class="n">np</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">renk</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mf">2.22</span><span class="p">)</span><span class="si">:</span><span class="s2">.0f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+
+<span class="n">plt</span><span class="o">.</span><span class="n">hist</span><span class="p">(</span><span class="n">renk</span><span class="p">,</span> <span class="n">bins</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="mf">0.5</span><span class="p">,</span> <span class="mi">4</span><span class="p">,</span> <span class="mf">0.05</span><span class="p">),</span> <span class="n">color</span><span class="o">=</span><span class="s1">'0.6'</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">axvline</span><span class="p">(</span><span class="mf">2.22</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="s1">'k'</span><span class="p">,</span> <span class="n">ls</span><span class="o">=</span><span class="s1">'--'</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="s1">'u − r = 2.22 (Strateva+ 2001)'</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">text</span><span class="p">(</span><span class="mf">1.15</span><span class="p">,</span> <span class="mi">700</span><span class="p">,</span> <span class="s1">'mavi: yıldız oluşturan'</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="s1">'C0'</span><span class="p">,</span> <span class="n">ha</span><span class="o">=</span><span class="s1">'center'</span><span class="p">);</span> <span class="n">plt</span><span class="o">.</span><span class="n">text</span><span class="p">(</span><span class="mf">3.35</span><span class="p">,</span> <span class="mi">700</span><span class="p">,</span> <span class="s1">'kırmızı: yaşlı'</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="s1">'C3'</span><span class="p">,</span> <span class="n">ha</span><span class="o">=</span><span class="s1">'center'</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">xlabel</span><span class="p">(</span><span class="s1">'u − r (kadir)'</span><span class="p">);</span> <span class="n">plt</span><span class="o">.</span><span class="n">ylabel</span><span class="p">(</span><span class="s1">'gökada sayısı'</span><span class="p">);</span> <span class="n">plt</span><span class="o">.</span><span class="n">legend</span><span class="p">(</span><span class="n">loc</span><span class="o">=</span><span class="s1">'upper left'</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">title</span><span class="p">(</span><span class="s1">'SDSS gökadalarının renk dağılımı iki tepeli'</span><span class="p">);</span> <span class="n">plt</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="output_wrapper">
+<div class="output">
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_subarea output_stream output_stdout output_text">
+<pre>5 satır atıldı; u − r &lt; 2.22: %42
+</pre>
+</div>
+</div>
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_png output_subarea">
+<img alt="Şekil 4" src="../../../../assets/lessons/astrostatistics/tr-archives-sql-04.png" loading="lazy" data-fig="4"/>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c032"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<p>Dağılım <strong>iki tepelidir</strong>: solda yıldız oluşturmayı sürdüren mavi (çoğunlukla sarmal) gökadalar, sağda yıldız oluşumu durmuş kırmızı (çoğunlukla eliptik) gökadalar. İki tepe arasındaki daha seyrek bölge, gökadaların maviden kırmızıya geçerken orada uzun süre kalmadığını düşündürür.</p>
+<p>Tek bir ortalama renk ($u-r \approx 2{,}3$) bu dağılımı özetlemeye çalışsaydı, tam da iki tepenin <em>arasını</em>, tipik olmayan bir gökadayı gösterecekti. Kaç tepe olduğunu nesnel biçimde belirlemeyi <strong>yoğunluk tahmini konusunda</strong> ele alacağız.</p>
+<h2 id="5.-%C4%B0yi-al%C4%B1%C5%9Fkanl%C4%B1klar">5. İyi alışkanlıklar</h2><ol>
+<li><strong>Önce küçük sorgu.</strong> <code>TOP 100</code> ile deneyin, sonuç makulse büyütün.</li>
+<li><strong>Yalnızca gereken sütunları isteyin.</strong> <code>SELECT *</code> milyarlarca satırda felakettir.</li>
+<li><strong>Büyük sorguları sıraya koyun</strong> (<code>launch_job_async</code>).</li>
+<li><strong>Sonucu ve sorgu metnini birlikte saklayın.</strong> İndirme tarihini ve veri yayınının sürümünü (DR3, DR17…) not edin; arşivler güncellenir.</li>
+<li><strong>Belgelerden eksik değer kodlarını ve kalite bayraklarını okuyun.</strong></li>
+<li><strong>Kaynak gösterin.</strong> Kataloğun makalesi de arşivin kendisi de anılmalıdır.</li>
+</ol>
+<h3 id="Sunucu-yan%C4%B1t-vermiyorsa">Sunucu yanıt vermiyorsa</h3><p>Arşivler bakıma girer, yoğunlaşır, çöker. Bu dersi hazırlarken de Strazburg'daki ana SIMBAD ve VizieR sunucuları yanıt vermedi; sorguları <strong>yansı</strong> (mirror) sunucudan aldık. Sıra şöyle olsun: birkaç dakika bekleyin; sorguyu küçültün; arşivin duyuru sayfasına bakın; yansı sunucuyu deneyin.</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c033">
+<div class="input">
+<div class="prompt input_prompt">In [16]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="c1"># Güney Afrika yansısını kullanmak için baştaki # işaretlerini kaldırın</span>
+<span class="c1"># from astroquery.simbad import Simbad</span>
+<span class="c1"># from astroquery.vizier import Vizier</span>
+<span class="c1"># s = Simbad(); s.server = 'simbad.idia.ac.za'</span>
+<span class="c1"># v = Vizier(vizier_server='vizier.idia.ac.za')</span>
+<span class="nb">print</span><span class="p">(</span><span class="s1">'SIMBAD ve VizieR yansıları için yukarıdaki satırları kullanın.'</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="output_wrapper">
+<div class="output">
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_subarea output_stream output_stdout output_text">
+<pre>SIMBAD ve VizieR yansıları için yukarıdaki satırları kullanın.
+</pre>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c034"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h2 id="6.-%C3%96zet">6. Özet</h2><div class="table-scroll"><table>
+<thead>
+<tr>
+<th>Yapmak istediğim</th>
+<th>Araç</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Bir cismi tanımak</td>
+<td>SIMBAD</td>
+</tr>
+<tr>
+<td>Yayımlanmış bir tabloyu almak</td>
+<td>VizieR</td>
+</tr>
+<tr>
+<td>Yıldızların uzaklığı, hareketi, rengi</td>
+<td>Gaia (ADQL)</td>
+</tr>
+<tr>
+<td>Gökada ve kuazar tayfları</td>
+<td>SDSS (SQL)</td>
+</tr>
+<tr>
+<td>Gökyüzünde bir bölge seçmek</td>
+<td><code>CONTAINS(POINT, CIRCLE) = 1</code></td>
+</tr>
+<tr>
+<td>İki tabloyu birleştirmek</td>
+<td><code>JOIN ... ON</code> ve ardından satır sayısı denetimi</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Akılda kalsın:</strong> (1) Sorgu, örneklem seçiminizin kaydıdır; saklayın. (2) Hatasız çalışan sorgu doğru sonuç demek değildir. (3) Her arşivin kendi seçim etkisi ve kendi "eksik" kodu vardır.</p>
+<h2 id="7.-Al%C4%B1%C5%9Ft%C4%B1rmalar">7. Alıştırmalar</h2><ol>
+<li><em>(İnternetsiz)</em> HYG veritabanında her takımyıldızındaki (<code>con</code>) yıldız sayısını ve en parlak yıldızın kadirini bulan bir sorgu yazın. <em>İpucu:</em> <code>GROUP BY con</code>, <code>MIN(mag)</code>.</li>
+<li><em>(İnternetsiz)</em> 25 parsek içinde B − V &gt; 1,0 olup $M_V &lt; 2$ olan yıldızları, yani devleri listeleyin. Kaç tane var? Aynı uzaklıktaki kırmızı cücelerle karşılaştırın; oran size yıldız evrimi hakkında ne söylüyor?</li>
+<li><em>(İnternetsiz)</em> <code>LEFT JOIN</code> ile sıcaklık tablosunu yeniden birleştirin. 15 parsek içinde kaç yıldızın sıcaklığı boş kaldı?</li>
+<li><strong>Yeni bir küme.</strong> Gaia sorgusunu Alfa Persei kümesi için değiştirin (ra = 51,6°, dec = 48,9°, yarıçap 3°, paralaks 5–6,5 mas). Özhareket düzleminde öbek nerede? Hyades'le renk–parlaklık diyagramlarını üst üste çizin; hangisi daha genç, nereden anladınız?</li>
+<li>SIMBAD'da ötegezegenleri olan HD 164922 yıldızını sorgulayın. Tayf türü ve uzaklığı nedir? Uzaklığı Gaia paralaksından kendiniz hesaplayın.</li>
+<li>VizieR'de Shen ve ark. (2011) kuazar kataloğunu (<code>J/ApJS/194/45</code>) bulun. Kullandığımız <code>QSO_cat_Shen.fit</code> dosyasında hangi sütunlar var, hangileri dışarıda kalmış?</li>
+<li><strong>Kendi sorunuz.</strong> Bir araştırma sorusu yazın, onu tek bir ADQL sorgusuna çevirin ve her <code>WHERE</code> koşulunun yanına gerekçesini ekleyin.</li>
+</ol>
+<h2 id="Veri-kaynaklar%C4%B1-ve-kaynak%C3%A7a">Veri kaynakları ve kaynakça</h2><p><strong>Veri</strong> (arşiv sonuçları 31 Aralık 2026'da indirildi)</p>
+<ul>
+<li><strong>HYG yıldız kataloğu</strong> (<code>hyg_yildizlar.csv.gz</code>): HYG Database v4.1, D. Nash (astronexus), <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>, <a href="https://github.com/astronexus/HYG-Database">GitHub</a>; ders için kısaltılmıştır.</li>
+<li><strong>Gaia DR3</strong> (<code>gaia_hyades.csv</code>, <code>gaia_100pc.csv.gz</code>): Gaia Collaboration, Prusti, T. ve ark. 2016, <em>A&amp;A</em>, 595, A1, <a href="https://doi.org/10.1051/0004-6361/201629272">doi:10.1051/0004-6361/201629272</a>; Gaia Collaboration, Vallenari, A. ve ark. 2023, <em>A&amp;A</em>, 674, A1, <a href="https://doi.org/10.1051/0004-6361/202243940">doi:10.1051/0004-6361/202243940</a>.</li>
+<li><strong>SIMBAD</strong> (<code>simbad_*.csv</code>): Wenger, M. ve ark. 2000, <em>A&amp;AS</em>, 143, 9, <a href="https://doi.org/10.1051/aas:2000332">doi:10.1051/aas:2000332</a>.</li>
+<li><strong>AllWISE</strong> (<code>wise_bolge.csv.gz</code>): Cutri, R. M. ve ark. 2013, VizieR II/328; Wright, E. L. ve ark. 2010, <em>AJ</em>, 140, 1868, <a href="https://doi.org/10.1088/0004-6256/140/6/1868">doi:10.1088/0004-6256/140/6/1868</a>. VizieR: Ochsenbein, F. ve ark. 2000, <em>A&amp;AS</em>, 143, 23, <a href="https://doi.org/10.1051/aas:2000169">doi:10.1051/aas:2000169</a>.</li>
+<li><strong>SDSS DR17</strong> (<code>sdss_galaksiler.csv.gz</code>): Abdurro'uf ve ark. 2022, <em>ApJS</em>, 259, 35, <a href="https://doi.org/10.3847/1538-4365/ac4414">doi:10.3847/1538-4365/ac4414</a>.</li>
+</ul>
+<p><strong>Okuma</strong></p>
+<ul>
+<li>Ginsburg, A. ve ark. 2019, <em>AJ</em>, 157, 98, <a href="https://doi.org/10.3847/1538-3881/aafc33">doi:10.3847/1538-3881/aafc33</a> (astroquery).</li>
+<li>Gaia Collaboration, Babusiaux, C. ve ark. 2018, <em>A&amp;A</em>, 616, A10, <a href="https://doi.org/10.1051/0004-6361/201832843">doi:10.1051/0004-6361/201832843</a> (Gaia H-R diyagramları).</li>
+<li>Lodieu, N. ve ark. 2019, <em>A&amp;A</em>, 623, A35, <a href="https://doi.org/10.1051/0004-6361/201834045">doi:10.1051/0004-6361/201834045</a> (Gaia ile Hyades).</li>
+<li>Stern, D. ve ark. 2012, <em>ApJ</em>, 753, 30, <a href="https://doi.org/10.1088/0004-637X/753/1/30">doi:10.1088/0004-637X/753/1/30</a> (WISE ile AGN seçimi).</li>
+<li>Strateva, I. ve ark. 2001, <em>AJ</em>, 122, 1861, <a href="https://doi.org/10.1086/323301">doi:10.1086/323301</a> (gökadaların iki tepeli renk dağılımı).</li>
+</ul>
+<p><em>Bu derste Avrupa Uzay Ajansı'nın (ESA) Gaia görevinin verileri, CDS (Strazburg) SIMBAD veritabanı ve VizieR katalog erişim aracı ile Sloan Digital Sky Survey verileri kullanılmıştır.</em></p>
+</div>
+</div>
+</div>
+
+</article><div id="article-nav" class="article-nav"></div></main><div id="site-footer"></div>
+<script src="../../../../assets/catalog.js"></script><script src="../../../../assets/site.js"></script>
+<script>window.MathJax={tex:{inlineMath:[["$","$"]],displayMath:[["$$","$$"]]}};</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js" async></script></body></html>

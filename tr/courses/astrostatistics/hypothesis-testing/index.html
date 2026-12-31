@@ -1,0 +1,673 @@
+<!doctype html>
+<!-- Bu sayfayı tools/build_astrostatistics.py üretir; elle değiştirmeyin. / Generated file; do not edit by hand. -->
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#101c30">
+<meta name="description" content="p-değeri ne söyler, ne söylemez? t, KS, χ² ve permütasyon testleri, gerçek astronomi sorularıyla."><title>Hipotez Testleri | SIDERA</title>
+<link rel="canonical" href="https://sidera-hub.github.io/tr/courses/astrostatistics/hypothesis-testing/"><link rel="alternate" hreflang="en" href="https://sidera-hub.github.io/courses/astrostatistics/hypothesis-testing/">
+<link rel="icon" href="../../../../assets/favicon.png" type="image/png"><link rel="stylesheet" href="../../../../assets/style.css"><link rel="stylesheet" href="../../../../assets/notebook.css"></head>
+<body data-lang="tr" data-root="../../../../" data-page="article" data-course="astrostatistics" data-lesson="hypothesis-testing" data-path="courses/astrostatistics/hypothesis-testing/">
+<a class="skip" href="#main">İçeriğe geç</a><div id="site-header"></div>
+<main id="main" class="wrap article-page" tabindex="-1">
+<article class="article notebook">
+<p class="eyebrow">Astroistatistik</p>
+<div class="buttons lesson-actions"><a class="btn primary" href="https://colab.research.google.com/github/sidera-hub/sidera-hub.github.io/blob/main/materials/astrostatistics/tr/05_Hipotez_Testleri.ipynb" target="_blank" rel="noopener">Colab'da aç</a><a class="btn" href="../../../../materials/astrostatistics/tr/05_Hipotez_Testleri.ipynb" download>Defteri indir (.ipynb)</a><a class="btn" href="https://github.com/sidera-hub/sidera-hub.github.io/blob/main/materials/astrostatistics/DATA_SOURCES.md" target="_blank" rel="noopener">Veri kaynakları</a><a class="btn" href="https://github.com/sidera-hub/sidera-hub.github.io/blob/main/materials/astrostatistics/tr/05_Hipotez_Testleri.ipynb" target="_blank" rel="noopener">GitHub'da gör</a></div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c001"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h1 id="Hipotez-Testleri:-p-de%C4%9Feri-Ne-S%C3%B6yler,-Ne-S%C3%B6ylemez?">Hipotez Testleri: p-değeri Ne Söyler, Ne Söylemez?</h1><p><strong>Astroistatistik</strong> · Dr. N. Filiz Ak, Erciyes Üniversitesi</p>
+<p><strong>Dersin sorusu:</strong> <em>Gördüğüm fark, ilişki ya da sapma gerçek mi, yoksa rastlantısal bir dalgalanma mı?</em></p>
+<p>İki grup yıldızın ortalama hızları <em>hiçbir zaman</em> tam olarak eşit çıkmaz. Rastgele örnek aldığımız için küçük farklar kaçınılmazdır. Asıl soru şudur: <strong>gördüğüm fark, rastlantının kolayca üretebileceğinden büyük mü?</strong> Hipotez testi bu soruyu sayıya döker.</p>
+<p>Yöntem basittir, yanlış yorumlanması da bir o kadar kolaydır. 2016'da Amerikan İstatistik Derneği, p-değerinin ne olmadığını anlatmak için resmî bir bildiri yayımlamak zorunda kaldı. Bu yüzden derste hesaptan çok <strong>yoruma</strong> ağırlık vereceğiz.</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th>Test</th>
+<th>Yanıtladığı soru</th>
+<th>Varsayımı</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Permütasyon</td>
+<td>(Herhangi bir istatistik için) fark rastlantı olabilir mi?</td>
+<td>Etiketler yer değiştirebilir</td>
+</tr>
+<tr>
+<td>Tek örneklem <strong>t</strong></td>
+<td>Ortalama belirli bir değere eşit mi?</td>
+<td>Bağımsız, yaklaşık normal</td>
+</tr>
+<tr>
+<td>İki örneklem <strong>t</strong> (Welch)</td>
+<td>İki grubun ortalaması aynı mı?</td>
+<td>Bağımsız, yaklaşık normal</td>
+</tr>
+<tr>
+<td><strong>Kolmogorov–Smirnov</strong> (KS)</td>
+<td>İki örneklem aynı dağılımdan mı?</td>
+<td>Sürekli değişken</td>
+</tr>
+<tr>
+<td><strong>χ² uyum</strong></td>
+<td>Sayımlar beklenen dağılıma uyuyor mu?</td>
+<td>Kutu başına en az ~5 beklenen sayım</td>
+</tr>
+</tbody>
+</table></div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c002"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<nav class="toc" aria-label="Bu derste"><strong>Bu derste</strong><ol><li><a href="#Haz%C4%B1rl%C4%B1k">Hazırlık</a></li><li><a href="#1.-Mant%C4%B1k:-%22S%C4%B1f%C4%B1r-hipotezi-do%C4%9Fru-olsayd%C4%B1%E2%80%A6%22">1. Mantık: "Sıfır hipotezi doğru olsaydı…"</a></li><li><a href="#2.-Tek-%C3%B6rneklem-t-testi-ve-g%C3%BCven-aral%C4%B1%C4%9F%C4%B1">2. Tek örneklem t-testi ve güven aralığı</a></li><li><a href="#3.-Kolmogorov%E2%80%93Smirnov:-iki-da%C4%9F%C4%B1l%C4%B1m-ayn%C4%B1-m%C4%B1?">3. Kolmogorov–Smirnov: iki dağılım aynı mı?</a></li><li><a href="#4.-%CF%87%C2%B2-uyum-testi:-say%C4%B1mlar-beklentiye-uyuyor-mu?">4. χ² uyum testi: sayımlar beklentiye uyuyor mu?</a></li><li><a href="#5.-Tuzaklar">5. Tuzaklar</a></li><li><a href="#6.-%C3%96zet">6. Özet</a></li><li><a href="#7.-Al%C4%B1%C5%9Ft%C4%B1rmalar">7. Alıştırmalar</a></li><li><a href="#Veri-kaynaklar%C4%B1-ve-kaynak%C3%A7a">Veri kaynakları ve kaynakça</a></li></ol></nav><h2 id="Haz%C4%B1rl%C4%B1k">Hazırlık</h2><p>Dersin verilerini bulan ve grafik ayarlarını yapan hücre. İlk sırada bir kez çalıştırın.</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c003">
+<div class="input">
+<div class="prompt input_prompt">In [1]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="c1"># Ders verileri: dosya bilgisayarınızda yoksa SIDERA sitesinden bir kez indirilir</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">urllib.request</span><span class="w"> </span><span class="kn">import</span> <span class="n">urlretrieve</span>
+
+<span class="n">VERI</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="s1">'../veri'</span><span class="p">)</span> <span class="k">if</span> <span class="n">Path</span><span class="p">(</span><span class="s1">'../veri'</span><span class="p">)</span><span class="o">.</span><span class="n">exists</span><span class="p">()</span> <span class="k">else</span> <span class="n">Path</span><span class="p">(</span><span class="s1">'veri'</span><span class="p">)</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">veri</span><span class="p">(</span><span class="n">ad</span><span class="p">):</span>
+    <span class="n">yol</span> <span class="o">=</span> <span class="n">VERI</span> <span class="o">/</span> <span class="n">ad</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">yol</span><span class="o">.</span><span class="n">exists</span><span class="p">():</span>
+        <span class="n">yol</span><span class="o">.</span><span class="n">parent</span><span class="o">.</span><span class="n">mkdir</span><span class="p">(</span><span class="n">parents</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">exist_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+        <span class="n">urlretrieve</span><span class="p">(</span><span class="s1">'https://sidera-hub.github.io/materials/astrostatistics/veri/'</span> <span class="o">+</span> <span class="n">ad</span><span class="p">,</span> <span class="n">yol</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">yol</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">warnings</span>
+<span class="n">warnings</span><span class="o">.</span><span class="n">filterwarnings</span><span class="p">(</span><span class="s1">'ignore'</span><span class="p">)</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">matplotlib.pyplot</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">plt</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">scipy</span><span class="w"> </span><span class="kn">import</span> <span class="n">stats</span>
+
+<span class="n">plt</span><span class="o">.</span><span class="n">rcParams</span><span class="o">.</span><span class="n">update</span><span class="p">({</span><span class="s1">'figure.figsize'</span><span class="p">:</span> <span class="p">(</span><span class="mf">8.5</span><span class="p">,</span> <span class="mf">4.6</span><span class="p">),</span> <span class="s1">'axes.grid'</span><span class="p">:</span> <span class="kc">True</span><span class="p">,</span> <span class="s1">'grid.alpha'</span><span class="p">:</span> <span class="mf">0.3</span><span class="p">,</span> <span class="s1">'font.size'</span><span class="p">:</span> <span class="mi">11</span><span class="p">,</span>
+                     <span class="s1">'axes.spines.top'</span><span class="p">:</span> <span class="kc">False</span><span class="p">,</span> <span class="s1">'axes.spines.right'</span><span class="p">:</span> <span class="kc">False</span><span class="p">})</span>
+<span class="n">rng</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">default_rng</span><span class="p">(</span><span class="mi">42</span><span class="p">)</span>          <span class="c1"># herkes aynı rastgele sayıları görsün</span>
+</pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c004"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h2 id="1.-Mant%C4%B1k:-%22S%C4%B1f%C4%B1r-hipotezi-do%C4%9Fru-olsayd%C4%B1%E2%80%A6%22">1. Mantık: "Sıfır hipotezi doğru olsaydı…"</h2><p>Test bir mahkeme gibi işler. Sanık suçsuz varsayılır; kanıt bu varsayımı gülünç hâle getirirse vazgeçilir.</p>
+<ol>
+<li><strong>Sıfır hipotezi</strong> $H_0$ kurulur: "fark yok, etki yok".</li>
+<li>Veriden bir <strong>test istatistiği</strong> hesaplanır: farkı ölçen tek bir sayı.</li>
+<li><strong>p-değeri</strong> bulunur: <em>$H_0$ doğru olsaydı, en az bu kadar uç bir istatistik görme olasılığı.</em></li>
+<li>p, <strong>veriye bakmadan önce</strong> seçilen α eşiğinden küçükse $H_0$ <strong>reddedilir</strong>. Değilse "reddedemedik" denir. "Kabul ettik" denmez: kanıt yetersizliği, suçsuzluğun kanıtı değildir.</li>
+</ol>
+<p><strong>Eşik ne olmalı?</strong> Pek çok alanda α = 0,05 alışkanlıktır, ama bu zayıf bir kanıttır: hiçbir etki yokken bile yirmi denemeden biri bu eşiği geçer. Önemli bir iddia için çok daha sıkı bir eşik (örneğin 0,0001) seçmek daha güvenlidir. Fizik ve astronomide eşik çoğunlukla σ ile söylenir: 3σ, p ≈ 0,003; 5σ, p ≈ 0,0000006.</p>
+<blockquote>
+<p><strong>p-değeri ne DEĞİLDİR?</strong></p>
+<ul>
+<li>"$H_0$'ın doğru olma olasılığı" değildir. p, $H_0$ <em>doğru varsayılarak</em> hesaplanır; aynı sayı onun olasılığını veremez. O soruyu <strong>Bayes konusunda</strong> soracağız.</li>
+<li>"Sonucun rastlantı olma olasılığı" değildir.</li>
+<li>Etkinin büyüklüğü ya da önemi değildir.</li>
+</ul>
+</blockquote>
+<h3 id="p-de%C4%9Ferini-g%C3%B6zle-g%C3%B6rmek:-perm%C3%BCtasyon-testi">p-değerini gözle görmek: permütasyon testi</h3><p>Formül yerine düşünceyi doğrudan uygulayalım. İki grup gerçekten aynıysa, hangi asteroitin hangi grupta olduğu önemsizdir; <strong>etiketleri karıştırmak hiçbir şeyi değiştirmemelidir</strong>. Etiketleri on bin kez karıştırıp her seferinde farkı hesaplarsak $H_0$ dünyasının neler üretebildiğini görürüz.</p>
+<p>Soru: Numarası 100 ve altında olan (ilk keşfedilen, çoğunlukla büyük) asteroitlerin yoğunluğu ötekilerden farklı mı?</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c005">
+<div class="input">
+<div class="prompt input_prompt">In [2]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="n">ast</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">read_csv</span><span class="p">(</span><span class="n">veri</span><span class="p">(</span><span class="s1">'astroid.dat'</span><span class="p">),</span> <span class="n">sep</span><span class="o">=</span><span class="sa">r</span><span class="s1">'\s+'</span><span class="p">,</span> <span class="n">comment</span><span class="o">=</span><span class="s1">'#'</span><span class="p">,</span> <span class="n">names</span><span class="o">=</span><span class="p">[</span><span class="s1">'no'</span><span class="p">,</span> <span class="s1">'ad'</span><span class="p">,</span> <span class="s1">'yogunluk'</span><span class="p">,</span> <span class="s1">'hata'</span><span class="p">])</span>
+<span class="n">buyuk</span> <span class="o">=</span> <span class="n">ast</span><span class="o">.</span><span class="n">yogunluk</span><span class="p">[</span><span class="n">ast</span><span class="o">.</span><span class="n">no</span> <span class="o">&lt;=</span> <span class="mi">100</span><span class="p">]</span><span class="o">.</span><span class="n">values</span>
+<span class="n">kucuk</span> <span class="o">=</span> <span class="n">ast</span><span class="o">.</span><span class="n">yogunluk</span><span class="p">[</span><span class="n">ast</span><span class="o">.</span><span class="n">no</span> <span class="o">&gt;</span> <span class="mi">100</span><span class="p">]</span><span class="o">.</span><span class="n">values</span>
+<span class="n">gozlenen</span> <span class="o">=</span> <span class="n">buyuk</span><span class="o">.</span><span class="n">mean</span><span class="p">()</span> <span class="o">-</span> <span class="n">kucuk</span><span class="o">.</span><span class="n">mean</span><span class="p">()</span>
+
+<span class="n">butun</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">r_</span><span class="p">[</span><span class="n">buyuk</span><span class="p">,</span> <span class="n">kucuk</span><span class="p">]</span>
+<span class="n">farklar</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">empty</span><span class="p">(</span><span class="mi">10000</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">10000</span><span class="p">):</span>
+    <span class="n">karistir</span> <span class="o">=</span> <span class="n">rng</span><span class="o">.</span><span class="n">permutation</span><span class="p">(</span><span class="n">butun</span><span class="p">)</span>
+    <span class="n">farklar</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">=</span> <span class="n">karistir</span><span class="p">[:</span><span class="nb">len</span><span class="p">(</span><span class="n">buyuk</span><span class="p">)]</span><span class="o">.</span><span class="n">mean</span><span class="p">()</span> <span class="o">-</span> <span class="n">karistir</span><span class="p">[</span><span class="nb">len</span><span class="p">(</span><span class="n">buyuk</span><span class="p">):]</span><span class="o">.</span><span class="n">mean</span><span class="p">()</span>
+<span class="n">p_deger</span> <span class="o">=</span> <span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">farklar</span><span class="p">)</span> <span class="o">&gt;=</span> <span class="nb">abs</span><span class="p">(</span><span class="n">gozlenen</span><span class="p">))</span> <span class="o">+</span> <span class="mi">1</span><span class="p">)</span> <span class="o">/</span> <span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">farklar</span><span class="p">)</span> <span class="o">+</span> <span class="mi">1</span><span class="p">)</span>
+
+<span class="n">plt</span><span class="o">.</span><span class="n">hist</span><span class="p">(</span><span class="n">farklar</span><span class="p">,</span> <span class="n">bins</span><span class="o">=</span><span class="mi">60</span><span class="p">,</span> <span class="n">density</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">alpha</span><span class="o">=</span><span class="mf">0.6</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="s1">'H₀ dünyası: etiketler karışık'</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">axvline</span><span class="p">(</span><span class="n">gozlenen</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="s1">'C3'</span><span class="p">,</span> <span class="n">lw</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="sa">f</span><span class="s1">'gözlenen fark = </span><span class="si">{</span><span class="n">gozlenen</span><span class="si">:</span><span class="s1">.2f</span><span class="si">}</span><span class="s1">'</span><span class="p">);</span> <span class="n">plt</span><span class="o">.</span><span class="n">axvline</span><span class="p">(</span><span class="o">-</span><span class="n">gozlenen</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="s1">'C3'</span><span class="p">,</span> <span class="n">lw</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">ls</span><span class="o">=</span><span class="s1">'--'</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">xlabel</span><span class="p">(</span><span class="s1">'ortalama yoğunluk farkı (g/cm³)'</span><span class="p">);</span> <span class="n">plt</span><span class="o">.</span><span class="n">yticks</span><span class="p">([]);</span> <span class="n">plt</span><span class="o">.</span><span class="n">legend</span><span class="p">();</span> <span class="n">plt</span><span class="o">.</span><span class="n">title</span><span class="p">(</span><span class="sa">f</span><span class="s1">'Permütasyon testi: p = </span><span class="si">{</span><span class="n">p_deger</span><span class="si">:</span><span class="s1">.2f</span><span class="si">}</span><span class="s1">'</span><span class="p">);</span> <span class="n">plt</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">buyuk</span><span class="p">)</span><span class="si">}</span><span class="s2"> + </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">kucuk</span><span class="p">)</span><span class="si">}</span><span class="s2"> asteroit;  Welch t: p = </span><span class="si">{</span><span class="n">stats</span><span class="o">.</span><span class="n">ttest_ind</span><span class="p">(</span><span class="n">buyuk</span><span class="p">,</span><span class="w"> </span><span class="n">kucuk</span><span class="p">,</span><span class="w"> </span><span class="n">equal_var</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span><span class="o">.</span><span class="n">pvalue</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="output_wrapper">
+<div class="output">
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_png output_subarea">
+<img alt="Şekil 1" src="../../../../assets/lessons/astrostatistics/tr-hypothesis-testing-01.png" loading="lazy" data-fig="1"/>
+</div>
+</div>
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_subarea output_stream output_stdout output_text">
+<pre>12 + 15 asteroit;  Welch t: p = 0.76
+</pre>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c006"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<p>Gözlenen fark, karıştırılmış dağılımın tam ortasında: rastlantı bunu kolayca üretiyor. $H_0$'ı reddedemiyoruz. (p hesabındaki "+1", gözlenen düzenin kendisini de olası düzenlerden biri saymaktır; böylece p hiçbir zaman sıfır çıkmaz.)</p>
+<p>Welch t-testi benzer bir değer verdi. O, aynı işi karıştırma yapmadan, <em>normallik varsayarak</em> formülle yapar. <strong>Hangi testi kullanacağınızdan emin değilseniz permütasyon testi iyi bir ilk seçimdir.</strong></p>
+<h2 id="2.-Tek-%C3%B6rneklem-t-testi-ve-g%C3%BCven-aral%C4%B1%C4%9F%C4%B1">2. Tek örneklem t-testi ve güven aralığı</h2><p>Bu kez soru tek grupla ilgili: asteroitlerin ortalama yoğunluğu belirli bir $\mu_0$ değerine eşit olabilir mi? Test istatistiği, farkın standart hataya oranıdır:</p>
+<p>$$ t = \frac{\bar x - \mu_0}{s/\sqrt N} $$</p>
+<p>$t$, "ortalama, beklenen değerden kaç standart hata uzakta?" sorusunun yanıtıdır. Tek bir $\mu_0$ denemek yerine bütün olası değerleri tarayıp hangilerinin reddedil<em>mediğini</em> bulalım.</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c007">
+<div class="input">
+<div class="prompt input_prompt">In [3]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="n">x</span> <span class="o">=</span> <span class="n">ast</span><span class="o">.</span><span class="n">yogunluk</span><span class="o">.</span><span class="n">values</span>
+<span class="k">for</span> <span class="n">mu0</span> <span class="ow">in</span> <span class="p">[</span><span class="mf">1.5</span><span class="p">,</span> <span class="mf">2.0</span><span class="p">,</span> <span class="mf">2.5</span><span class="p">]:</span>
+    <span class="n">t</span><span class="p">,</span> <span class="n">p</span> <span class="o">=</span> <span class="n">stats</span><span class="o">.</span><span class="n">ttest_1samp</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">mu0</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"μ₀ = </span><span class="si">{</span><span class="n">mu0</span><span class="si">}</span><span class="s2">:  t = </span><span class="si">{</span><span class="n">t</span><span class="si">:</span><span class="s2">5.2f</span><span class="si">}</span><span class="s2">,  p = </span><span class="si">{</span><span class="n">p</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2">  → </span><span class="si">{</span><span class="s1">'reddet'</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="n">p</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mf">0.05</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="s1">'reddedemedik'</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+
+<span class="n">mu_tarama</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">linspace</span><span class="p">(</span><span class="mf">1.4</span><span class="p">,</span> <span class="mf">2.9</span><span class="p">,</span> <span class="mi">1000</span><span class="p">)</span>
+<span class="n">p_tarama</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="n">stats</span><span class="o">.</span><span class="n">ttest_1samp</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">m</span><span class="p">)</span><span class="o">.</span><span class="n">pvalue</span> <span class="k">for</span> <span class="n">m</span> <span class="ow">in</span> <span class="n">mu_tarama</span><span class="p">])</span>
+<span class="n">kabul</span> <span class="o">=</span> <span class="n">mu_tarama</span><span class="p">[</span><span class="n">p_tarama</span> <span class="o">&gt;</span> <span class="mf">0.05</span><span class="p">]</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">mu_tarama</span><span class="p">,</span> <span class="n">p_tarama</span><span class="p">,</span> <span class="n">lw</span><span class="o">=</span><span class="mi">2</span><span class="p">);</span> <span class="n">plt</span><span class="o">.</span><span class="n">axhline</span><span class="p">(</span><span class="mf">0.05</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="s1">'C3'</span><span class="p">,</span> <span class="n">ls</span><span class="o">=</span><span class="s1">'--'</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="s1">'p = 0.05'</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">axvspan</span><span class="p">(</span><span class="n">kabul</span><span class="o">.</span><span class="n">min</span><span class="p">(),</span> <span class="n">kabul</span><span class="o">.</span><span class="n">max</span><span class="p">(),</span> <span class="n">alpha</span><span class="o">=</span><span class="mf">0.15</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="sa">f</span><span class="s1">'p &gt; 0.05: [</span><span class="si">{</span><span class="n">kabul</span><span class="o">.</span><span class="n">min</span><span class="p">()</span><span class="si">:</span><span class="s1">.2f</span><span class="si">}</span><span class="s1">, </span><span class="si">{</span><span class="n">kabul</span><span class="o">.</span><span class="n">max</span><span class="p">()</span><span class="si">:</span><span class="s1">.2f</span><span class="si">}</span><span class="s1">]'</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">xlabel</span><span class="p">(</span><span class="s1">'sınanan ortalama μ₀ (g/cm³)'</span><span class="p">);</span> <span class="n">plt</span><span class="o">.</span><span class="n">ylabel</span><span class="p">(</span><span class="s1">'p-değeri'</span><span class="p">);</span> <span class="n">plt</span><span class="o">.</span><span class="n">legend</span><span class="p">();</span> <span class="n">plt</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"Formülden %95 güven aralığı:"</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="n">stats</span><span class="o">.</span><span class="n">t</span><span class="o">.</span><span class="n">interval</span><span class="p">(</span><span class="mf">0.95</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">x</span><span class="p">)</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="n">x</span><span class="o">.</span><span class="n">mean</span><span class="p">(),</span> <span class="n">stats</span><span class="o">.</span><span class="n">sem</span><span class="p">(</span><span class="n">x</span><span class="p">)),</span> <span class="mi">2</span><span class="p">))</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="output_wrapper">
+<div class="output">
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_subarea output_stream output_stdout output_text">
+<pre>μ₀ = 1.5:  t =  3.24,  p = 0.003  → reddet
+μ₀ = 2.0:  t =  0.74,  p = 0.464  → reddedemedik
+μ₀ = 2.5:  t = -1.75,  p = 0.091  → reddedemedik
+</pre>
+</div>
+</div>
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_png output_subarea">
+<img alt="Şekil 2" src="../../../../assets/lessons/astrostatistics/tr-hypothesis-testing-02.png" loading="lazy" data-fig="2"/>
+</div>
+</div>
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_subarea output_stream output_stdout output_text">
+<pre>Formülden %95 güven aralığı: [1.74 2.56]
+</pre>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c008"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<p><strong>Reddedilmeyen $\mu_0$ değerleri tam olarak %95 güven aralığını oluşturdu.</strong> Test ile güven aralığı aynı madalyonun iki yüzüdür. Aralık daha çok bilgi verir: yalnızca "2,0'ı reddedemedik" demez, <em>hangi değerlerin</em> veriyle uyumlu olduğunu gösterir. Makalede mümkün olduğunca p-değerinin yanında aralığı da verin.</p>
+<h2 id="3.-Kolmogorov%E2%80%93Smirnov:-iki-da%C4%9F%C4%B1l%C4%B1m-ayn%C4%B1-m%C4%B1?">3. Kolmogorov–Smirnov: iki dağılım aynı mı?</h2><p>Ortalamaları eşit olan iki dağılımın şekilleri çok farklı olabilir. KS testi yalnızca ortalamaya değil <strong>dağılımın bütününe</strong> bakar: iki örneklemin CDF'leri arasındaki <strong>en büyük dikey uzaklık</strong> $D$, test istatistiğidir.</p>
+<h3 id="Uygulama:-y%C4%B1ld%C4%B1zlar-ya%C5%9Fland%C4%B1k%C3%A7a-h%C4%B1zlan%C4%B1r-m%C4%B1?">Uygulama: yıldızlar yaşlandıkça hızlanır mı?</h3><p>Gökada diskinde doğan bir yıldız, milyarlarca yıl boyunca dev moleküler bulutların ve sarmal kolların yanından geçer; her karşılaşma yörüngesini biraz bozar. Bu doğruysa <strong>yaşlı yıldız topluluklarının hızları daha dağınık</strong> olmalıdır.</p>
+<p>Yaşı doğrudan ölçemeyiz, ama iyi bir vekilimiz var. Ana koldaki mavi yıldızlar (B − V &lt; 0,3) kısa ömürlüdür, demek ki <em>gençtirler</em>. Güneş benzeri yıldızlar (0,6 &lt; B − V &lt; 0,8) ise on milyar yıl yaşayabilir ve <em>her yaştan</em> yıldızın karışımıdır. Radyal hızların çoğu HYG'de ölçülmemiş olduğundan gökyüzü düzlemindeki <strong>teğetsel hızı</strong> kullanıyoruz:</p>
+<p>$$ v_t\,[\text{km/s}] = 4{,}74\;\mu\,[''/\text{yıl}]\;d\,[\text{pc}] $$</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c009">
+<div class="input">
+<div class="prompt input_prompt">In [4]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="n">hyg</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">read_csv</span><span class="p">(</span><span class="n">veri</span><span class="p">(</span><span class="s1">'hyg_yildizlar.csv.gz'</span><span class="p">))</span>
+<span class="n">hyg</span><span class="p">[</span><span class="s1">'v_t'</span><span class="p">]</span> <span class="o">=</span> <span class="mf">4.74</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">hypot</span><span class="p">(</span><span class="n">hyg</span><span class="o">.</span><span class="n">pmra</span><span class="p">,</span> <span class="n">hyg</span><span class="o">.</span><span class="n">pmdec</span><span class="p">)</span><span class="o">/</span><span class="mi">1000</span> <span class="o">*</span> <span class="n">hyg</span><span class="o">.</span><span class="n">dist</span>
+<span class="n">anakol</span> <span class="o">=</span> <span class="n">hyg</span><span class="p">[(</span><span class="n">hyg</span><span class="o">.</span><span class="n">dist</span> <span class="o">&lt;</span> <span class="mi">60</span><span class="p">)</span> <span class="o">&amp;</span> <span class="p">(</span><span class="n">hyg</span><span class="o">.</span><span class="n">absmag</span> <span class="o">&gt;</span> <span class="mf">5.5</span><span class="o">*</span><span class="n">hyg</span><span class="o">.</span><span class="n">ci</span><span class="p">)]</span>             <span class="c1"># devleri dışarıda bırak</span>
+<span class="n">sicak</span> <span class="o">=</span> <span class="n">anakol</span><span class="o">.</span><span class="n">v_t</span><span class="p">[</span><span class="n">anakol</span><span class="o">.</span><span class="n">ci</span> <span class="o">&lt;</span> <span class="mf">0.3</span><span class="p">]</span><span class="o">.</span><span class="n">values</span>
+<span class="n">serin</span> <span class="o">=</span> <span class="n">anakol</span><span class="o">.</span><span class="n">v_t</span><span class="p">[</span><span class="n">anakol</span><span class="o">.</span><span class="n">ci</span><span class="o">.</span><span class="n">between</span><span class="p">(</span><span class="mf">0.6</span><span class="p">,</span> <span class="mf">0.8</span><span class="p">)]</span><span class="o">.</span><span class="n">values</span>
+<span class="n">ks</span> <span class="o">=</span> <span class="n">stats</span><span class="o">.</span><span class="n">ks_2samp</span><span class="p">(</span><span class="n">sicak</span><span class="p">,</span> <span class="n">serin</span><span class="p">)</span>
+
+<span class="n">fig</span><span class="p">,</span> <span class="n">axes</span> <span class="o">=</span> <span class="n">plt</span><span class="o">.</span><span class="n">subplots</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mi">13</span><span class="p">,</span> <span class="mf">4.4</span><span class="p">))</span>
+<span class="k">for</span> <span class="n">v</span><span class="p">,</span> <span class="n">ad</span><span class="p">,</span> <span class="n">c</span> <span class="ow">in</span> <span class="p">[(</span><span class="n">sicak</span><span class="p">,</span> <span class="sa">f</span><span class="s1">'mavi, genç (N = </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">sicak</span><span class="p">)</span><span class="si">}</span><span class="s1">)'</span><span class="p">,</span> <span class="s1">'C0'</span><span class="p">),</span> <span class="p">(</span><span class="n">serin</span><span class="p">,</span> <span class="sa">f</span><span class="s1">'Güneş benzeri, karışık yaş (N = </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">serin</span><span class="p">)</span><span class="si">}</span><span class="s1">)'</span><span class="p">,</span> <span class="s1">'C1'</span><span class="p">)]:</span>
+    <span class="n">axes</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">hist</span><span class="p">(</span><span class="n">v</span><span class="p">,</span> <span class="n">bins</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">160</span><span class="p">,</span> <span class="mi">5</span><span class="p">),</span> <span class="n">density</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">histtype</span><span class="o">=</span><span class="s1">'step'</span><span class="p">,</span> <span class="n">lw</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="n">c</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="n">ad</span><span class="p">)</span>
+    <span class="n">axes</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">step</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">sort</span><span class="p">(</span><span class="n">v</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">v</span><span class="p">)</span><span class="o">+</span><span class="mi">1</span><span class="p">)</span><span class="o">/</span><span class="nb">len</span><span class="p">(</span><span class="n">v</span><span class="p">),</span> <span class="n">where</span><span class="o">=</span><span class="s1">'post'</span><span class="p">,</span> <span class="n">lw</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="n">c</span><span class="p">)</span>
+<span class="n">axes</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="n">xlabel</span><span class="o">=</span><span class="s1">'teğetsel hız (km/s)'</span><span class="p">,</span> <span class="n">ylabel</span><span class="o">=</span><span class="s1">'olasılık yoğunluğu'</span><span class="p">);</span> <span class="n">axes</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">legend</span><span class="p">()</span>
+<span class="n">x0</span> <span class="o">=</span> <span class="n">ks</span><span class="o">.</span><span class="n">statistic_location</span>
+<span class="n">axes</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">plot</span><span class="p">([</span><span class="n">x0</span><span class="p">,</span> <span class="n">x0</span><span class="p">],</span> <span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">sicak</span> <span class="o">&lt;=</span> <span class="n">x0</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">serin</span> <span class="o">&lt;=</span> <span class="n">x0</span><span class="p">)],</span> <span class="s1">'k-'</span><span class="p">,</span> <span class="n">lw</span><span class="o">=</span><span class="mf">2.5</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="sa">f</span><span class="s1">'D = </span><span class="si">{</span><span class="n">ks</span><span class="o">.</span><span class="n">statistic</span><span class="si">:</span><span class="s1">.2f</span><span class="si">}</span><span class="s1">'</span><span class="p">)</span>
+<span class="n">axes</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="n">xlim</span><span class="o">=</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">160</span><span class="p">),</span> <span class="n">xlabel</span><span class="o">=</span><span class="s1">'teğetsel hız (km/s)'</span><span class="p">,</span> <span class="n">ylabel</span><span class="o">=</span><span class="s1">'CDF'</span><span class="p">);</span> <span class="n">axes</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">legend</span><span class="p">()</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">tight_layout</span><span class="p">();</span> <span class="n">plt</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Ortanca hız: </span><span class="si">{</span><span class="n">np</span><span class="o">.</span><span class="n">median</span><span class="p">(</span><span class="n">sicak</span><span class="p">)</span><span class="si">:</span><span class="s2">.0f</span><span class="si">}</span><span class="s2"> ve </span><span class="si">{</span><span class="n">np</span><span class="o">.</span><span class="n">median</span><span class="p">(</span><span class="n">serin</span><span class="p">)</span><span class="si">:</span><span class="s2">.0f</span><span class="si">}</span><span class="s2"> km/s;   KS: D = </span><span class="si">{</span><span class="n">ks</span><span class="o">.</span><span class="n">statistic</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">, p = </span><span class="si">{</span><span class="n">ks</span><span class="o">.</span><span class="n">pvalue</span><span class="si">:</span><span class="s2">.0e</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="output_wrapper">
+<div class="output">
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_png output_subarea">
+<img alt="Şekil 3" src="../../../../assets/lessons/astrostatistics/tr-hypothesis-testing-03.png" loading="lazy" data-fig="3"/>
+</div>
+</div>
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_subarea output_stream output_stdout output_text">
+<pre>Ortanca hız: 19 ve 34 km/s;   KS: D = 0.37, p = 2e-46
+</pre>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c010"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<p>Fark hem çok büyük hem de istatistiksel olarak tartışmasız. Bu ilişki, Hipparcos verileriyle ayrıntılı biçimde incelenmiştir (Dehnen ve Binney 1998): hız saçılması maviden kırmızıya artar ve B − V ≈ 0,6 dolayında düzleşir. Orası, ömrü diskin yaşına ulaşan yıldızların başladığı yerdir.</p>
+<p><strong>Seçim etkisi olabilir mi?</strong> Bu soruyu alışkanlık edinin. Hipparcos'a bazı sönük yıldızlar tam da <em>hızlı hareket ettikleri için</em> alınmıştı; bu, serin grubun hızını yapay olarak artırabilir. 3. alıştırmada örneklemi parlaklıkla sınırlayıp farkın sürdüğünü kendiniz göreceksiniz.</p>
+<h3 id="K%C3%BCresel-k%C3%BCmeler:-%C5%9Fekiller-ayn%C4%B1-m%C4%B1?">Küresel kümeler: şekiller aynı mı?</h3><p>Betimsel istatistik konusunda Andromeda'nın uzaklığını ölçerken iki gökadanın küresel küme parlaklıklarının <strong>aynı dağılıma</strong> sahip olduğunu varsaymıştık. Şimdi bu varsayımı sınayabiliriz. Uzaklık farkını kaldırmak için her örneklemden kendi ortancasını çıkarıyor, yalnızca şekli karşılaştırıyoruz.</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c011">
+<div class="input">
+<div class="prompt input_prompt">In [5]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="n">mw</span>  <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">read_csv</span><span class="p">(</span><span class="n">veri</span><span class="p">(</span><span class="s1">'MW_GC.txt'</span><span class="p">),</span>  <span class="n">sep</span><span class="o">=</span><span class="sa">r</span><span class="s1">'\s+'</span><span class="p">,</span> <span class="n">comment</span><span class="o">=</span><span class="s1">'#'</span><span class="p">,</span> <span class="n">names</span><span class="o">=</span><span class="p">[</span><span class="s1">'ad'</span><span class="p">,</span> <span class="s1">'K'</span><span class="p">])</span><span class="o">.</span><span class="n">K</span><span class="o">.</span><span class="n">values</span>
+<span class="n">m31</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">read_csv</span><span class="p">(</span><span class="n">veri</span><span class="p">(</span><span class="s1">'AND_GC.txt'</span><span class="p">),</span> <span class="n">sep</span><span class="o">=</span><span class="sa">r</span><span class="s1">'\s+'</span><span class="p">,</span> <span class="n">comment</span><span class="o">=</span><span class="s1">'#'</span><span class="p">,</span> <span class="n">names</span><span class="o">=</span><span class="p">[</span><span class="s1">'ad'</span><span class="p">,</span> <span class="s1">'K'</span><span class="p">])</span><span class="o">.</span><span class="n">K</span><span class="o">.</span><span class="n">values</span>
+<span class="n">a</span><span class="p">,</span> <span class="n">b</span> <span class="o">=</span> <span class="n">mw</span> <span class="o">-</span> <span class="n">np</span><span class="o">.</span><span class="n">median</span><span class="p">(</span><span class="n">mw</span><span class="p">),</span> <span class="n">m31</span> <span class="o">-</span> <span class="n">np</span><span class="o">.</span><span class="n">median</span><span class="p">(</span><span class="n">m31</span><span class="p">)</span>
+
+<span class="k">for</span> <span class="n">v</span><span class="p">,</span> <span class="n">ad</span> <span class="ow">in</span> <span class="p">[(</span><span class="n">a</span><span class="p">,</span> <span class="sa">f</span><span class="s1">'Samanyolu (N = </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">a</span><span class="p">)</span><span class="si">}</span><span class="s1">)'</span><span class="p">),</span> <span class="p">(</span><span class="n">b</span><span class="p">,</span> <span class="sa">f</span><span class="s1">'M31 (N = </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">b</span><span class="p">)</span><span class="si">}</span><span class="s1">)'</span><span class="p">)]:</span>
+    <span class="n">plt</span><span class="o">.</span><span class="n">step</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">sort</span><span class="p">(</span><span class="n">v</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">v</span><span class="p">)</span><span class="o">+</span><span class="mi">1</span><span class="p">)</span><span class="o">/</span><span class="nb">len</span><span class="p">(</span><span class="n">v</span><span class="p">),</span> <span class="n">where</span><span class="o">=</span><span class="s1">'post'</span><span class="p">,</span> <span class="n">lw</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="n">ad</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">xlabel</span><span class="p">(</span><span class="s1">'K − ortanca (kadir)'</span><span class="p">);</span> <span class="n">plt</span><span class="o">.</span><span class="n">ylabel</span><span class="p">(</span><span class="s1">'CDF'</span><span class="p">);</span> <span class="n">plt</span><span class="o">.</span><span class="n">legend</span><span class="p">();</span> <span class="n">plt</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"KS                          : p = </span><span class="si">{</span><span class="n">stats</span><span class="o">.</span><span class="n">ks_2samp</span><span class="p">(</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="n">b</span><span class="p">)</span><span class="o">.</span><span class="n">pvalue</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Levene (varyanslar eşit mi?) : p = </span><span class="si">{</span><span class="n">stats</span><span class="o">.</span><span class="n">levene</span><span class="p">(</span><span class="n">mw</span><span class="p">,</span><span class="w"> </span><span class="n">m31</span><span class="p">)</span><span class="o">.</span><span class="n">pvalue</span><span class="si">:</span><span class="s2">.0e</span><span class="si">}</span><span class="s2">   (σ = </span><span class="si">{</span><span class="n">mw</span><span class="o">.</span><span class="n">std</span><span class="p">(</span><span class="n">ddof</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2"> ve </span><span class="si">{</span><span class="n">m31</span><span class="o">.</span><span class="n">std</span><span class="p">(</span><span class="n">ddof</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">)"</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="output_wrapper">
+<div class="output">
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_png output_subarea">
+<img alt="Şekil 4" src="../../../../assets/lessons/astrostatistics/tr-hypothesis-testing-04.png" loading="lazy" data-fig="4"/>
+</div>
+</div>
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_subarea output_stream output_stdout output_text">
+<pre>KS                          : p = 0.020
+Levene (varyanslar eşit mi?) : p = 4e-06   (σ = 1.80 ve 1.19)
+</pre>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c012"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<p>İki test aynı veriye bakıp farklı kesinlikte konuşuyor. KS sınırda bir sonuç verdi (p ≈ 0,02), Levene ise çok açık konuştu. Çünkü <strong>her test belirli bir farkı görmekte ustadır.</strong> Levene doğrudan yayılımı karşılaştırır; KS her tür farka bakar ama dağılımın ortasına duyarlıdır, kuyrukları iyi görmez. (Ortancaları aynı veriden hesaplayıp çıkardığımız için buradaki KS p-değeri ayrıca yaklaşıktır.)</p>
+<p>Sonuç: M31 örnekleminin dağılımı <strong>daha dar</strong>. Tarama sönük M31 kümelerini kaçırdığı için dağılımın bir ucu kesilmiş olabilir. İki topluluk gerçekten farklı da olabilir. <strong>Reddedilen bir hipotez araştırmanın sonu değil, bir sonraki sorunun başlangıcıdır.</strong></p>
+<h3 id="Veri-normal-mi?">Veri normal mi?</h3><p>t-testi gibi pek çok yöntem yaklaşık normallik ister. <strong>Q-Q grafiği</strong> verinin yüzdeliklerini Gauss'unkilerle karşılaştırır: noktalar doğrunun üzerindeyse dağılım normale yakındır. Shapiro–Wilk testi aynı soruya p-değeriyle yanıt verir.</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c013">
+<div class="input">
+<div class="prompt input_prompt">In [6]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="n">fig</span><span class="p">,</span> <span class="n">axes</span> <span class="o">=</span> <span class="n">plt</span><span class="o">.</span><span class="n">subplots</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mi">15</span><span class="p">,</span> <span class="mf">4.3</span><span class="p">))</span>
+<span class="k">for</span> <span class="n">ax</span><span class="p">,</span> <span class="p">(</span><span class="n">v</span><span class="p">,</span> <span class="n">ad</span><span class="p">)</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">axes</span><span class="p">,</span> <span class="p">[(</span><span class="n">mw</span><span class="p">,</span> <span class="s1">'Samanyolu kümeleri'</span><span class="p">),</span> <span class="p">(</span><span class="n">ast</span><span class="o">.</span><span class="n">yogunluk</span><span class="o">.</span><span class="n">values</span><span class="p">,</span> <span class="s1">'Asteroit yoğunlukları'</span><span class="p">),</span> <span class="p">(</span><span class="n">serin</span><span class="p">[:</span><span class="mi">500</span><span class="p">],</span> <span class="s1">'Teğetsel hızlar (N = 500)'</span><span class="p">)]):</span>
+    <span class="n">stats</span><span class="o">.</span><span class="n">probplot</span><span class="p">(</span><span class="n">v</span><span class="p">,</span> <span class="n">dist</span><span class="o">=</span><span class="s1">'norm'</span><span class="p">,</span> <span class="n">plot</span><span class="o">=</span><span class="n">ax</span><span class="p">)</span>
+    <span class="n">ax</span><span class="o">.</span><span class="n">set_title</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">ad</span><span class="si">}</span><span class="se">\n</span><span class="s1">Shapiro–Wilk p = </span><span class="si">{</span><span class="n">stats</span><span class="o">.</span><span class="n">shapiro</span><span class="p">(</span><span class="n">v</span><span class="p">)</span><span class="o">.</span><span class="n">pvalue</span><span class="si">:</span><span class="s1">.2g</span><span class="si">}</span><span class="s1">'</span><span class="p">,</span> <span class="n">fontsize</span><span class="o">=</span><span class="mi">11</span><span class="p">)</span>
+    <span class="n">ax</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="n">xlabel</span><span class="o">=</span><span class="s1">'kuramsal yüzdelikler (σ)'</span><span class="p">,</span> <span class="n">ylabel</span><span class="o">=</span><span class="s1">'veri'</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">tight_layout</span><span class="p">();</span> <span class="n">plt</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="output_wrapper">
+<div class="output">
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_png output_subarea">
+<img alt="Şekil 5" src="../../../../assets/lessons/astrostatistics/tr-hypothesis-testing-05.png" loading="lazy" data-fig="5"/>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c014"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<p>Samanyolu kümeleri doğruya yakın durur. Asteroitlerde sağ uçtaki iki nokta (Interamnia ve Hispania, hataları çok büyük iki ölçüm) doğrudan kopar. Teğetsel hızlarda ise güçlü bir eğrilik vardır: hız negatif olamaz ve sağa uzun bir kuyruğu vardır.</p>
+<h2 id="4.-%CF%87%C2%B2-uyum-testi:-say%C4%B1mlar-beklentiye-uyuyor-mu?">4. χ² uyum testi: sayımlar beklentiye uyuyor mu?</h2><p>Elimizde sayımlar varsa, gözlenen ($O_i$) ile beklenen ($E_i$) sayıları kutu kutu karşılaştırırız:</p>
+<p>$$\chi^2 = \sum_i \frac{(O_i - E_i)^2}{E_i}, \qquad \text{serbestlik derecesi} = k - 1 - (\text{veriden bulunan parametre sayısı})$$</p>
+<p>Paydadaki $E_i$ nereden geldi? Sayımların Poisson gürültüsünden: varyans, beklenen sayıya eşittir. Her terim "sapma kaç σ?" sorusunun karesidir.</p>
+<p><strong>Soru:</strong> Bir dedektörün piksellerinde 200 kez saydığımız fotonlar Poisson dağılımına uyuyor mu? İki dedektör deneyelim: biri kusursuz, ötekinin 4 elektronluk okuma gürültüsü var.</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c015">
+<div class="input">
+<div class="prompt input_prompt">In [7]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="k">def</span><span class="w"> </span><span class="nf">poisson_chi2</span><span class="p">(</span><span class="n">sayimlar</span><span class="p">,</span> <span class="n">ad</span><span class="p">):</span>
+    <span class="n">lam</span> <span class="o">=</span> <span class="n">sayimlar</span><span class="o">.</span><span class="n">mean</span><span class="p">()</span>
+    <span class="n">kenar</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="n">sayimlar</span><span class="o">.</span><span class="n">min</span><span class="p">(),</span> <span class="n">sayimlar</span><span class="o">.</span><span class="n">max</span><span class="p">()</span> <span class="o">+</span> <span class="mi">1</span><span class="p">)</span>
+    <span class="n">O</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">sayimlar</span> <span class="o">==</span> <span class="n">k</span><span class="p">)</span> <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="n">kenar</span><span class="p">])</span>
+    <span class="n">E</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">sayimlar</span><span class="p">)</span> <span class="o">*</span> <span class="n">stats</span><span class="o">.</span><span class="n">poisson</span><span class="o">.</span><span class="n">pmf</span><span class="p">(</span><span class="n">kenar</span><span class="p">,</span> <span class="n">lam</span><span class="p">)</span>
+    <span class="c1"># Beklenen sayımı 5'ten küçük kutuları komşusuyla birleştir</span>
+    <span class="n">Ob</span><span class="p">,</span> <span class="n">Eb</span><span class="p">,</span> <span class="n">o</span><span class="p">,</span> <span class="n">e</span> <span class="o">=</span> <span class="p">[],</span> <span class="p">[],</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span>
+    <span class="k">for</span> <span class="n">oi</span><span class="p">,</span> <span class="n">ei</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">O</span><span class="p">,</span> <span class="n">E</span><span class="p">):</span>
+        <span class="n">o</span> <span class="o">+=</span> <span class="n">oi</span><span class="p">;</span> <span class="n">e</span> <span class="o">+=</span> <span class="n">ei</span>
+        <span class="k">if</span> <span class="n">e</span> <span class="o">&gt;=</span> <span class="mi">5</span><span class="p">:</span>
+            <span class="n">Ob</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">o</span><span class="p">);</span> <span class="n">Eb</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">e</span><span class="p">);</span> <span class="n">o</span><span class="p">,</span> <span class="n">e</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span>
+    <span class="n">Ob</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="o">+=</span> <span class="n">o</span><span class="p">;</span> <span class="n">Eb</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="o">+=</span> <span class="n">e</span>
+    <span class="n">Ob</span><span class="p">,</span> <span class="n">Eb</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">Ob</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">Eb</span><span class="p">)</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">Ob</span><span class="p">)</span> <span class="o">/</span> <span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">Eb</span><span class="p">)</span>
+    <span class="n">chi2</span><span class="p">,</span> <span class="n">p</span> <span class="o">=</span> <span class="n">stats</span><span class="o">.</span><span class="n">chisquare</span><span class="p">(</span><span class="n">Ob</span><span class="p">,</span> <span class="n">Eb</span><span class="p">,</span> <span class="n">ddof</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>          <span class="c1"># λ veriden bulundu → bir serbestlik derecesi eksilir</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">ad</span><span class="si">:</span><span class="s2">28s</span><span class="si">}</span><span class="s2"> ortalama </span><span class="si">{</span><span class="n">lam</span><span class="si">:</span><span class="s2">.1f</span><span class="si">}</span><span class="s2">, varyans </span><span class="si">{</span><span class="n">sayimlar</span><span class="o">.</span><span class="n">var</span><span class="p">()</span><span class="si">:</span><span class="s2">.1f</span><span class="si">}</span><span class="s2">  |  χ² = </span><span class="si">{</span><span class="n">chi2</span><span class="si">:</span><span class="s2">5.1f</span><span class="si">}</span><span class="s2"> / </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">Ob</span><span class="p">)</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">2</span><span class="si">}</span><span class="s2">,  p = </span><span class="si">{</span><span class="n">p</span><span class="si">:</span><span class="s2">.1e</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+
+<span class="n">poisson_chi2</span><span class="p">(</span><span class="n">rng</span><span class="o">.</span><span class="n">poisson</span><span class="p">(</span><span class="mi">20</span><span class="p">,</span> <span class="mi">200</span><span class="p">),</span> <span class="s1">'Kusursuz dedektör'</span><span class="p">)</span>
+<span class="n">poisson_chi2</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="n">rng</span><span class="o">.</span><span class="n">poisson</span><span class="p">(</span><span class="mi">20</span><span class="p">,</span> <span class="mi">200</span><span class="p">)</span> <span class="o">+</span> <span class="n">rng</span><span class="o">.</span><span class="n">normal</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">4</span><span class="p">,</span> <span class="mi">200</span><span class="p">))</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="nb">int</span><span class="p">),</span> <span class="s1">'Okuma gürültülü dedektör'</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="output_wrapper">
+<div class="output">
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_subarea output_stream output_stdout output_text">
+<pre>Kusursuz dedektör            ortalama 19.3, varyans 22.2  |  χ² =  11.2 / 14,  p = 6.7e-01
+Okuma gürültülü dedektör     ortalama 20.3, varyans 32.8  |  χ² =  54.4 / 15,  p = 2.2e-06
+</pre>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c016"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<p>İlk dedektörde χ², serbestlik derecesine yakın: uyum iyi. İkincide varyans ortalamadan belirgin biçimde büyük (<strong>aşırı saçılma</strong>) ve test bunu yakalıyor. Pratik ders: <em>varyans/ortalama</em> oranı 1'den büyükse verinizde fotondan başka bir gürültü daha vardır.</p>
+<h2 id="5.-Tuzaklar">5. Tuzaklar</h2><h3 id="5.1-Testin-g%C3%BCc%C3%BC:-%22Reddedemedik%22-ne-demek?">5.1 Testin gücü: "Reddedemedik" ne demek?</h3><p>Bir testin iki türlü yanılması vardır:</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th></th>
+<th>$H_0$ aslında doğru</th>
+<th>$H_0$ aslında yanlış</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Reddettik</strong></td>
+<td><strong>1. tür hata</strong> (yanlış alarm), olasılığı α</td>
+<td>Doğru karar, olasılığı = <strong>güç</strong></td>
+</tr>
+<tr>
+<td><strong>Reddedemedik</strong></td>
+<td>Doğru karar</td>
+<td><strong>2. tür hata</strong> (kaçırılan keşif)</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Güç</strong>, gerçek bir etkiyi yakalama olasılığıdır ve örneklem büyüklüğüne bağlıdır. İki grup arasında gerçekten 0,5σ'lık bir fark olsun. Kaç yıldızla görebiliriz?</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c017">
+<div class="input">
+<div class="prompt input_prompt">In [8]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="n">orneklem</span> <span class="o">=</span> <span class="p">[</span><span class="mi">5</span><span class="p">,</span> <span class="mi">10</span><span class="p">,</span> <span class="mi">20</span><span class="p">,</span> <span class="mi">40</span><span class="p">,</span> <span class="mi">64</span><span class="p">,</span> <span class="mi">100</span><span class="p">,</span> <span class="mi">150</span><span class="p">,</span> <span class="mi">200</span><span class="p">]</span>
+<span class="n">guc</span> <span class="o">=</span> <span class="p">{}</span>
+<span class="k">for</span> <span class="n">fark</span> <span class="ow">in</span> <span class="p">[</span><span class="mf">0.2</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">]:</span>
+    <span class="n">guc</span><span class="p">[</span><span class="n">fark</span><span class="p">]</span> <span class="o">=</span> <span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">stats</span><span class="o">.</span><span class="n">ttest_ind</span><span class="p">(</span><span class="n">rng</span><span class="o">.</span><span class="n">normal</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="p">(</span><span class="mi">2000</span><span class="p">,</span> <span class="n">n</span><span class="p">)),</span> <span class="n">rng</span><span class="o">.</span><span class="n">normal</span><span class="p">(</span><span class="n">fark</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="p">(</span><span class="mi">2000</span><span class="p">,</span> <span class="n">n</span><span class="p">)),</span> <span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span><span class="o">.</span><span class="n">pvalue</span> <span class="o">&lt;</span> <span class="mf">0.05</span><span class="p">)</span> <span class="k">for</span> <span class="n">n</span> <span class="ow">in</span> <span class="n">orneklem</span><span class="p">]</span>
+    <span class="n">plt</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">orneklem</span><span class="p">,</span> <span class="n">guc</span><span class="p">[</span><span class="n">fark</span><span class="p">],</span> <span class="s1">'o-'</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="sa">f</span><span class="s1">'gerçek fark = </span><span class="si">{</span><span class="n">fark</span><span class="si">}</span><span class="s1">σ'</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">axhline</span><span class="p">(</span><span class="mf">0.8</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="s1">'0.5'</span><span class="p">,</span> <span class="n">ls</span><span class="o">=</span><span class="s1">'--'</span><span class="p">);</span> <span class="n">plt</span><span class="o">.</span><span class="n">ylim</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mf">1.03</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">xlabel</span><span class="p">(</span><span class="s1">'grup başına yıldız sayısı'</span><span class="p">);</span> <span class="n">plt</span><span class="o">.</span><span class="n">ylabel</span><span class="p">(</span><span class="s1">'güç: farkı yakalama olasılığı'</span><span class="p">);</span> <span class="n">plt</span><span class="o">.</span><span class="n">legend</span><span class="p">();</span> <span class="n">plt</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"0.5σ fark, grup başına 10 yıldız: denemelerin %</span><span class="si">{</span><span class="mi">100</span><span class="o">*</span><span class="p">(</span><span class="mi">1</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">guc</span><span class="p">[</span><span class="mf">0.5</span><span class="p">][</span><span class="mi">1</span><span class="p">])</span><span class="si">:</span><span class="s2">.0f</span><span class="si">}</span><span class="s2">'inde kaçırılır"</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="output_wrapper">
+<div class="output">
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_png output_subarea">
+<img alt="Şekil 6" src="../../../../assets/lessons/astrostatistics/tr-hypothesis-testing-06.png" loading="lazy" data-fig="6"/>
+</div>
+</div>
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_subarea output_stream output_stdout output_text">
+<pre>0.5σ fark, grup başına 10 yıldız: denemelerin %82'inde kaçırılır
+</pre>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c018"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<p>Grup başına on yıldızla, <em>gerçekten var olan</em> yarım σ'lık bir farkı çoğu zaman kaçırırız. Yaygın hedef olan %80 güç için grup başına yaklaşık 64 yıldız gerekir. Demek ki 27 asteroitle bulduğumuz "fark yok" sonucu, farkın olmadığını göstermez; yalnızca <em>bu kadar az veriyle görünecek kadar büyük olmadığını</em> söyler. Gözlem önerisi yazmadan önce güç hesabı yapın: kaç yıldız istemeniz gerektiğini bilirsiniz.</p>
+<h3 id="5.2-%C3%87ok-ararsan-bulursun:-%C3%A7oklu-test">5.2 Çok ararsan bulursun: çoklu test</h3><p>20 bağımsız test yaparsanız, hiçbir gerçek etki olmasa bile ortalama bir tanesi p &lt; 0,05 verir. Astronomide bu kural dışı değil, olağandır: periyodogramda binlerce frekansı, bir görüntüde milyonlarca konumu aynı anda sınarız. Fizikçiler buna <strong>başka yere bakma etkisi</strong> (look-elsewhere effect) der.</p>
+<p>Gerçekçi bir örnek: bir X-ışını görüntüsünde 10 000 konum var, arka plan her birinde ortalama 5 foton. Bunların yalnızca 100'ünde gerçek bir kaynak (ek 10 foton) bulunuyor. Her konum için "yalnızca arka plan" hipotezini sınıyoruz ve üç strateji deniyoruz:</p>
+<ul>
+<li><strong>Düzeltme yok:</strong> p &lt; 0,05.</li>
+<li><strong>Bonferroni:</strong> p &lt; 0,05 / (test sayısı). Tek bir yanlış alarma bile neredeyse izin vermez.</li>
+<li><strong>Yanlış keşif oranı</strong> (FDR, Benjamini–Hochberg): "Keşif" dediklerimin en çok %5'i yanlış olsun.</li>
+</ul>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c019">
+<div class="input">
+<div class="prompt input_prompt">In [9]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="n">gercek</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="mi">10000</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">bool</span><span class="p">);</span> <span class="n">gercek</span><span class="p">[:</span><span class="mi">100</span><span class="p">]</span> <span class="o">=</span> <span class="kc">True</span>
+<span class="n">sayimlar</span> <span class="o">=</span> <span class="n">rng</span><span class="o">.</span><span class="n">poisson</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">gercek</span><span class="p">,</span> <span class="mi">15</span><span class="p">,</span> <span class="mi">5</span><span class="p">))</span>
+<span class="n">p_ler</span> <span class="o">=</span> <span class="n">stats</span><span class="o">.</span><span class="n">poisson</span><span class="o">.</span><span class="n">sf</span><span class="p">(</span><span class="n">sayimlar</span> <span class="o">-</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">5</span><span class="p">)</span>                    <span class="c1"># P(k ≥ sayılan | arka plan)</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="s1">''</span><span class="si">:</span><span class="s2">22s</span><span class="si">}</span><span class="s2"> bulunan   gerçek   sahte"</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">ad</span><span class="p">,</span> <span class="n">bulunan</span> <span class="ow">in</span> <span class="p">[(</span><span class="s1">'Düzeltme yok'</span><span class="p">,</span> <span class="n">p_ler</span> <span class="o">&lt;</span> <span class="mf">0.05</span><span class="p">),</span> <span class="p">(</span><span class="s1">'Bonferroni'</span><span class="p">,</span> <span class="n">p_ler</span> <span class="o">&lt;</span> <span class="mf">0.05</span><span class="o">/</span><span class="nb">len</span><span class="p">(</span><span class="n">p_ler</span><span class="p">)),</span>
+                    <span class="p">(</span><span class="s1">'FDR (%5)'</span><span class="p">,</span> <span class="n">stats</span><span class="o">.</span><span class="n">false_discovery_control</span><span class="p">(</span><span class="n">p_ler</span><span class="p">)</span> <span class="o">&lt;</span> <span class="mf">0.05</span><span class="p">)]:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">ad</span><span class="si">:</span><span class="s2">22s</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">bulunan</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span><span class="si">:</span><span class="s2">7d</span><span class="si">}</span><span class="s2">  </span><span class="si">{</span><span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">bulunan</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="n">gercek</span><span class="p">)</span><span class="si">:</span><span class="s2">7d</span><span class="si">}</span><span class="s2">  </span><span class="si">{</span><span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">bulunan</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="o">~</span><span class="n">gercek</span><span class="p">)</span><span class="si">:</span><span class="s2">6d</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+
+<span class="c1"># Ek deney: H₀'ın her zaman doğru olduğu 10 000 t-testi</span>
+<span class="n">p_bos</span> <span class="o">=</span> <span class="n">stats</span><span class="o">.</span><span class="n">ttest_ind</span><span class="p">(</span><span class="n">rng</span><span class="o">.</span><span class="n">normal</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="p">(</span><span class="mi">10000</span><span class="p">,</span> <span class="mi">20</span><span class="p">)),</span> <span class="n">rng</span><span class="o">.</span><span class="n">normal</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="p">(</span><span class="mi">10000</span><span class="p">,</span> <span class="mi">20</span><span class="p">)),</span> <span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span><span class="o">.</span><span class="n">pvalue</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">hist</span><span class="p">(</span><span class="n">p_bos</span><span class="p">,</span> <span class="n">bins</span><span class="o">=</span><span class="mi">20</span><span class="p">,</span> <span class="nb">range</span><span class="o">=</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">),</span> <span class="n">alpha</span><span class="o">=</span><span class="mf">0.6</span><span class="p">,</span> <span class="n">edgecolor</span><span class="o">=</span><span class="s1">'white'</span><span class="p">);</span> <span class="n">plt</span><span class="o">.</span><span class="n">axvspan</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mf">0.05</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="s1">'C3'</span><span class="p">,</span> <span class="n">alpha</span><span class="o">=</span><span class="mf">0.25</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="sa">f</span><span class="s1">'p &lt; 0.05: </span><span class="si">{</span><span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">p_bos</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mf">0.05</span><span class="p">)</span><span class="si">}</span><span class="s1"> yanlış alarm'</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">xlabel</span><span class="p">(</span><span class="s1">'p-değeri'</span><span class="p">);</span> <span class="n">plt</span><span class="o">.</span><span class="n">ylabel</span><span class="p">(</span><span class="s1">'test sayısı'</span><span class="p">);</span> <span class="n">plt</span><span class="o">.</span><span class="n">title</span><span class="p">(</span><span class="s1">'Hiçbir etki yokken p-değerleri'</span><span class="p">);</span> <span class="n">plt</span><span class="o">.</span><span class="n">legend</span><span class="p">(</span><span class="n">loc</span><span class="o">=</span><span class="s1">'lower right'</span><span class="p">);</span> <span class="n">plt</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="output_wrapper">
+<div class="output">
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_subarea output_stream output_stdout output_text">
+<pre>                       bulunan   gerçek   sahte
+Düzeltme yok               419       91     328
+Bonferroni                  12       12       0
+FDR (%5)                    32       32       0
+</pre>
+</div>
+</div>
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_png output_subarea">
+<img alt="Şekil 7" src="../../../../assets/lessons/astrostatistics/tr-hypothesis-testing-07.png" loading="lazy" data-fig="7"/>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c020"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<p>Düzeltmesiz kaynak listesinin büyük çoğunluğu sahte: gerçek kaynakların neredeyse hepsini bulduk, ama yüzlerce hayaletin arasında. Bonferroni'de hayalet yok denecek kadar az, buna karşılık gerçek kaynakların çoğunu kaçırdık. FDR ikisinin arasında, <strong>bilinçli bir uzlaşmadır</strong> ve büyük taramalarda bu yüzden yaygındır (Miller ve ark. 2001).</p>
+<p>Grafik, yanlış alarmların nereden geldiğini gösteriyor: $H_0$ doğruyken p-değerleri 0 ile 1 arasında <strong>düzgün</strong> dağılır. Yani p &lt; 0,05 bölgesine düşen %5'lik pay her zaman oradadır; ne kadar çok test yaparsanız o kadar çok yanlış alarm toplarsınız.</p>
+<blockquote>
+<p><strong>Okura söylenmeyen denemeler.</strong> Diyelim ki örneklemi yirmi farklı biçimde seçtiniz (başka bir parlaklık sınırı, başka bir renk aralığı…) ve her birinde testi yinelediniz. Yalnızca p &lt; 0,05 veren seçimi yayımlarsanız, yirmi test yapmış ama bir test yapmış gibi görünmüş olursunuz. Okur öteki on dokuz denemeyi bilemez ve sonucu olduğundan güvenilir sanır. Bu yüzden makalede <strong>kaç seçim ve kaç test denediğinizi yazın.</strong></p>
+</blockquote>
+<h3 id="5.3-%22Anlaml%C4%B1%22-olmak-%C3%B6nemli-olmak-de%C4%9Fildir">5.3 "Anlamlı" olmak önemli olmak değildir</h3><p>Örneklem büyüdükçe test, önemsiz derecede küçük farkları bile yakalar. SDSS kuazarlarını, FIRST radyo taramasında tespit edilenler ve edilmeyenler olarak ikiye ayıralım ve kara delik kütlelerini karşılaştıralım. p-değerinin yanına bir <strong>etki büyüklüğü</strong> koyuyoruz: Cohen $d$, ortalama farkının tipik saçılmaya oranıdır.</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c021">
+<div class="input">
+<div class="prompt input_prompt">In [10]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">astropy.table</span><span class="w"> </span><span class="kn">import</span> <span class="n">Table</span>
+<span class="n">q</span> <span class="o">=</span> <span class="n">Table</span><span class="o">.</span><span class="n">read</span><span class="p">(</span><span class="n">veri</span><span class="p">(</span><span class="s1">'QSO_cat_Shen.fit'</span><span class="p">))</span><span class="o">.</span><span class="n">to_pandas</span><span class="p">()</span><span class="o">.</span><span class="n">dropna</span><span class="p">(</span><span class="n">subset</span><span class="o">=</span><span class="p">[</span><span class="s1">'logBH'</span><span class="p">])</span>
+<span class="n">radyo</span> <span class="o">=</span> <span class="n">q</span><span class="o">.</span><span class="n">F6cm</span><span class="o">.</span><span class="n">notna</span><span class="p">()</span>
+<span class="n">a</span><span class="p">,</span> <span class="n">b</span> <span class="o">=</span> <span class="n">q</span><span class="o">.</span><span class="n">logBH</span><span class="p">[</span><span class="n">radyo</span><span class="p">],</span> <span class="n">q</span><span class="o">.</span><span class="n">logBH</span><span class="p">[</span><span class="o">~</span><span class="n">radyo</span><span class="p">]</span>
+<span class="n">fark</span> <span class="o">=</span> <span class="n">a</span><span class="o">.</span><span class="n">mean</span><span class="p">()</span> <span class="o">-</span> <span class="n">b</span><span class="o">.</span><span class="n">mean</span><span class="p">()</span>
+<span class="n">d</span> <span class="o">=</span> <span class="n">fark</span> <span class="o">/</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">((</span><span class="n">a</span><span class="o">.</span><span class="n">var</span><span class="p">()</span> <span class="o">+</span> <span class="n">b</span><span class="o">.</span><span class="n">var</span><span class="p">())</span> <span class="o">/</span> <span class="mi">2</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Radyoda tespit edilen N = </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">a</span><span class="p">)</span><span class="si">}</span><span class="s2">,  edilmeyen N = </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">b</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"log kütle farkı = </span><span class="si">{</span><span class="n">fark</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2"> dex   p = </span><span class="si">{</span><span class="n">stats</span><span class="o">.</span><span class="n">ttest_ind</span><span class="p">(</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="n">b</span><span class="p">,</span><span class="w"> </span><span class="n">equal_var</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span><span class="o">.</span><span class="n">pvalue</span><span class="si">:</span><span class="s2">.0e</span><span class="si">}</span><span class="s2">   Cohen d = </span><span class="si">{</span><span class="n">d</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+
+<span class="n">plt</span><span class="o">.</span><span class="n">hist</span><span class="p">(</span><span class="n">b</span><span class="p">,</span> <span class="n">bins</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="mi">7</span><span class="p">,</span> <span class="mi">11</span><span class="p">,</span> <span class="mf">0.1</span><span class="p">),</span> <span class="n">density</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">alpha</span><span class="o">=</span><span class="mf">0.5</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="s1">'tespit edilmeyen'</span><span class="p">);</span> <span class="n">plt</span><span class="o">.</span><span class="n">hist</span><span class="p">(</span><span class="n">a</span><span class="p">,</span> <span class="n">bins</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="mi">7</span><span class="p">,</span> <span class="mi">11</span><span class="p">,</span> <span class="mf">0.1</span><span class="p">),</span> <span class="n">density</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">histtype</span><span class="o">=</span><span class="s1">'step'</span><span class="p">,</span> <span class="n">lw</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="s1">'C3'</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="s1">'radyoda tespit edilen'</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">xlabel</span><span class="p">(</span><span class="s1">'log $M_</span><span class="si">{BH}</span><span class="s1">$ ($M_</span><span class="se">\\</span><span class="s1">odot$)'</span><span class="p">);</span> <span class="n">plt</span><span class="o">.</span><span class="n">ylabel</span><span class="p">(</span><span class="s1">'olasılık yoğunluğu'</span><span class="p">);</span> <span class="n">plt</span><span class="o">.</span><span class="n">legend</span><span class="p">();</span> <span class="n">plt</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="output_wrapper">
+<div class="output">
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_subarea output_stream output_stdout output_text">
+<pre>Radyoda tespit edilen N = 9237,  edilmeyen N = 95509
+log kütle farkı = 0.065 dex   p = 4e-29   Cohen d = 0.13
+</pre>
+</div>
+</div>
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_png output_subarea">
+<img alt="Şekil 8" src="../../../../assets/lessons/astrostatistics/tr-hypothesis-testing-08.png" loading="lazy" data-fig="8"/>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c022"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<p>p-değeri olağanüstü küçük, ama iki histogram neredeyse üst üste. Fark 0,07 dex (%16) dolayında; tek bir kuazarın kütle ölçümündeki belirsizlik bile bundan kat kat büyüktür. Fark "anlamlı", ama tek bir kuazara bakarak hangi gruptan olduğunu söylemenize yaramaz. <strong>Etkinin önemli olup olmadığını istatistik değil, fizik söyler.</strong></p>
+<p>Üstelik grupların kendisi de tartışmalı: "FIRST'te tespit edilmedi", "radyo yayını yok" demek değildir. Tarama gökyüzünün yalnızca bir bölümünü kapsar ve sönük kaynakları kaçırır. Çok küçük bir p-değeri, <strong>yanlış kurulmuş bir soruyu</strong> düzeltmez.</p>
+<h2 id="6.-%C3%96zet">6. Özet</h2><div class="table-scroll"><table>
+<thead>
+<tr>
+<th>Sorum</th>
+<th>Test</th>
+<th>SciPy</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Ortalama = $\mu_0$?</td>
+<td>Tek örneklem t</td>
+<td><code>stats.ttest_1samp</code></td>
+</tr>
+<tr>
+<td>İki ortalama eşit mi?</td>
+<td>Welch t</td>
+<td><code>stats.ttest_ind(..., equal_var=False)</code></td>
+</tr>
+<tr>
+<td>İki dağılım aynı mı?</td>
+<td>KS, Anderson–Darling</td>
+<td><code>stats.ks_2samp</code>, <code>stats.anderson_ksamp</code></td>
+</tr>
+<tr>
+<td>Yayılımlar eşit mi?</td>
+<td>Levene</td>
+<td><code>stats.levene</code></td>
+</tr>
+<tr>
+<td>Normal mi?</td>
+<td>Q-Q grafiği, Shapiro–Wilk</td>
+<td><code>stats.probplot</code>, <code>stats.shapiro</code></td>
+</tr>
+<tr>
+<td>Sayımlar modele uyuyor mu?</td>
+<td>χ² uyum</td>
+<td><code>stats.chisquare</code></td>
+</tr>
+<tr>
+<td>Varsayımsız, her istatistik için</td>
+<td>Permütasyon</td>
+<td>döngüyle ya da <code>stats.permutation_test</code></td>
+</tr>
+<tr>
+<td>Aynı anda çok test</td>
+<td>Bonferroni, FDR</td>
+<td><code>stats.false_discovery_control</code></td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Sonuç yazarken denetim listesi:</strong> Hipotezi ve eşiği veriye bakmadan önce mi seçtim? Kaç test yaptım? Örneklem büyüklüğünü ve etki büyüklüğünü verdim mi? Bir seçim etkisi aynı sonucu üretebilir miydi?</p>
+<h2 id="7.-Al%C4%B1%C5%9Ft%C4%B1rmalar">7. Alıştırmalar</h2><ol>
+<li>Tek örneklem t-testini yalnızca hatası 0,3'ten küçük olan asteroitlerle yineleyin. Güven aralığı daralıyor mu, genişliyor mu? Neden?</li>
+<li>Küresel kümelere KS testini <strong>ortancaları çıkarmadan</strong> uygulayın. p-değeri neden sıfıra iniyor ve bu sonuç neden yanıltıcı?</li>
+<li><strong>Seçim etkisini sınamak.</strong> Yıldız hızları örneğini yalnızca parlak yıldızlarla (<code>mag &lt; 7.5</code>) yineleyin. Hız farkı sürüyor mu? Bu, "hızlı oldukları için seçildiler" açıklaması hakkında ne söylüyor?</li>
+<li><strong>Renkle hız.</strong> Teğetsel hızın standart sapmasını B − V renginin 0'dan 1,2'ye 0,1'lik dilimlerinde hesaplayıp çizin. Artış nerede duruyor? Güneş'in rengi (0,65) bu noktanın neresinde?</li>
+<li>χ² örneğinde okuma gürültüsünü 0'dan 8'e kadar değiştirin; her değer için testi 200 kez yineleyip reddetme oranını çizin. Test gürültüyü hangi değerden sonra "görmeye" başlıyor? (Çizdiğiniz, testin <strong>gücüdür</strong>.)</li>
+<li>Kuazar örneğinden rastgele 200 kuazar seçip testi yineleyin. Fark hâlâ "anlamlı" mı? Bunu 1000 kez yapıp gücü bulun.</li>
+<li>Çoklu test örneğinde gerçek kaynakların parlaklığını 10 fotondan 20 fotona çıkarın. Üç stratejinin sıralaması değişiyor mu?</li>
+</ol>
+<h2 id="Veri-kaynaklar%C4%B1-ve-kaynak%C3%A7a">Veri kaynakları ve kaynakça</h2><p><strong>Veri</strong></p>
+<ul>
+<li><strong>Asteroit yoğunlukları</strong> (<code>astroid.dat</code>): Britt, D. T., Yeomans, D., Housen, K., Consolmagno, G. 2002, <em>Asteroids III</em> içinde, s. 485; Behrend, R. ve ark. 2006, <em>A&amp;A</em>, 446, 1177, <a href="https://doi.org/10.1051/0004-6361:20053709">doi:10.1051/0004-6361:20053709</a>; Marchis, F. ve ark. 2006, <em>Nature</em>, 439, 565, <a href="https://doi.org/10.1038/nature04350">doi:10.1038/nature04350</a>. Derleme: Penn State Center for Astrostatistics, <a href="https://sites.psu.edu/astrostatistics/datasets-asteroid-densities/">veri sayfası</a>.</li>
+<li><strong>Küresel kümeler</strong> (<code>MW_GC.txt</code>, <code>AND_GC.txt</code>): Nantais, J. B. ve ark. 2006, <em>AJ</em>, 131, 1416, <a href="https://doi.org/10.1086/500011">doi:10.1086/500011</a>; Penn State Center for Astrostatistics, <a href="https://sites.psu.edu/astrostatistics/datasets-glob-cluster/">veri sayfası</a>.</li>
+<li><strong>HYG yıldız kataloğu</strong> (<code>hyg_yildizlar.csv.gz</code>): HYG Database v4.1, D. Nash (astronexus), <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>, <a href="https://github.com/astronexus/HYG-Database">GitHub</a>; ders için kısaltılmıştır.</li>
+<li><strong>SDSS DR7 kuazarları</strong> (<code>QSO_cat_Shen.fit</code>): Shen, Y. ve ark. 2011, <em>ApJS</em>, 194, 45, <a href="https://doi.org/10.1088/0067-0049/194/2/45">doi:10.1088/0067-0049/194/2/45</a>; VizieR J/ApJS/194/45.</li>
+<li>Dedektör, güç ve X-ışını görüntüsü örnekleri derste üretilen yapay verilerdir.</li>
+</ul>
+<p><strong>Okuma</strong></p>
+<ul>
+<li>Wasserstein, R. L., Lazar, N. A. 2016, <em>The American Statistician</em>, 70, 129, <a href="https://doi.org/10.1080/00031305.2016.1154108">doi:10.1080/00031305.2016.1154108</a> (p-değerleri üzerine bildiri; kısa ve okunması kolay).</li>
+<li>Dehnen, W., Binney, J. J. 1998, <em>MNRAS</em>, 298, 387, <a href="https://doi.org/10.1046/j.1365-8711.1998.01600.x">doi:10.1046/j.1365-8711.1998.01600.x</a> (Hipparcos ile yıldız hızları).</li>
+<li>Benjamini, Y., Hochberg, Y. 1995, <em>J. R. Stat. Soc. B</em>, 57, 289, <a href="https://doi.org/10.1111/j.2517-6161.1995.tb02031.x">doi:10.1111/j.2517-6161.1995.tb02031.x</a>; Miller, C. J. ve ark. 2001, <em>AJ</em>, 122, 3492, <a href="https://doi.org/10.1086/324109">doi:10.1086/324109</a> (FDR ve astronomide kullanımı).</li>
+<li>Feigelson, E. D., Babu, G. J. 2012, <em>Modern Statistical Methods for Astronomy</em>, Cambridge University Press, <a href="https://doi.org/10.1017/CBO9781139015653">doi:10.1017/CBO9781139015653</a>.</li>
+</ul>
+</div>
+</div>
+</div>
+
+</article><div id="article-nav" class="article-nav"></div></main><div id="site-footer"></div>
+<script src="../../../../assets/catalog.js"></script><script src="../../../../assets/site.js"></script>
+<script>window.MathJax={tex:{inlineMath:[["$","$"]],displayMath:[["$$","$$"]]}};</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js" async></script></body></html>
