@@ -163,9 +163,11 @@ def add_toc(body, title):
     return re.sub(r'(<h2 id=")', lambda m: toc + m.group(1), body, count=1)
 
 
-def build(src):
+def build(src, course=None):
+    """course: COURSE, MAT, LESSONS ve T tanımlayan modül; verilmezse Astroistatistik."""
+    c = course or sys.modules[__name__]
     root = Path(__file__).resolve().parents[1]
-    mat, figdir = root / MAT, root / "assets/lessons" / COURSE
+    mat, figdir = root / c.MAT, root / "assets/lessons" / c.COURSE
     for d in (mat, figdir):                      # yalnızca bu betiğin ürettiği klasörler yenilenir
         if d.exists():
             shutil.rmtree(d)
@@ -177,33 +179,34 @@ def build(src):
     for f in (mat / "veri").rglob("*"):
         f.chmod(0o755 if f.is_dir() else 0o644)
 
-    for L in LESSONS:
+    for L in c.LESSONS:
         for lang in ("en", "tr"):
             other = "tr" if lang == "en" else "en"
             nb = web_notebook(src / lang / L["nb"][lang])
             (mat / lang).mkdir(exist_ok=True)
-            nbpath = f"{MAT}/{lang}/{L['nb'][lang]}"
+            nbpath = f"{c.MAT}/{lang}/{L['nb'][lang]}"
             nbformat.write(nb, root / nbpath)
-            path = f"courses/{COURSE}/{L['id']}/"
+            path = f"courses/{c.COURSE}/{L['id']}/"
             me, alt = ("tr/" + path, path) if lang == "tr" else (path, "tr/" + path)
             up = "../" * me.count("/")
-            body, nfig = notebook_html(nb, lang, L["id"], root, figdir, up, folder=COURSE)
-            t, gh = T[lang], f"https://github.com/{REPO}/blob/main"
+            body, nfig = notebook_html(nb, lang, L["id"], root, figdir, up, folder=c.COURSE)
+            t, gh = c.T[lang], f"https://github.com/{REPO}/blob/main"
             if "guide" in L:
                 md = (src / L["guide"][lang]).read_text(encoding="utf-8")
                 body = (f'<nav class="on-page"><strong>{t["on_page"]}:</strong> <a href="#guide">{t["guide"]}</a> · '
                         f'<a href="#check">{t["check"]}</a></nav><section id="guide" class="text_cell_render">{clean(markdown2html(md))}</section>'
                         f'<section id="check"><div class="callout"><strong>{t["check"]}.</strong> {t["check_text"]}</div>{body}</section>')
-                extra = "".join(f'<a class="btn" href="{up}{MAT}/{f}" download>{f}</a>' for f in ("environment.yml", "requirements.txt"))
+                extra = "".join(f'<a class="btn" href="{up}{c.MAT}/{f}" download>{f}</a>' for f in ("environment.yml", "requirements.txt"))
             else:
                 body = add_toc(body, t["toc"])
-                extra = f'<a class="btn" href="{gh}/{MAT}/DATA_SOURCES.md" target="_blank" rel="noopener">{t["data"]}</a>'
+                extra = f'<a class="btn" href="{gh}/{c.MAT}/DATA_SOURCES.md" target="_blank" rel="noopener">{t["data"]}</a>'
             page = PAGE.format(
-                lang=lang, other=other, root=up, site=SITE, me=me, alt=alt, path=path, course=COURSE, id=L["id"],
+                lang=lang, other=other, root=up, site=SITE, me=me, alt=alt, path=path, course=c.COURSE, id=L["id"],
                 title=htmllib.escape(L["title"][lang]), desc=htmllib.escape(L["desc"][lang]), t=t, extra=extra, nb=nbpath,
                 colab=f"https://colab.research.google.com/github/{REPO}/blob/main/{nbpath}",
                 gh=gh, body=body,
-                math=MATH if "$" in "".join(c.source for c in nb.cells if c.cell_type == "markdown") else "")
+                math=MATH if "$" in "".join(x.source for x in nb.cells if x.cell_type == "markdown") else "")
+            page = page.replace("tools/build_astrostatistics.py", f"tools/{Path(c.__file__).name}")
             out = root / me / "index.html"
             out.parent.mkdir(parents=True, exist_ok=True)
             out.write_text(page, encoding="utf-8")

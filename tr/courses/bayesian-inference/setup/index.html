@@ -1,0 +1,335 @@
+<!doctype html>
+<!-- Bu sayfayı tools/build_bayesian_inference.py üretir; elle değiştirmeyin. / Generated file; do not edit by hand. -->
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#101c30">
+<meta name="description" content="Bayesçi Çıkarım ve MCMC derslerinin Python ortamını kurun ve bilgisayarınızın hazır olduğunu sınayın."><title>Kurulum | SIDERA</title>
+<link rel="canonical" href="https://sidera-hub.github.io/tr/courses/bayesian-inference/setup/"><link rel="alternate" hreflang="en" href="https://sidera-hub.github.io/courses/bayesian-inference/setup/">
+<link rel="icon" href="../../../../assets/favicon.png" type="image/png"><link rel="stylesheet" href="../../../../assets/style.css"><link rel="stylesheet" href="../../../../assets/notebook.css"></head>
+<body data-lang="tr" data-root="../../../../" data-page="article" data-course="bayesian-inference" data-lesson="setup" data-path="courses/bayesian-inference/setup/">
+<a class="skip" href="#main">İçeriğe geç</a><div id="site-header"></div>
+<main id="main" class="wrap article-page" tabindex="-1">
+<article class="article notebook">
+<p class="eyebrow">Bayesçi Çıkarım ve MCMC</p>
+<div class="buttons lesson-actions"><a class="btn primary" href="https://colab.research.google.com/github/sidera-hub/sidera-hub.github.io/blob/main/materials/bayesian-inference/tr/00_Kurulum_Kontrolu.ipynb" target="_blank" rel="noopener">Colab'da aç</a><a class="btn" href="../../../../materials/bayesian-inference/tr/00_Kurulum_Kontrolu.ipynb" download>Defteri indir (.ipynb)</a><a class="btn" href="../../../../materials/bayesian-inference/environment.yml" download>environment.yml</a><a class="btn" href="../../../../materials/bayesian-inference/requirements.txt" download>requirements.txt</a><a class="btn" href="https://github.com/sidera-hub/sidera-hub.github.io/blob/main/materials/bayesian-inference/tr/00_Kurulum_Kontrolu.ipynb" target="_blank" rel="noopener">GitHub'da gör</a></div>
+<nav class="on-page"><strong>Bu sayfada:</strong> <a href="#guide">Kurulum yönergesi</a> · <a href="#check">Kurulum kontrolü defteri</a></nav><section id="guide" class="text_cell_render"><h1 id="Kurulum-Y%C3%B6nergesi:-sidera-ortam%C4%B1">Kurulum Y&#246;nergesi: <code>sidera</code> ortam&#305;</h1><p><strong>Bayesçi Çıkarım ve MCMC</strong> · Dr. N. Filiz Ak, Erciyes Üniversitesi</p>
+<p>Dersleri iki yoldan biriyle çalıştırabilirsiniz:</p>
+<ul>
+<li><strong>Tarayıcıda, kurulum yapmadan:</strong> Ders sayfasındaki <strong>Colab'da aç</strong> düğmesini kullanın. Bir Google hesabı gerekir.</li>
+<li><strong>Kendi bilgisayarınızda:</strong> Aşağıdaki adımları bir kez uygulayın. Ortam yaklaşık 1,5 GB yer kaplar.</li>
+</ul>
+<h2 id="sidera-ortam%C4%B1-zaten-kuruluysa"><code>sidera</code> ortam&#305; zaten kuruluysa</h2><p>Astroistatistik dersi için kurduysanız ortamı silmeniz gerekmez; bu ders yalnızca iki paket daha ister. Terminalde ortamı etkinleştirip paketleri ekleyin:</p>
+<div class="highlight"><pre><span></span>conda<span class="w"> </span>activate<span class="w"> </span>sidera
+</pre></div>
+<div class="highlight"><pre><span></span>conda<span class="w"> </span>install<span class="w"> </span>-c<span class="w"> </span>conda-forge<span class="w"> </span><span class="nv">emcee</span><span class="o">=</span><span class="m">3</span>.1.6<span class="w"> </span><span class="nv">corner</span><span class="o">=</span><span class="m">2</span>.3.0
+</pre></div>
+<p><code>sidera</code>'yı pip ile kurduysanız ikinci komutun yerine şunu yazın:</p>
+<div class="highlight"><pre><span></span>python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span><span class="nv">emcee</span><span class="o">==</span><span class="m">3</span>.1.6<span class="w"> </span><span class="nv">corner</span><span class="o">==</span><span class="m">2</span>.3.0
+</pre></div>
+<p>Sonra Yol A'nın 5. adımından devam edin.</p>
+<h2 id="Neden-ayr%C4%B1-bir-ortam?">Neden ayr&#305; bir ortam?</h2><p>Python paketleri birbirine sürüm sürüm bağlıdır. Bilgisayarınızda başka işler için kurulmuş paketler varsa ders defterleri hata verebilir; ders için kurduklarınız da diğer işlerinizi bozabilir. <strong>Ortam</strong> (environment), kendi Python'u ve kendi paketleri olan ayrı bir kurulumdur. <code>sidera</code> ortamı herkeste aynı sürümleri içerir ve istediğinizde diğer işlerinize dokunmadan silinebilir.</p>
+<h2 id="Ders-klas%C3%B6r%C3%BC">Ders klas&#246;r&#252;</h2><p>İndirilenler (Downloads) klasörünüzde <code>BayesMCMC</code> adlı bir klasör açın ve şu iki dosyayı içine indirin:</p>
+<ul>
+<li><a href="https://sidera-hub.github.io/materials/bayesian-inference/environment.yml">environment.yml</a>: paket listesi (conda kullanmayacaksanız <a href="https://sidera-hub.github.io/materials/bayesian-inference/requirements.txt">requirements.txt</a>)</li>
+<li><a href="https://sidera-hub.github.io/materials/bayesian-inference/tr/00_Kurulum_Kontrolu.ipynb">00_Kurulum_Kontrolu.ipynb</a>: kurulumu sınayan defter</li>
+</ul>
+<p>Bağlantı dosyayı indirmek yerine tarayıcıda açarsa sağ tıklayıp <strong>Bağlantıyı Farklı Kaydet</strong> seçin. Ders defterlerini de ders sayfalarından bu klasöre indireceksiniz. Verileri ayrıca indirmeniz gerekmez; her defter kendi verisini ilk çalıştırmada indirir ve buradaki <code>veri</code> klasörüne kaydeder.</p>
+<h2 id="Yol-A:-conda-ile-kurulum-(%C3%B6nerilen)">Yol A: conda ile kurulum (&#246;nerilen)</h2><h3 id="1.-conda-kurulu-mu?">1. conda kurulu mu?</h3><p>Mac ve Linux'ta Terminal'i, Windows'ta Başlat menüsünden <strong>Miniforge Prompt</strong> ya da <strong>Anaconda Prompt</strong>'u açıp yazın:</p>
+<div class="highlight"><pre><span></span>conda<span class="w"> </span>--version
+</pre></div>
+<p>Bir sürüm numarası görüyorsanız 2. adıma geçin. Görmüyorsanız işletim sisteminize uygun <strong>Miniforge</strong>'u kurun: <a href="https://conda-forge.org/download/">https://conda-forge.org/download/</a>. Kurulumdan sonra terminali kapatıp yeniden açın.</p>
+<h3 id="2.-Ders-klas%C3%B6r%C3%BCne-girin">2. Ders klas&#246;r&#252;ne girin</h3><p>Yolu kendi bilgisayarınıza göre değiştirin:</p>
+<div class="highlight"><pre><span></span><span class="nb">cd</span><span class="w"> </span>~/Downloads/BayesMCMC
+</pre></div>
+<p>Windows'ta:</p>
+<div class="highlight"><pre><span></span><span class="k">cd</span> <span class="nv">%USERPROFILE%</span>\Downloads\BayesMCMC
+</pre></div>
+<h3 id="3.-Ortam%C4%B1-olu%C5%9Fturun">3. Ortam&#305; olu&#351;turun</h3><div class="highlight"><pre><span></span>conda<span class="w"> </span>env<span class="w"> </span>create<span class="w"> </span>-f<span class="w"> </span>environment.yml
+</pre></div>
+<p>Birkaç dakika sürer.</p>
+<h3 id="4.-Ortam%C4%B1-etkinle%C5%9Ftirin">4. Ortam&#305; etkinle&#351;tirin</h3><div class="highlight"><pre><span></span>conda<span class="w"> </span>activate<span class="w"> </span>sidera
+</pre></div>
+<p>Satırın başında <code>(sidera)</code> yazısını görmelisiniz. Bu adım <strong>her yeni terminalde</strong> tekrarlanır; diğerleri bir kez yapılır.</p>
+<h3 id="5.-JupyterLab'i-a%C3%A7%C4%B1n">5. JupyterLab'i a&#231;&#305;n</h3><div class="highlight"><pre><span></span>jupyter<span class="w"> </span>lab
+</pre></div>
+<h3 id="6.-Kurulumu-s%C4%B1nay%C4%B1n">6. Kurulumu s&#305;nay&#305;n</h3><p>Tarayıcıda açılan sayfada <code>00_Kurulum_Kontrolu.ipynb</code> defterini açın ve <strong>Run → Run All Cells</strong> seçin. En sonda bir grafik ve <strong>&quot;HAZIRSINIZ&quot;</strong> yazısı çıkmalıdır.</p>
+<h2 id="Yol-B:-conda-kullanmadan-(pip-ve-venv)">Yol B: conda kullanmadan (pip ve venv)</h2><p>Bilgisayarınızda <strong>Python 3.12</strong> kurulu olmalıdır. Önce ders klasörüne girin (Yol A, 2. adım).</p>
+<p>Mac ve Linux:</p>
+<div class="highlight"><pre><span></span>python3.12<span class="w"> </span>-m<span class="w"> </span>venv<span class="w"> </span>sidera
+</pre></div>
+<div class="highlight"><pre><span></span><span class="nb">source</span><span class="w"> </span>sidera/bin/activate
+</pre></div>
+<p>Windows (PowerShell):</p>
+<div class="highlight"><pre><span></span><span class="n">py</span> <span class="p">-</span><span class="n">3</span><span class="p">.</span><span class="n">12</span> <span class="n">-m</span> <span class="n">venv</span> <span class="n">sidera</span>
+<span class="n">sidera</span><span class="p">\</span><span class="n">Scripts</span><span class="p">\</span><span class="n">Activate</span><span class="p">.</span><span class="n">ps1</span>
+</pre></div>
+<p>Ardından hepsinde:</p>
+<div class="highlight"><pre><span></span>python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span>-r<span class="w"> </span>requirements.txt
+</pre></div>
+<div class="highlight"><pre><span></span>jupyter<span class="w"> </span>lab
+</pre></div>
+<p>Son olarak Yol A'nın 6. adımını uygulayın.</p>
+<h2 id="VS-Code-kullananlar">VS Code kullananlar</h2><p>Defteri açın, sağ üstteki <strong>Select Kernel → Python Environments</strong> menüsünden <code>sidera</code> ortamını seçin.</p>
+<h2 id="Kernel-listesinde-sidera-g%C3%B6r%C3%BCnm%C3%BCyorsa">Kernel listesinde sidera g&#246;r&#252;nm&#252;yorsa</h2><p>JupyterLab'i <code>sidera</code> etkinken açtıysanız varsayılan <strong>Python 3 (ipykernel)</strong> zaten <code>sidera</code>'dır; ek bir şey gerekmez. Jupyter'i başka bir ortamdan (örneğin Anaconda Navigator'dan) açıyorsanız <code>sidera</code>'yı bir kez kernel olarak ekleyin. Önce ortamı etkinleştirin, sonra:</p>
+<div class="highlight"><pre><span></span>python<span class="w"> </span>-m<span class="w"> </span>ipykernel<span class="w"> </span>install<span class="w"> </span>--user<span class="w"> </span>--name<span class="w"> </span>sidera<span class="w"> </span>--display-name<span class="w"> </span><span class="s2">"Python (sidera)"</span>
+</pre></div>
+<p>Jupyter sayfasını yenileyin ve <strong>Kernel → Change Kernel</strong> menüsünden <strong>Python (sidera)</strong> seçin.</p>
+<h2 id="Sorun-giderme">Sorun giderme</h2><div class="table-scroll"><table>
+<thead>
+<tr>
+  <th>Belirti</th>
+  <th>Olası neden</th>
+  <th>Çözüm</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td><code>conda: command not found</code></td>
+  <td>conda kurulu değil ya da terminal eski</td>
+  <td>Miniforge'u kurun, terminali kapatıp açın. Windows'ta Miniforge Prompt kullanın.</td>
+</tr>
+<tr>
+  <td><code>prefix already exists</code></td>
+  <td><code>sidera</code> daha önce oluşturulmuş</td>
+  <td>4. adımdan devam edin. Bozuksa aşağıdaki gibi silip yeniden kurun.</td>
+</tr>
+<tr>
+  <td><code>No module named 'emcee'</code> ya da <code>'corner'</code></td>
+  <td>Ortam başka bir ders için kurulmuş, iki paket eksik</td>
+  <td>Yukarıdaki &quot;<code>sidera</code> ortamı zaten kuruluysa&quot; bölümünü uygulayın.</td>
+</tr>
+<tr>
+  <td>Başka bir <code>ModuleNotFoundError</code></td>
+  <td>Defter başka bir ortamda açık</td>
+  <td>JupyterLab'i kapatın, <code>conda activate sidera</code> yazıp yeniden açın.</td>
+</tr>
+<tr>
+  <td><code>numpy.dtype size changed</code></td>
+  <td>numpy sonradan değişmiş, diğer paketlerle uyumsuz</td>
+  <td>Ortamı silip yeniden kurun. conda ile kurduğunuz <code>sidera</code> içine ayrıca <code>pip install</code> yapmayın.</td>
+</tr>
+<tr>
+  <td><code>EnvironmentFileNotFound</code></td>
+  <td>Terminal başka bir klasörde ya da dosya <code>environment.yml.txt</code> adıyla kaydedilmiş</td>
+  <td>2. adımı yineleyin; dosyanın adını <code>environment.yml</code> yapın.</td>
+</tr>
+<tr>
+  <td><code>URLError</code> ya da <code>HTTPError</code></td>
+  <td>Veri indirilirken bağlantı kesilmiş</td>
+  <td>İnternet bağlantınızı denetleyip hücreyi yeniden çalıştırın.</td>
+</tr>
+<tr>
+  <td>PowerShell betik çalıştırmayı engelliyor</td>
+  <td>Windows güvenlik ayarı</td>
+  <td>Ayarı değiştirmeyin; Yol B'yi <strong>Komut İstemi</strong>'nde (cmd) <code>sidera\Scripts\activate.bat</code> ile uygulayın ya da Yol A'yı kullanın.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Ortamı silmek için:</p>
+<div class="highlight"><pre><span></span>conda<span class="w"> </span>env<span class="w"> </span>remove<span class="w"> </span>-n<span class="w"> </span>sidera
+</pre></div>
+<p>Sorun sürerse yardım isterken şu üç bilgiyi verin: işletim sisteminiz, çalıştırdığınız komut ve hata iletisinin <strong>tamamı</strong>.</p>
+</section><section id="check"><div class="callout"><strong>Kurulum kontrolü defteri.</strong> Kurulum bitince bu defteri kendi bilgisayarınızda çalıştırın. Aşağıda nasıl görünmesi gerektiğini görüyorsunuz.</div><div class="cell border-box-sizing text_cell rendered" id="cell-id=c001"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h1 id="Kurulum-Kontrol%C3%BC">Kurulum Kontrolü</h1><p><strong>Bayesçi Çıkarım ve MCMC</strong> · Dr. N. Filiz Ak, Erciyes Üniversitesi</p>
+<p>Bu defter konu anlatmaz; bilgisayarınızın derslere hazır olup olmadığını sınar. Menüden <strong>Run → Run All Cells</strong> (Tüm Hücreleri Çalıştır) seçin. En sonda bir grafik ve <strong>"HAZIRSINIZ"</strong> yazısı görüyorsanız kurulum tamamdır. Görmüyorsanız kurulum sayfasındaki sorun giderme tablosuna bakın.</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c002"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h2 id="1.-Hangi-Python-%C3%A7al%C4%B1%C5%9F%C4%B1yor?">1. Hangi Python çalışıyor?</h2><p>Sık karşılaşılan sorun, paketlerin eksik olması değil, defterin <strong>başka bir ortamın</strong> Python'uyla açılmasıdır. Aşağıdaki yolun içinde <code>sidera</code> geçmelidir.</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c003">
+<div class="input">
+<div class="prompt input_prompt">In [1]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">sys</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"Python sürümü :"</span><span class="p">,</span> <span class="n">sys</span><span class="o">.</span><span class="n">version</span><span class="o">.</span><span class="n">split</span><span class="p">()[</span><span class="mi">0</span><span class="p">])</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"Python'un yeri:"</span><span class="p">,</span> <span class="n">sys</span><span class="o">.</span><span class="n">executable</span><span class="p">)</span>
+<span class="k">if</span> <span class="s2">"sidera"</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">sys</span><span class="o">.</span><span class="n">executable</span> <span class="ow">and</span> <span class="s2">"google.colab"</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">sys</span><span class="o">.</span><span class="n">modules</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">DİKKAT: Bu defter sidera ortamında çalışmıyor olabilir."</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="output_wrapper">
+<div class="output">
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_subarea output_stream output_stdout output_text">
+<pre>Python sürümü : 3.12.16
+Python'un yeri: /opt/anaconda3/envs/sidera/bin/python
+</pre>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c004"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h2 id="2.-Paketler-ve-s%C3%BCr%C3%BCmleri">2. Paketler ve sürümleri</h2><p>Paketler birbirine bağlıdır: örneğin scikit-learn, belirli numpy sürümleri için derlenir. Paketleri tek tek yükseltmek bu uyumu bozabilir. Bu yüzden kurulum dosyasında sürümler sabitlenmiştir.</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c005">
+<div class="input">
+<div class="prompt input_prompt">In [2]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">importlib.metadata</span><span class="w"> </span><span class="kn">import</span> <span class="n">version</span><span class="p">,</span> <span class="n">PackageNotFoundError</span>
+
+<span class="n">beklenen</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"numpy"</span><span class="p">:</span> <span class="s2">"2.5.5"</span><span class="p">,</span> <span class="s2">"pandas"</span><span class="p">:</span> <span class="s2">"3.1.2"</span><span class="p">,</span> <span class="s2">"scipy"</span><span class="p">:</span> <span class="s2">"1.18.1"</span><span class="p">,</span> <span class="s2">"matplotlib"</span><span class="p">:</span> <span class="s2">"3.11.2"</span><span class="p">,</span> <span class="s2">"seaborn"</span><span class="p">:</span> <span class="s2">"0.13.2"</span><span class="p">,</span>
+            <span class="s2">"scikit-learn"</span><span class="p">:</span> <span class="s2">"1.10.0"</span><span class="p">,</span> <span class="s2">"lmfit"</span><span class="p">:</span> <span class="s2">"1.3.4"</span><span class="p">,</span> <span class="s2">"emcee"</span><span class="p">:</span> <span class="s2">"3.1.6"</span><span class="p">,</span> <span class="s2">"corner"</span><span class="p">:</span> <span class="s2">"2.3.0"</span><span class="p">,</span> <span class="s2">"astropy"</span><span class="p">:</span> <span class="s2">"8.0.3"</span><span class="p">,</span>
+            <span class="s2">"astroquery"</span><span class="p">:</span> <span class="s2">"0.4.12"</span><span class="p">}</span>
+<span class="n">eksik</span> <span class="o">=</span> <span class="p">[]</span>
+<span class="k">for</span> <span class="n">paket</span><span class="p">,</span> <span class="n">surum</span> <span class="ow">in</span> <span class="n">beklenen</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="n">v</span> <span class="o">=</span> <span class="n">version</span><span class="p">(</span><span class="n">paket</span><span class="p">)</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">paket</span><span class="si">:</span><span class="s2">14s</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">v</span><span class="si">:</span><span class="s2">10s</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span> <span class="s2">"tamam"</span> <span class="k">if</span> <span class="n">v</span> <span class="o">==</span> <span class="n">surum</span> <span class="k">else</span> <span class="sa">f</span><span class="s2">"farklı (derste </span><span class="si">{</span><span class="n">surum</span><span class="si">}</span><span class="s2">); çoğu zaman sorun olmaz"</span><span class="p">)</span>
+    <span class="k">except</span> <span class="n">PackageNotFoundError</span><span class="p">:</span>
+        <span class="n">eksik</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">paket</span><span class="p">)</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">paket</span><span class="si">:</span><span class="s2">14s</span><span class="si">}</span><span class="s2"> YÜKLÜ DEĞİL"</span><span class="p">)</span>
+<span class="k">if</span> <span class="s2">"google.colab"</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">sys</span><span class="o">.</span><span class="n">modules</span><span class="p">:</span>                            <span class="c1"># Colab'da dersler eksik paketi kendisi kurar</span>
+    <span class="k">assert</span> <span class="ow">not</span> <span class="n">eksik</span><span class="p">,</span> <span class="sa">f</span><span class="s2">"Eksik paketler: </span><span class="si">{</span><span class="n">eksik</span><span class="si">}</span><span class="s2">"</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="output_wrapper">
+<div class="output">
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_subarea output_stream output_stdout output_text">
+<pre>numpy          2.5.5      tamam
+pandas         3.1.2      tamam
+scipy          1.18.1     tamam
+matplotlib     3.11.2     tamam
+seaborn        0.13.2     tamam
+scikit-learn   1.10.0     tamam
+lmfit          1.3.4      tamam
+emcee          3.1.6      tamam
+corner         2.3.0      tamam
+astropy        8.0.3      tamam
+astroquery     0.4.12     tamam
+</pre>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c006"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h2 id="3.-Ders-verileri">3. Ders verileri</h2><p>Defterler veri dosyalarını önce bilgisayarınızda arar; bulamazsa SIDERA sitesinden indirip defterin yanındaki <code>veri</code> klasörüne kaydeder. Bir dersi ilk kez çalıştırırken internet gerekir, sonrakilerde gerekmez. Aşağıdaki hücre bu işleyişi üç küçük dosyayla sınar.</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c007">
+<div class="input">
+<div class="prompt input_prompt">In [3]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="c1"># Ders verileri: dosya bilgisayarınızda yoksa SIDERA sitesinden bir kez indirilir</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">urllib.request</span><span class="w"> </span><span class="kn">import</span> <span class="n">urlretrieve</span>
+
+<span class="n">VERI</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="s1">'../veri'</span><span class="p">)</span> <span class="k">if</span> <span class="n">Path</span><span class="p">(</span><span class="s1">'../veri'</span><span class="p">)</span><span class="o">.</span><span class="n">exists</span><span class="p">()</span> <span class="k">else</span> <span class="n">Path</span><span class="p">(</span><span class="s1">'veri'</span><span class="p">)</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">veri</span><span class="p">(</span><span class="n">ad</span><span class="p">):</span>
+    <span class="n">yol</span> <span class="o">=</span> <span class="n">VERI</span> <span class="o">/</span> <span class="n">ad</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">yol</span><span class="o">.</span><span class="n">exists</span><span class="p">():</span>
+        <span class="n">yol</span><span class="o">.</span><span class="n">parent</span><span class="o">.</span><span class="n">mkdir</span><span class="p">(</span><span class="n">parents</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">exist_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+        <span class="n">urlretrieve</span><span class="p">(</span><span class="s1">'https://sidera-hub.github.io/materials/bayesian-inference/veri/'</span> <span class="o">+</span> <span class="n">ad</span><span class="p">,</span> <span class="n">yol</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">yol</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
+</pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c008">
+<div class="input">
+<div class="prompt input_prompt">In [4]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="n">satirlar</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"gaia_m67.csv"</span><span class="p">:</span> <span class="mi">1417</span><span class="p">,</span> <span class="s2">"hd164922_rv.csv"</span><span class="p">:</span> <span class="mi">401</span><span class="p">,</span> <span class="s2">"otegezegenler.csv"</span><span class="p">:</span> <span class="mi">1584</span><span class="p">}</span>
+<span class="k">for</span> <span class="n">ad</span><span class="p">,</span> <span class="n">n</span> <span class="ow">in</span> <span class="n">satirlar</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+    <span class="k">assert</span> <span class="nb">len</span><span class="p">(</span><span class="n">pd</span><span class="o">.</span><span class="n">read_csv</span><span class="p">(</span><span class="n">veri</span><span class="p">(</span><span class="n">ad</span><span class="p">)))</span> <span class="o">==</span> <span class="n">n</span><span class="p">,</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">ad</span><span class="si">}</span><span class="s2"> eksik inmiş olabilir; dosyayı silip hücreyi yeniden çalıştırın"</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">ad</span><span class="si">:</span><span class="s2">22s</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">n</span><span class="si">:</span><span class="s2">5d</span><span class="si">}</span><span class="s2"> satır, tamam"</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="output_wrapper">
+<div class="output">
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_subarea output_stream output_stdout output_text">
+<pre>gaia_m67.csv            1417 satır, tamam
+hd164922_rv.csv          401 satır, tamam
+otegezegenler.csv       1584 satır, tamam
+</pre>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c009"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h2 id="4.-%C4%B0lk-zincir:-emcee-ve-corner">4. İlk zincir: <code>emcee</code> ve <code>corner</code></h2><p>Bu derste en çok kullanacağımız iki paketi sınayalım. Aşağıdaki hücre, birbirine bağlı iki değişkenli bir normal dağılımdan örnek çeker ve sonucu köşe grafiğiyle gösterir. Eğik bir elips ve iki çan eğrisi görmelisiniz. Kodu şimdiden anlamanız gerekmez.</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c010">
+<div class="input">
+<div class="prompt input_prompt">In [5]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">sys</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">matplotlib.pyplot</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">plt</span>
+<span class="k">if</span> <span class="s2">"google.colab"</span> <span class="ow">in</span> <span class="n">sys</span><span class="o">.</span><span class="n">modules</span><span class="p">:</span>
+    <span class="o">%</span><span class="k">pip</span> install -q emcee corner
+<span class="kn">import</span><span class="w"> </span><span class="nn">emcee</span><span class="o">,</span><span class="w"> </span><span class="nn">corner</span>
+
+<span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">seed</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span>
+<span class="n">C</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">inv</span><span class="p">([[</span><span class="mf">1.0</span><span class="p">,</span> <span class="mf">0.8</span><span class="p">],</span> <span class="p">[</span><span class="mf">0.8</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">]])</span>
+<span class="n">S</span> <span class="o">=</span> <span class="n">emcee</span><span class="o">.</span><span class="n">EnsembleSampler</span><span class="p">(</span><span class="mi">20</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="k">lambda</span> <span class="n">p</span><span class="p">:</span> <span class="o">-</span><span class="mf">0.5</span> <span class="o">*</span> <span class="n">p</span> <span class="o">@</span> <span class="n">C</span> <span class="o">@</span> <span class="n">p</span><span class="p">)</span>
+<span class="n">S</span><span class="o">.</span><span class="n">run_mcmc</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">normal</span><span class="p">(</span><span class="n">size</span><span class="o">=</span><span class="p">(</span><span class="mi">20</span><span class="p">,</span> <span class="mi">2</span><span class="p">)),</span> <span class="mi">2000</span><span class="p">)</span>
+<span class="n">ornek</span> <span class="o">=</span> <span class="n">S</span><span class="o">.</span><span class="n">get_chain</span><span class="p">(</span><span class="n">discard</span><span class="o">=</span><span class="mi">200</span><span class="p">,</span> <span class="n">flat</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="n">corner</span><span class="o">.</span><span class="n">corner</span><span class="p">(</span><span class="n">ornek</span><span class="p">,</span> <span class="n">labels</span><span class="o">=</span><span class="p">[</span><span class="s2">"x"</span><span class="p">,</span> <span class="s2">"y"</span><span class="p">],</span> <span class="n">show_titles</span><span class="o">=</span><span class="kc">True</span><span class="p">);</span> <span class="n">plt</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"korelasyon: </span><span class="si">{</span><span class="n">np</span><span class="o">.</span><span class="n">corrcoef</span><span class="p">(</span><span class="n">ornek</span><span class="o">.</span><span class="n">T</span><span class="p">)[</span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">]</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">  (0,8 dolayında olmalı)"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"HAZIRSINIZ. İyi çalışmalar!"</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="output_wrapper">
+<div class="output">
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_png output_subarea">
+<img alt="Şekil 1" src="../../../../assets/lessons/bayesian-inference/tr-setup-01.png" loading="lazy" data-fig="1"/>
+</div>
+</div>
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_subarea output_stream output_stdout output_text">
+<pre>korelasyon: 0.79  (0,8 dolayında olmalı)
+HAZIRSINIZ. İyi çalışmalar!
+</pre>
+</div>
+</div>
+</div>
+</div>
+</div>
+</section>
+</article><div id="article-nav" class="article-nav"></div></main><div id="site-footer"></div>
+<script src="../../../../assets/catalog.js"></script><script src="../../../../assets/site.js"></script></body></html>

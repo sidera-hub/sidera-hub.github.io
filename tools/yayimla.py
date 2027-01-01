@@ -1,6 +1,6 @@
 """
 Defterlerdeki değişiklikleri SIDERA sitesine gönderir: AstroDA27 kış okulu (TBAE klasörü) ve
-onun yanındaki Astroistatistik ve YildizAtmosferleri klasörleri birlikte işlenir.
+onun yanındaki Astroistatistik, Bayes ve YildizAtmosferleri klasörleri birlikte işlenir.
 
     python tools/yayimla.py ~/Documents/Dersler/TBAE            yayımlar (önce sorar)
     python tools/yayimla.py ~/Documents/Dersler/TBAE --deneme   yalnızca denetler, göndermez
@@ -22,6 +22,7 @@ import nbformat
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import build_astrostatistics as A
+import build_bayesian_inference as B
 import build_stellar_atmospheres as S
 import build_winter_school as W
 
@@ -103,7 +104,7 @@ def main():
         sys.exit(__doc__)
     src = Path(args[0]).expanduser().resolve()
     courses = [(W, src, "AstroDA27")]
-    for mod, title in ((A, "Astroistatistik"), (S, "Yıldız Atmosferleri")):
+    for mod, title in ((A, "Astroistatistik"), (B, "Bayesçi Çıkarım ve MCMC"), (S, "Yıldız Atmosferleri")):
         if (src.parent / mod.NAME).is_dir():
             courses.append((mod, src.parent / mod.NAME, title))
 

@@ -1,0 +1,435 @@
+<!doctype html>
+<!-- Bu sayfayı tools/build_bayesian_inference.py üretir; elle değiştirmeyin. / Generated file; do not edit by hand. -->
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#101c30">
+<meta name="description" content="The fraction of giants, distances from parallaxes and a faint X-ray source: when does the prior decide the result?"><title>Parameter Estimation and Priors | SIDERA</title>
+<link rel="canonical" href="https://sidera-hub.github.io/courses/bayesian-inference/parameter-estimation/"><link rel="alternate" hreflang="tr" href="https://sidera-hub.github.io/tr/courses/bayesian-inference/parameter-estimation/">
+<link rel="icon" href="../../../assets/favicon.png" type="image/png"><link rel="stylesheet" href="../../../assets/style.css"><link rel="stylesheet" href="../../../assets/notebook.css"></head>
+<body data-lang="en" data-root="../../../" data-page="article" data-course="bayesian-inference" data-lesson="parameter-estimation" data-path="courses/bayesian-inference/parameter-estimation/">
+<a class="skip" href="#main">Skip to content</a><div id="site-header"></div>
+<main id="main" class="wrap article-page" tabindex="-1">
+<article class="article notebook">
+<p class="eyebrow">Bayesian Inference and MCMC</p>
+<div class="buttons lesson-actions"><a class="btn primary" href="https://colab.research.google.com/github/sidera-hub/sidera-hub.github.io/blob/main/materials/bayesian-inference/en/02_Parameter_Estimation_Priors.ipynb" target="_blank" rel="noopener">Open in Colab</a><a class="btn" href="../../../materials/bayesian-inference/en/02_Parameter_Estimation_Priors.ipynb" download>Download notebook (.ipynb)</a><a class="btn" href="https://github.com/sidera-hub/sidera-hub.github.io/blob/main/materials/bayesian-inference/DATA_SOURCES.md" target="_blank" rel="noopener">Data sources</a><a class="btn" href="https://github.com/sidera-hub/sidera-hub.github.io/blob/main/materials/bayesian-inference/en/02_Parameter_Estimation_Priors.ipynb" target="_blank" rel="noopener">View on GitHub</a></div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c001"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h1 id="Parameter-Estimation-and-Priors">Parameter Estimation and Priors</h1><p><strong>Bayesian Inference and MCMC</strong> · Dr. N. Filiz Ak, Erciyes University</p>
+<p><strong>The question of this lesson:</strong> <em>How do I find the value of a quantity and its uncertainty using everything I know?</em></p>
+<p>A fraction, a distance or a flux can take infinitely many values. In this case, instead of counting the rows of a Bayes table, we compute a <strong>curve</strong>: the posterior probability density for each value of the parameter.</p>
+<p>$$ p(\theta \mid D) \propto p(D \mid \theta)\,p(\theta) $$</p>
+<p>If there are only one or two parameters we can compute the curve directly on a grid. In this lesson we will do three examples: the fraction of giants, the distance of a star, and the brightness of a source with background.</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c002"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<nav class="toc" aria-label="In this lesson"><strong>In this lesson</strong><ol><li><a href="#Preparation">Preparation</a></li><li><a href="#0.-Let-us-start-with-an-example">0. Let us start with an example</a></li><li><a href="#1.-Finding-a-fraction:-how-rare-are-giants?">1. Finding a fraction: how rare are giants?</a></li><li><a href="#2.-Distance-from-parallax">2. Distance from parallax</a></li><li><a href="#3.-Two-parameters:-source-and-background">3. Two parameters: source and background</a></li><li><a href="#4.-How-far-can-a-grid-take-us?">4. How far can a grid take us?</a></li><li><a href="#5.-Summary">5. Summary</a></li><li><a href="#6.-Exercises">6. Exercises</a></li><li><a href="#Data-sources-and-references">Data sources and references</a></li></ol></nav><h2 id="Preparation">Preparation</h2><p>This cell finds the data of the lesson and sets the plot style. Run it once, first.</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c003">
+<div class="input">
+<div class="prompt input_prompt">In [1]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="c1"># Course data: if a file is not on your computer, it is downloaded once from the SIDERA site</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">urllib.request</span><span class="w"> </span><span class="kn">import</span> <span class="n">urlretrieve</span>
+
+<span class="n">DATA</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="s1">'../veri'</span><span class="p">)</span> <span class="k">if</span> <span class="n">Path</span><span class="p">(</span><span class="s1">'../veri'</span><span class="p">)</span><span class="o">.</span><span class="n">exists</span><span class="p">()</span> <span class="k">else</span> <span class="n">Path</span><span class="p">(</span><span class="s1">'veri'</span><span class="p">)</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">data_file</span><span class="p">(</span><span class="n">name</span><span class="p">):</span>
+    <span class="n">path</span> <span class="o">=</span> <span class="n">DATA</span> <span class="o">/</span> <span class="n">name</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">path</span><span class="o">.</span><span class="n">exists</span><span class="p">():</span>
+        <span class="n">path</span><span class="o">.</span><span class="n">parent</span><span class="o">.</span><span class="n">mkdir</span><span class="p">(</span><span class="n">parents</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">exist_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+        <span class="n">urlretrieve</span><span class="p">(</span><span class="s1">'https://sidera-hub.github.io/materials/bayesian-inference/veri/'</span> <span class="o">+</span> <span class="n">name</span><span class="p">,</span> <span class="n">path</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">path</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">matplotlib.pyplot</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">plt</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">scipy</span><span class="w"> </span><span class="kn">import</span> <span class="n">stats</span>
+
+<span class="n">plt</span><span class="o">.</span><span class="n">rcParams</span><span class="o">.</span><span class="n">update</span><span class="p">({</span><span class="s1">'figure.figsize'</span><span class="p">:</span> <span class="p">(</span><span class="mf">8.5</span><span class="p">,</span> <span class="mf">4.6</span><span class="p">),</span> <span class="s1">'axes.grid'</span><span class="p">:</span> <span class="kc">True</span><span class="p">,</span> <span class="s1">'grid.alpha'</span><span class="p">:</span> <span class="mf">0.3</span><span class="p">,</span> <span class="s1">'font.size'</span><span class="p">:</span> <span class="mi">11</span><span class="p">,</span>
+                     <span class="s1">'axes.spines.top'</span><span class="p">:</span> <span class="kc">False</span><span class="p">,</span> <span class="s1">'axes.spines.right'</span><span class="p">:</span> <span class="kc">False</span><span class="p">})</span>
+<span class="n">rng</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">default_rng</span><span class="p">(</span><span class="mi">42</span><span class="p">)</span>          <span class="c1"># so that everyone sees the same random numbers</span>
+</pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=giris0"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h2 id="0.-Let-us-start-with-an-example">0. Let us start with an example</h2><h3 id="More-boxes:-the-cookies-again">More boxes: the cookies again</h3><p>We met Bayes' theorem with two boxes of cookies. This time we have five boxes, each with 40 cookies. The numbers of vanilla cookies in the boxes are 0, 10, 20, 30 and 40. So the vanilla fraction $f$ can be 0, 0.25, 0.50, 0.75 or 1. The boxes have no labels.</p>
+<p>You pick a box at random. You draw a cookie from it, look at it, put it back, and then draw another cookie from the same box. <strong>The first is vanilla, the second is chocolate.</strong> Which box do you have?</p>
+<ul>
+<li>At the start the five boxes are equally probable: 20% each.</li>
+<li>The first cookie is vanilla: the probability of this is $f$. The box with no vanilla cookies is ruled out.</li>
+<li>The second cookie is chocolate: the probability of this is $1-f$. The box with no chocolate cookies is ruled out too.</li>
+</ul>
+<p>At each step we multiply the probabilities and rescale them so that they add up to 100%:</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th>Vanilla fraction of the box $f$</th>
+<th>0</th>
+<th>0.25</th>
+<th>0.50</th>
+<th>0.75</th>
+<th>1</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Before drawing (prior)</td>
+<td>20%</td>
+<td>20%</td>
+<td>20%</td>
+<td>20%</td>
+<td>20%</td>
+</tr>
+<tr>
+<td>After the vanilla cookie</td>
+<td>0%</td>
+<td>10%</td>
+<td>20%</td>
+<td>30%</td>
+<td>40%</td>
+</tr>
+<tr>
+<td>After the chocolate cookie (posterior)</td>
+<td>0%</td>
+<td>30%</td>
+<td>40%</td>
+<td>30%</td>
+<td>0%</td>
+</tr>
+</tbody>
+</table></div>
+<p>Now imagine a hundred boxes instead of five, and then a thousand. The columns of the table get closer together and the last row becomes a <strong>curve</strong>. This is what we will do in this lesson: the question "Which box?" is replaced by "What is the fraction?"</p>
+<p>If a third cookie is also vanilla, which box comes out ahead? <em>(Answer: the box with $f = 0.75$, at 45%. The box with $f = 0.50$ follows at 40%.)</em></p>
+<h3 id="What-does-the-prior-do?">What does the prior do?</h3><p>Suppose the seller told you: "60% of the boxes in the store are of the $f = 0.25$ kind, and each of the other kinds makes up 10%." With the same two cookies the result changes: the probability of the $f = 0.25$ box becomes 72% instead of 30%.</p>
+<p>Which one is right? Both are, because we started from different prior information. Two cookies are very little data, and the prior decides the result. If we had drawn a hundred cookies from the same box, what the seller said would hardly matter.</p>
+<h3 id="When-there-is-something-else-we-do-not-know:-weighing-the-cat">When there is something else we do not know: weighing the cat</h3><p>Your cat will not stay on the scale. You pick it up and weigh yourself: 64 kg in total. If you know that your own weight is 60 kg, the cat weighs 4 kg.</p>
+<p>But what if you only know your own weight as "somewhere between 59 and 61"? Then the cat may weigh 3 kg, or 5 kg. You are not interested in your own weight, but its uncertainty passes on to the weight of the cat. If you fix your weight at 60, the result looks more precise, but that precision is not real.</p>
+<p>We will meet the same situation at the end of the lesson: an X-ray source instead of the cat, and the background of the sky instead of your own weight.</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c004"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h2 id="1.-Finding-a-fraction:-how-rare-are-giants?">1. Finding a fraction: how rare are giants?</h2><p>What fraction of the F, G and K stars near the Sun are giants? We looked at $n$ stars and $k$ of them were giants. If the fraction of giants is $f$, the probability of seeing this result is given by the binomial distribution:</p>
+<p>$$ p(k \mid f) \propto f^k (1-f)^{n-k} $$</p>
+<p>Let us try two priors. The <strong>flat prior</strong> treats every value between 0 and 1 as equally probable. The <strong>informed prior</strong> says that giants are rare: stars spend only about a tenth of their lives as giants. We write this as a Beta distribution concentrated around 0.1.</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c005">
+<div class="input">
+<div class="prompt input_prompt">In [2]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="n">stars</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">read_csv</span><span class="p">(</span><span class="n">data_file</span><span class="p">(</span><span class="s1">'hyg_yildizlar.csv.gz'</span><span class="p">))</span><span class="o">.</span><span class="n">query</span><span class="p">(</span><span class="s1">'dist &lt; 25'</span><span class="p">)</span>
+<span class="n">tayf</span> <span class="o">=</span> <span class="n">stars</span><span class="o">.</span><span class="n">spect</span><span class="o">.</span><span class="n">fillna</span><span class="p">(</span><span class="s1">''</span><span class="p">)</span>
+<span class="n">nearby</span> <span class="o">=</span> <span class="n">stars</span><span class="p">[</span><span class="n">tayf</span><span class="o">.</span><span class="n">str</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">isin</span><span class="p">(</span><span class="nb">list</span><span class="p">(</span><span class="s1">'FGK'</span><span class="p">))</span> <span class="o">&amp;</span> <span class="n">tayf</span><span class="o">.</span><span class="n">str</span><span class="o">.</span><span class="n">contains</span><span class="p">(</span><span class="s1">'III|V'</span><span class="p">)]</span>
+<span class="n">dev</span> <span class="o">=</span> <span class="n">rng</span><span class="o">.</span><span class="n">permutation</span><span class="p">((</span><span class="n">nearby</span><span class="o">.</span><span class="n">spect</span><span class="o">.</span><span class="n">str</span><span class="o">.</span><span class="n">contains</span><span class="p">(</span><span class="s1">'III'</span><span class="p">))</span><span class="o">.</span><span class="n">values</span><span class="p">)</span>          <span class="c1"># put the stars in random order</span>
+
+<span class="n">f</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">linspace</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">5001</span><span class="p">);</span> <span class="n">df</span> <span class="o">=</span> <span class="n">f</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">-</span> <span class="n">f</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+<span class="n">prior</span> <span class="o">=</span> <span class="p">{</span><span class="s1">'flat prior'</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ones_like</span><span class="p">(</span><span class="n">f</span><span class="p">),</span> <span class="s1">'informed prior'</span><span class="p">:</span> <span class="n">stats</span><span class="o">.</span><span class="n">beta</span><span class="o">.</span><span class="n">pdf</span><span class="p">(</span><span class="n">f</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">18</span><span class="p">)}</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">ozet</span><span class="p">(</span><span class="n">p</span><span class="p">,</span> <span class="n">f</span><span class="p">,</span> <span class="n">oran</span><span class="o">=</span><span class="mf">0.68</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Median of the posterior and the central 68% credible interval"""</span>
+    <span class="n">c</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">cumsum</span><span class="p">(</span><span class="n">p</span><span class="p">)</span><span class="o">/</span><span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">p</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">interp</span><span class="p">([</span><span class="mf">0.5</span><span class="p">,</span> <span class="p">(</span><span class="mi">1</span> <span class="o">-</span> <span class="n">oran</span><span class="p">)</span><span class="o">/</span><span class="mi">2</span><span class="p">,</span> <span class="p">(</span><span class="mi">1</span> <span class="o">+</span> <span class="n">oran</span><span class="p">)</span><span class="o">/</span><span class="mi">2</span><span class="p">],</span> <span class="n">c</span><span class="p">,</span> <span class="n">f</span><span class="p">)</span>
+
+<span class="n">fig</span><span class="p">,</span> <span class="n">axes</span> <span class="o">=</span> <span class="n">plt</span><span class="o">.</span><span class="n">subplots</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mi">14</span><span class="p">,</span> <span class="mf">4.2</span><span class="p">))</span>
+<span class="k">for</span> <span class="n">ax</span><span class="p">,</span> <span class="n">n</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">axes</span><span class="p">,</span> <span class="p">[</span><span class="mi">10</span><span class="p">,</span> <span class="mi">60</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">dev</span><span class="p">)]):</span>
+    <span class="n">k</span> <span class="o">=</span> <span class="n">dev</span><span class="p">[:</span><span class="n">n</span><span class="p">]</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span>
+    <span class="k">for</span> <span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="n">p0</span><span class="p">),</span> <span class="n">color</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">prior</span><span class="o">.</span><span class="n">items</span><span class="p">(),</span> <span class="p">[</span><span class="s1">'C0'</span><span class="p">,</span> <span class="s1">'C3'</span><span class="p">]):</span>
+        <span class="n">p</span> <span class="o">=</span> <span class="n">stats</span><span class="o">.</span><span class="n">binom</span><span class="o">.</span><span class="n">pmf</span><span class="p">(</span><span class="n">k</span><span class="p">,</span> <span class="n">n</span><span class="p">,</span> <span class="n">f</span><span class="p">)</span><span class="o">*</span><span class="n">p0</span><span class="p">;</span> <span class="n">p</span> <span class="o">/=</span> <span class="n">p</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span><span class="o">*</span><span class="n">df</span>
+        <span class="n">m</span><span class="p">,</span> <span class="n">a</span><span class="p">,</span> <span class="n">u</span> <span class="o">=</span> <span class="n">ozet</span><span class="p">(</span><span class="n">p</span><span class="p">,</span> <span class="n">f</span><span class="p">);</span> <span class="n">ax</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">f</span><span class="p">,</span> <span class="n">p</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="n">color</span><span class="p">,</span> <span class="n">lw</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="n">name</span><span class="p">);</span> <span class="n">ax</span><span class="o">.</span><span class="n">fill_between</span><span class="p">(</span><span class="n">f</span><span class="p">,</span> <span class="n">p</span><span class="p">,</span> <span class="n">where</span><span class="o">=</span><span class="p">(</span><span class="n">f</span> <span class="o">&gt;</span> <span class="n">a</span><span class="p">)</span> <span class="o">&amp;</span> <span class="p">(</span><span class="n">f</span> <span class="o">&lt;</span> <span class="n">u</span><span class="p">),</span> <span class="n">color</span><span class="o">=</span><span class="n">color</span><span class="p">,</span> <span class="n">alpha</span><span class="o">=</span><span class="mf">0.2</span><span class="p">)</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"n = </span><span class="si">{</span><span class="n">n</span><span class="si">:</span><span class="s2">3d</span><span class="si">}</span><span class="s2">, k = </span><span class="si">{</span><span class="n">k</span><span class="si">:</span><span class="s2">2d</span><span class="si">}</span><span class="s2">, </span><span class="si">{</span><span class="n">name</span><span class="si">:</span><span class="s2">16s</span><span class="si">}</span><span class="s2">: f = </span><span class="si">{</span><span class="n">m</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2">  (68%: </span><span class="si">{</span><span class="n">a</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2"> – </span><span class="si">{</span><span class="n">u</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2">)"</span><span class="p">)</span>
+    <span class="n">ax</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="n">title</span><span class="o">=</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">n</span><span class="si">}</span><span class="s1"> stars, </span><span class="si">{</span><span class="n">k</span><span class="si">}</span><span class="s1"> giants'</span><span class="p">,</span> <span class="n">xlabel</span><span class="o">=</span><span class="s1">'fraction of giants f'</span><span class="p">,</span> <span class="n">xlim</span><span class="o">=</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="p">[</span><span class="mf">0.5</span><span class="p">,</span> <span class="mf">0.2</span><span class="p">,</span> <span class="mf">0.1</span><span class="p">][</span><span class="nb">list</span><span class="p">(</span><span class="n">axes</span><span class="p">)</span><span class="o">.</span><span class="n">index</span><span class="p">(</span><span class="n">ax</span><span class="p">)]));</span> <span class="n">ax</span><span class="o">.</span><span class="n">legend</span><span class="p">(</span><span class="n">fontsize</span><span class="o">=</span><span class="mi">9</span><span class="p">)</span>
+<span class="n">axes</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">set_ylabel</span><span class="p">(</span><span class="s1">'posterior density'</span><span class="p">);</span> <span class="n">plt</span><span class="o">.</span><span class="n">tight_layout</span><span class="p">();</span> <span class="n">plt</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="output_wrapper">
+<div class="output">
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_subarea output_stream output_stdout output_text">
+<pre>n =  10, k =  0, flat prior      : f = 0.061  (68%: 0.016 – 0.153)
+n =  10, k =  0, informed prior  : f = 0.057  (68%: 0.025 – 0.109)
+n =  60, k =  1, flat prior      : f = 0.027  (68%: 0.012 – 0.053)
+n =  60, k =  1, informed prior  : f = 0.034  (68%: 0.017 – 0.057)
+n = 754, k = 27, flat prior      : f = 0.037  (68%: 0.030 – 0.044)
+n = 754, k = 27, informed prior  : f = 0.037  (68%: 0.031 – 0.044)
+</pre>
+</div>
+</div>
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_png output_subarea">
+<img alt="Figure 1" src="../../../assets/lessons/bayesian-inference/en-parameter-estimation-01.png" loading="lazy" data-fig="1"/>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c006"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<p>Looking at ten stars, we saw no giants. The classical calculation gives $f = 0/10 = 0$ and an error of $\sqrt{f(1-f)/n} = 0$, which would mean "there are no giants, and I am certain of it". The Bayesian calculation says something reasonable: the fraction is probably below 0.15, but we do not know that it is zero.</p>
+<p>With few data the two priors give different results. With 754 stars the curves lie on top of each other: $f = 0.037 \pm 0.007$.</p>
+<h3 id="What-does-a-credible-interval-mean?">What does a credible interval mean?</h3><p>The shaded region is the <strong>68% credible interval</strong>: given our data and our prior, the fraction is in this interval with 68% probability. The frequentist <strong>confidence interval</strong> is a statement about the method: if we repeat the experiment many times, 68% of the intervals we find contain the true value. The numbers are often close to each other, but their meanings are different.</p>
+<h2 id="2.-Distance-from-parallax">2. Distance from parallax</h2><p>Distance is the inverse of parallax: $r = 1/\varpi$. If the error is small, this is enough. But what if the parallax is $0.97 \pm 0.30$ mas? Or if the measurement is <strong>negative</strong>? Because of noise there are negative parallaxes in the catalogue; they are not wrong entries but valid measurements.</p>
+<p>Let us write the question in Bayesian terms. If the distance is $r$, the measured parallax is normally distributed around $1/r$. We will try two choices for the prior:</p>
+<ul>
+<li><strong>Flat prior:</strong> Every distance is equally probable.</li>
+<li><strong>Volume prior:</strong> $p(r) \propto r^2 e^{-r/L}$. The volume, and so the number of stars, grows with distance ($r^2$); towards the edge of the Galaxy stars become sparse ($e^{-r/L}$). This prior was proposed by Bailer-Jones (2015). We take $L = 0.5$ kpc.</li>
+</ul>
+<p>To be able to check the answer, we selected stars in the direction of the open cluster M67 that have the same proper motion. We know the distance of the cluster very well from its bright stars; the faint members should be at the same distance.</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c007">
+<div class="input">
+<div class="prompt input_prompt">In [3]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="n">cluster</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">read_csv</span><span class="p">(</span><span class="n">data_file</span><span class="p">(</span><span class="s1">'gaia_m67.csv'</span><span class="p">))</span><span class="o">.</span><span class="n">query</span><span class="p">(</span><span class="s1">'ruwe &lt; 1.4'</span><span class="p">)</span>
+<span class="n">bright</span> <span class="o">=</span> <span class="n">cluster</span><span class="o">.</span><span class="n">query</span><span class="p">(</span><span class="s1">'phot_g_mean_mag &lt; 15 and 1.0 &lt; parallax &lt; 1.3'</span><span class="p">)</span>
+<span class="n">w</span> <span class="o">=</span> <span class="mi">1</span><span class="o">/</span><span class="n">bright</span><span class="o">.</span><span class="n">parallax_error</span><span class="o">**</span><span class="mi">2</span>
+<span class="n">truth</span> <span class="o">=</span> <span class="mi">1</span><span class="o">/</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">w</span><span class="o">*</span><span class="n">bright</span><span class="o">.</span><span class="n">parallax</span><span class="p">)</span><span class="o">/</span><span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">w</span><span class="p">))</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"distance of the cluster (</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">bright</span><span class="p">)</span><span class="si">}</span><span class="s2"> bright stars): </span><span class="si">{</span><span class="n">truth</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2"> kpc"</span><span class="p">)</span>
+
+<span class="n">r</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">linspace</span><span class="p">(</span><span class="mf">0.02</span><span class="p">,</span> <span class="mi">6</span><span class="p">,</span> <span class="mi">3000</span><span class="p">)</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">distance_posterior</span><span class="p">(</span><span class="n">plx</span><span class="p">,</span> <span class="n">hata</span><span class="p">,</span> <span class="n">L</span><span class="o">=</span><span class="mf">0.5</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""flat prior if L is None; otherwise r² exp(-r/L)"""</span>
+    <span class="n">log_p</span> <span class="o">=</span> <span class="o">-</span><span class="mf">0.5</span><span class="o">*</span><span class="p">((</span><span class="n">plx</span> <span class="o">-</span> <span class="mi">1</span><span class="o">/</span><span class="n">r</span><span class="p">)</span><span class="o">/</span><span class="n">hata</span><span class="p">)</span><span class="o">**</span><span class="mi">2</span>
+    <span class="k">if</span> <span class="n">L</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span> <span class="n">log_p</span> <span class="o">=</span> <span class="n">log_p</span> <span class="o">+</span> <span class="mi">2</span><span class="o">*</span><span class="n">np</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="n">r</span><span class="p">)</span> <span class="o">-</span> <span class="n">r</span><span class="o">/</span><span class="n">L</span>
+    <span class="n">p</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="n">log_p</span> <span class="o">-</span> <span class="n">log_p</span><span class="o">.</span><span class="n">max</span><span class="p">());</span> <span class="k">return</span> <span class="n">p</span><span class="o">/</span><span class="p">(</span><span class="n">p</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span><span class="o">*</span><span class="p">(</span><span class="n">r</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">-</span> <span class="n">r</span><span class="p">[</span><span class="mi">0</span><span class="p">]))</span>
+
+<span class="n">faint</span> <span class="o">=</span> <span class="n">cluster</span><span class="o">.</span><span class="n">query</span><span class="p">(</span><span class="s1">'phot_g_mean_mag &gt; 18'</span><span class="p">)</span><span class="o">.</span><span class="n">sort_values</span><span class="p">(</span><span class="s1">'parallax_error'</span><span class="p">)</span><span class="o">.</span><span class="n">reset_index</span><span class="p">(</span><span class="n">drop</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="n">sample</span> <span class="o">=</span> <span class="p">[</span><span class="n">faint</span><span class="p">[(</span><span class="n">faint</span><span class="o">.</span><span class="n">parallax</span><span class="o">/</span><span class="n">faint</span><span class="o">.</span><span class="n">parallax_error</span><span class="p">)</span><span class="o">.</span><span class="n">between</span><span class="p">(</span><span class="o">*</span><span class="n">s</span><span class="p">)]</span><span class="o">.</span><span class="n">iloc</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="k">for</span> <span class="n">s</span><span class="p">,</span> <span class="n">i</span> <span class="ow">in</span> <span class="p">[((</span><span class="mi">9</span><span class="p">,</span> <span class="mi">11</span><span class="p">),</span> <span class="mi">0</span><span class="p">),</span> <span class="p">((</span><span class="mf">2.8</span><span class="p">,</span> <span class="mf">3.2</span><span class="p">),</span> <span class="mi">1</span><span class="p">),</span> <span class="p">((</span><span class="o">-</span><span class="mi">2</span><span class="p">,</span> <span class="mi">0</span><span class="p">),</span> <span class="mi">0</span><span class="p">)]]</span>
+<span class="n">fig</span><span class="p">,</span> <span class="n">axes</span> <span class="o">=</span> <span class="n">plt</span><span class="o">.</span><span class="n">subplots</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mi">14</span><span class="p">,</span> <span class="mf">4.2</span><span class="p">))</span>
+<span class="k">for</span> <span class="n">ax</span><span class="p">,</span> <span class="n">y</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">axes</span><span class="p">,</span> <span class="n">sample</span><span class="p">):</span>
+    <span class="n">ax</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">r</span><span class="p">,</span> <span class="n">distance_posterior</span><span class="p">(</span><span class="n">y</span><span class="o">.</span><span class="n">parallax</span><span class="p">,</span> <span class="n">y</span><span class="o">.</span><span class="n">parallax_error</span><span class="p">,</span> <span class="kc">None</span><span class="p">),</span> <span class="s1">'C1--'</span><span class="p">,</span> <span class="n">lw</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="s1">'flat prior'</span><span class="p">)</span>
+    <span class="n">ax</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">r</span><span class="p">,</span> <span class="n">distance_posterior</span><span class="p">(</span><span class="n">y</span><span class="o">.</span><span class="n">parallax</span><span class="p">,</span> <span class="n">y</span><span class="o">.</span><span class="n">parallax_error</span><span class="p">),</span> <span class="s1">'C0'</span><span class="p">,</span> <span class="n">lw</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="s1">'$r^2 e^{-r/L}$'</span><span class="p">)</span>
+    <span class="n">ax</span><span class="o">.</span><span class="n">axvline</span><span class="p">(</span><span class="n">truth</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="s1">'k'</span><span class="p">,</span> <span class="n">lw</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="s1">'cluster'</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">y</span><span class="o">.</span><span class="n">parallax</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span> <span class="n">ax</span><span class="o">.</span><span class="n">axvline</span><span class="p">(</span><span class="mi">1</span><span class="o">/</span><span class="n">y</span><span class="o">.</span><span class="n">parallax</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="s1">'C3'</span><span class="p">,</span> <span class="n">ls</span><span class="o">=</span><span class="s1">':'</span><span class="p">,</span> <span class="n">lw</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="sa">r</span><span class="s1">'$1/\varpi$'</span><span class="p">)</span>
+    <span class="n">ax</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="n">title</span><span class="o">=</span><span class="sa">f</span><span class="s1">'$</span><span class="se">\\</span><span class="s1">varpi$ = </span><span class="si">{</span><span class="n">y</span><span class="o">.</span><span class="n">parallax</span><span class="si">:</span><span class="s1">.2f</span><span class="si">}</span><span class="s1"> ± </span><span class="si">{</span><span class="n">y</span><span class="o">.</span><span class="n">parallax_error</span><span class="si">:</span><span class="s1">.2f</span><span class="si">}</span><span class="s1"> mas'</span><span class="p">,</span> <span class="n">xlabel</span><span class="o">=</span><span class="s1">'distance (kpc)'</span><span class="p">);</span> <span class="n">ax</span><span class="o">.</span><span class="n">legend</span><span class="p">(</span><span class="n">fontsize</span><span class="o">=</span><span class="mi">9</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">tight_layout</span><span class="p">();</span> <span class="n">plt</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="output_wrapper">
+<div class="output">
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_subarea output_stream output_stdout output_text">
+<pre>distance of the cluster (431 bright stars): 0.863 kpc
+</pre>
+</div>
+</div>
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_png output_subarea">
+<img alt="Figure 2" src="../../../assets/lessons/bayesian-inference/en-parameter-estimation-02.png" loading="lazy" data-fig="2"/>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c008"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<p><strong>On the left</strong> the error is small: the prior has no effect and all methods say the same thing. <strong>In the middle</strong> the error is a third of the parallax: the posterior is skewed and has a long tail to the right. We cannot write this information as "$1/\varpi \pm$ error".</p>
+<p><strong>On the right</strong> the parallax is negative: $1/\varpi$ is meaningless. The measurement still carries information: the star is not closer than about half a kiloparsec. The volume prior can use this. With the flat prior the curve does not decrease at all at large distances; if we ended the grid at 100 kpc instead of 6 kpc, the result would also change. A posterior like this, whose total is not finite, cannot be used.</p>
+<p>The word "flat" suggests that the prior is neutral. It is not: a prior that is flat in distance is not flat in parallax, and gives a large weight to very distant stars.</p>
+<h3 id="Which-prior-is-better?">Which prior is better?</h3><p>Let us compare the methods for all faint stars with errors larger than 0.4 mas. Because we know the true distance, we can check whether the 68% intervals really contain the correct value for 68% of the stars.</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c009">
+<div class="input">
+<div class="prompt input_prompt">In [4]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="n">kuyruk</span> <span class="o">=</span> <span class="n">faint</span><span class="p">[</span><span class="n">faint</span><span class="o">.</span><span class="n">parallax_error</span> <span class="o">&gt;</span> <span class="mf">0.4</span><span class="p">]</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">kuyruk</span><span class="p">)</span><span class="si">}</span><span class="s2"> stars, true distance </span><span class="si">{</span><span class="n">truth</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2"> kpc"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"method                        median    does the 68</span><span class="si">% c</span><span class="s2">over it?   negative distance"</span><span class="p">)</span>
+<span class="n">q</span> <span class="o">=</span> <span class="mi">1</span><span class="o">/</span><span class="n">kuyruk</span><span class="o">.</span><span class="n">parallax</span>
+<span class="n">a</span><span class="p">,</span> <span class="n">u</span> <span class="o">=</span> <span class="mi">1</span><span class="o">/</span><span class="p">(</span><span class="n">kuyruk</span><span class="o">.</span><span class="n">parallax</span> <span class="o">+</span> <span class="n">kuyruk</span><span class="o">.</span><span class="n">parallax_error</span><span class="p">),</span> <span class="mi">1</span><span class="o">/</span><span class="p">(</span><span class="n">kuyruk</span><span class="o">.</span><span class="n">parallax</span> <span class="o">-</span> <span class="n">kuyruk</span><span class="o">.</span><span class="n">parallax_error</span><span class="p">)</span>
+<span class="n">icinde</span> <span class="o">=</span> <span class="p">(</span><span class="n">a</span> <span class="o">&lt;</span> <span class="n">truth</span><span class="p">)</span> <span class="o">&amp;</span> <span class="p">((</span><span class="n">u</span> <span class="o">&gt;</span> <span class="n">truth</span><span class="p">)</span> <span class="o">|</span> <span class="p">(</span><span class="n">u</span> <span class="o">&lt;</span> <span class="mi">0</span><span class="p">))</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"1/ϖ                       </span><span class="si">{</span><span class="n">q</span><span class="o">.</span><span class="n">median</span><span class="p">()</span><span class="si">:</span><span class="s2">10.2f</span><span class="si">}</span><span class="s2">   </span><span class="si">{</span><span class="mi">100</span><span class="o">*</span><span class="n">icinde</span><span class="o">.</span><span class="n">mean</span><span class="p">()</span><span class="si">:</span><span class="s2">15.0f</span><span class="si">}</span><span class="s2">%   </span><span class="si">{</span><span class="p">(</span><span class="n">q</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span><span class="si">:</span><span class="s2">15d</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">L</span> <span class="ow">in</span> <span class="p">[(</span><span class="s1">'flat prior'</span><span class="p">,</span> <span class="kc">None</span><span class="p">),</span> <span class="p">(</span><span class="s1">'r² exp(-r/0.5)'</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">),</span> <span class="p">(</span><span class="s1">'r² exp(-r/0.2)'</span><span class="p">,</span> <span class="mf">0.2</span><span class="p">)]:</span>
+    <span class="n">S</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="n">ozet</span><span class="p">(</span><span class="n">distance_posterior</span><span class="p">(</span><span class="n">p</span><span class="p">,</span> <span class="n">h</span><span class="p">,</span> <span class="n">L</span><span class="p">),</span> <span class="n">r</span><span class="p">)</span> <span class="k">for</span> <span class="n">p</span><span class="p">,</span> <span class="n">h</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">kuyruk</span><span class="o">.</span><span class="n">parallax</span><span class="p">,</span> <span class="n">kuyruk</span><span class="o">.</span><span class="n">parallax_error</span><span class="p">)])</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">:</span><span class="s2">24s</span><span class="si">}</span><span class="s2">  </span><span class="si">{</span><span class="n">np</span><span class="o">.</span><span class="n">median</span><span class="p">(</span><span class="n">S</span><span class="p">[:,</span><span class="w"> </span><span class="mi">0</span><span class="p">])</span><span class="si">:</span><span class="s2">10.2f</span><span class="si">}</span><span class="s2">   </span><span class="si">{</span><span class="mi">100</span><span class="o">*</span><span class="n">np</span><span class="o">.</span><span class="n">mean</span><span class="p">((</span><span class="n">S</span><span class="p">[:,</span><span class="w"> </span><span class="mi">1</span><span class="p">]</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">truth</span><span class="p">)</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="p">(</span><span class="n">S</span><span class="p">[:,</span><span class="w"> </span><span class="mi">2</span><span class="p">]</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="n">truth</span><span class="p">))</span><span class="si">:</span><span class="s2">15.0f</span><span class="si">}</span><span class="s2">%   </span><span class="si">{</span><span class="mi">0</span><span class="si">:</span><span class="s2">15d</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"1/ϖ intervals with an infinite upper limit: </span><span class="si">{</span><span class="p">(</span><span class="n">u</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+
+<span class="c1"># If all are at the same distance: multiply the likelihoods (add their logarithms)</span>
+<span class="n">log_p</span> <span class="o">=</span> <span class="mi">2</span><span class="o">*</span><span class="n">np</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="n">r</span><span class="p">)</span> <span class="o">-</span> <span class="n">r</span><span class="o">/</span><span class="mf">0.5</span> <span class="o">+</span> <span class="nb">sum</span><span class="p">(</span><span class="o">-</span><span class="mf">0.5</span><span class="o">*</span><span class="p">((</span><span class="n">p</span> <span class="o">-</span> <span class="mi">1</span><span class="o">/</span><span class="n">r</span><span class="p">)</span><span class="o">/</span><span class="n">h</span><span class="p">)</span><span class="o">**</span><span class="mi">2</span> <span class="k">for</span> <span class="n">p</span><span class="p">,</span> <span class="n">h</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">kuyruk</span><span class="o">.</span><span class="n">parallax</span><span class="p">,</span> <span class="n">kuyruk</span><span class="o">.</span><span class="n">parallax_error</span><span class="p">))</span>
+<span class="n">m</span><span class="p">,</span> <span class="n">a</span><span class="p">,</span> <span class="n">u</span> <span class="o">=</span> <span class="n">ozet</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="n">log_p</span> <span class="o">-</span> <span class="n">log_p</span><span class="o">.</span><span class="n">max</span><span class="p">()),</span> <span class="n">r</span><span class="p">);</span> <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">kuyruk</span><span class="p">)</span><span class="si">}</span><span class="s2"> stars together: </span><span class="si">{</span><span class="n">m</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">  (68%: </span><span class="si">{</span><span class="n">a</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2"> – </span><span class="si">{</span><span class="n">u</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">) kpc"</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="output_wrapper">
+<div class="output">
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_subarea output_stream output_stdout output_text">
+<pre>152 stars, true distance 0.86 kpc
+method                        median    does the 68% cover it?   negative distance
+1/ϖ                             0.79                66%                 5
+flat prior                      1.95                43%                 0
+r² exp(-r/0.5)                  1.16                63%                 0
+r² exp(-r/0.2)                  0.76                80%                 0
+1/ϖ intervals with an infinite upper limit: 24
+152 stars together: 0.85  (68%: 0.82 – 0.88) kpc
+</pre>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c010"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<p>Several results follow from this table.</p>
+<ul>
+<li><strong>$1/\varpi$</strong> is not bad in the median, and its intervals also cover the correct fraction. But for 5 stars the distance is negative, and for 24 stars the upper limit is infinite. For these stars it cannot give a usable number.</li>
+<li><strong>The flat prior</strong> is the worst: the median is more than twice the true distance.</li>
+<li><strong>The volume prior</strong> gives every star a finite interval. The median changes with $L$, because these measurements are weak on their own and the prior dominates.</li>
+</ul>
+<p>The volume prior is not exactly right here either: it was written for a random direction on the sky, but we selected the members of a cluster. The strongest information we have is that the stars are <strong>at the same distance</strong>. When we use this and multiply the likelihoods, 152 stars that say almost nothing individually give $0.85 \pm 0.03$ kpc together. This agrees with the result from the bright stars.</p>
+<blockquote>
+<p>Do not throw away weak measurements, and do not convert them to $1/\varpi$ one by one and average them. Combine their likelihoods.</p>
+</blockquote>
+<h2 id="3.-Two-parameters:-source-and-background">3. Two parameters: source and background</h2><p>We counted 16 photons in a region containing an X-ray source. In an empty region of the same size there are 9 photons. How many photons came from the source? We have two unknowns: the source $s$ and the background $b$. We are interested only in $s$; $b$ is called a <strong>nuisance parameter</strong>.</p>
+<p>$$ p(s, b \mid D) \propto \text{Poisson}(16 \mid s + b)\ \text{Poisson}(9 \mid b) $$</p>
+<p>To get rid of $b$ it would not be right to fix it at its best value, because we do not know $b$ exactly. Instead we sum over all possible values of $b$. This is called <strong>marginalisation</strong>.</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c011">
+<div class="input">
+<div class="prompt input_prompt">In [5]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="n">N_kaynak</span><span class="p">,</span> <span class="n">N_fon</span><span class="p">,</span> <span class="n">oran</span> <span class="o">=</span> <span class="mi">16</span><span class="p">,</span> <span class="mi">9</span><span class="p">,</span> <span class="mf">1.0</span>                  <span class="c1"># source region, background region, area ratio</span>
+<span class="n">s</span><span class="p">,</span> <span class="n">b</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">linspace</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">25</span><span class="p">,</span> <span class="mi">501</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">linspace</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">30</span><span class="p">,</span> <span class="mi">601</span><span class="p">)</span>
+<span class="n">S</span><span class="p">,</span> <span class="n">B</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">meshgrid</span><span class="p">(</span><span class="n">s</span><span class="p">,</span> <span class="n">b</span><span class="p">,</span> <span class="n">indexing</span><span class="o">=</span><span class="s1">'ij'</span><span class="p">)</span>
+<span class="n">joint</span> <span class="o">=</span> <span class="n">stats</span><span class="o">.</span><span class="n">poisson</span><span class="o">.</span><span class="n">pmf</span><span class="p">(</span><span class="n">N_kaynak</span><span class="p">,</span> <span class="n">S</span> <span class="o">+</span> <span class="n">B</span><span class="p">)</span><span class="o">*</span><span class="n">stats</span><span class="o">.</span><span class="n">poisson</span><span class="o">.</span><span class="n">pmf</span><span class="p">(</span><span class="n">N_fon</span><span class="p">,</span> <span class="n">oran</span><span class="o">*</span><span class="n">B</span><span class="p">)</span>       <span class="c1"># flat prior, s ≥ 0</span>
+<span class="n">joint</span> <span class="o">/=</span> <span class="n">joint</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span>
+<span class="n">marjinal</span> <span class="o">=</span> <span class="n">joint</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>                         <span class="c1"># sum over the background</span>
+<span class="n">sabit</span> <span class="o">=</span> <span class="n">stats</span><span class="o">.</span><span class="n">poisson</span><span class="o">.</span><span class="n">pmf</span><span class="p">(</span><span class="n">N_kaynak</span><span class="p">,</span> <span class="n">s</span> <span class="o">+</span> <span class="n">N_fon</span><span class="o">/</span><span class="n">oran</span><span class="p">);</span> <span class="n">sabit</span> <span class="o">/=</span> <span class="n">sabit</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span>
+
+<span class="n">fig</span><span class="p">,</span> <span class="n">axes</span> <span class="o">=</span> <span class="n">plt</span><span class="o">.</span><span class="n">subplots</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mi">13</span><span class="p">,</span> <span class="mf">4.6</span><span class="p">))</span>
+<span class="n">axes</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">contourf</span><span class="p">(</span><span class="n">s</span><span class="p">,</span> <span class="n">b</span><span class="p">,</span> <span class="n">joint</span><span class="o">.</span><span class="n">T</span><span class="p">,</span> <span class="mi">12</span><span class="p">,</span> <span class="n">cmap</span><span class="o">=</span><span class="s1">'Blues'</span><span class="p">);</span> <span class="n">axes</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="n">ylim</span><span class="o">=</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">20</span><span class="p">),</span> <span class="n">xlabel</span><span class="o">=</span><span class="s1">'source counts s'</span><span class="p">,</span> <span class="n">ylabel</span><span class="o">=</span><span class="s1">'background counts b'</span><span class="p">)</span>
+<span class="n">axes</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">s</span><span class="p">,</span> <span class="n">marjinal</span><span class="o">/</span><span class="n">marjinal</span><span class="o">.</span><span class="n">max</span><span class="p">(),</span> <span class="s1">'C0'</span><span class="p">,</span> <span class="n">lw</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="s1">'summed over the background'</span><span class="p">);</span> <span class="n">axes</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">s</span><span class="p">,</span> <span class="n">sabit</span><span class="o">/</span><span class="n">sabit</span><span class="o">.</span><span class="n">max</span><span class="p">(),</span> <span class="s1">'C1--'</span><span class="p">,</span> <span class="n">lw</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="s1">'background fixed at 9'</span><span class="p">)</span>
+<span class="n">axes</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="n">xlabel</span><span class="o">=</span><span class="s1">'source counts s'</span><span class="p">,</span> <span class="n">ylabel</span><span class="o">=</span><span class="s1">'relative posterior'</span><span class="p">);</span> <span class="n">axes</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">legend</span><span class="p">();</span> <span class="n">plt</span><span class="o">.</span><span class="n">tight_layout</span><span class="p">();</span> <span class="n">plt</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
+<span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">p</span> <span class="ow">in</span> <span class="p">[(</span><span class="s1">'summed'</span><span class="p">,</span> <span class="n">marjinal</span><span class="p">),</span> <span class="p">(</span><span class="s1">'fixed background'</span><span class="p">,</span> <span class="n">sabit</span><span class="p">)]:</span>
+    <span class="n">m</span><span class="p">,</span> <span class="n">a</span><span class="p">,</span> <span class="n">u</span> <span class="o">=</span> <span class="n">ozet</span><span class="p">(</span><span class="n">p</span><span class="p">,</span> <span class="n">s</span><span class="p">);</span> <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">:</span><span class="s2">18s</span><span class="si">}</span><span class="s2">: s = </span><span class="si">{</span><span class="n">m</span><span class="si">:</span><span class="s2">.1f</span><span class="si">}</span><span class="s2">  (+</span><span class="si">{</span><span class="n">u</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">m</span><span class="si">:</span><span class="s2">.1f</span><span class="si">}</span><span class="s2"> −</span><span class="si">{</span><span class="n">m</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">a</span><span class="si">:</span><span class="s2">.1f</span><span class="si">}</span><span class="s2">),   P(s &lt; 1) = </span><span class="si">{</span><span class="n">p</span><span class="p">[</span><span class="n">s</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+
+<span class="c1"># A source from which we saw no photons</span>
+<span class="n">p0</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="o">-</span><span class="n">s</span><span class="p">);</span> <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"0 photons, no background: with 95% probability s &lt; </span><span class="si">{</span><span class="n">ozet</span><span class="p">(</span><span class="n">p0</span><span class="p">,</span><span class="w"> </span><span class="n">s</span><span class="p">,</span><span class="w"> </span><span class="mf">0.90</span><span class="p">)[</span><span class="mi">2</span><span class="p">]</span><span class="si">:</span><span class="s2">.1f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="output_wrapper">
+<div class="output">
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_png output_subarea">
+<img alt="Figure 3" src="../../../assets/lessons/bayesian-inference/en-parameter-estimation-03.png" loading="lazy" data-fig="3"/>
+</div>
+</div>
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_subarea output_stream output_stdout output_text">
+<pre>summed            : s = 7.4  (+4.9 −4.2),   P(s &lt; 1) = 0.038
+fixed background  : s = 7.7  (+4.4 −3.7),   P(s &lt; 1) = 0.016
+0 photons, no background: with 95% probability s &lt; 2.9
+</pre>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c012"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<p>When we fix the background at 9 the interval is narrower; this is the result of behaving as if we knew something that we do not. When we sum over the background the uncertainty becomes realistic: $s = 7.4^{+4.9}_{-4.2}$. The probability that "there is really no source" is small, but not negligible.</p>
+<p>The last line shows how to give an upper limit for a source from which no photons were seen. The classical $\sqrt{N}$ rule would say $0 \pm 0$; but a source of three photons can go completely unseen with a probability of about 5%.</p>
+<h2 id="4.-How-far-can-a-grid-take-us?">4. How far can a grid take us?</h2><p>Let us take 100 values for each parameter:</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th>Number of parameters</th>
+<th>Points to compute</th>
+<th>Example</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>100</td>
+<td>Distance of a star</td>
+</tr>
+<tr>
+<td>2</td>
+<td>10 000</td>
+<td>Source and background</td>
+</tr>
+<tr>
+<td>5</td>
+<td>10 billion</td>
+<td>Orbit of one planet</td>
+</tr>
+<tr>
+<td>10</td>
+<td>$10^{20}$</td>
+<td>Orbits of two planets</td>
+</tr>
+</tbody>
+</table></div>
+<p>Moreover, almost all of these points fall in regions where the posterior is very close to zero. The solution is to <strong>draw samples</strong> from the distribution instead of computing it everywhere. The methods that do this are called Markov chain Monte Carlo, or <strong>MCMC</strong> for short.</p>
+<h2 id="5.-Summary">5. Summary</h2><ol>
+<li>The posterior of a continuous parameter is a curve. We read the median and the credible interval from this curve.</li>
+<li>With few data the prior matters; state which prior you used and why you chose it.</li>
+<li>A flat prior is not neutral. When you change the parameter (for example distance instead of parallax) it is no longer flat.</li>
+<li>Combine data that measure the same quantity by multiplying their likelihoods.</li>
+<li>Do not fix the parameters you are not interested in; sum over them.</li>
+</ol>
+<h2 id="6.-Exercises">6. Exercises</h2><ol>
+<li>In the first section choose a wrong informed prior: Beta(20, 20), concentrated around 0.5. After how many stars does the result approach the true fraction?</li>
+<li>Compute the posterior in two steps: take the posterior of the first 60 stars as the prior and add the remaining stars. Is the result the same as using all of them at once?</li>
+<li>In the second section raise the upper end of the grid from 6 kpc to 30 kpc. The results of which prior change, and which do not?</li>
+<li>To correct the common shift in Gaia parallaxes, add 0.03 mas to all parallaxes. How much does the distance of the cluster change?</li>
+<li>In the third section make the background region five times larger and assume that 45 photons were counted there. How much does the uncertainty of the source decrease? Is fixing the background less harmful now?</li>
+<li><em>(Research)</em> In which respects does the prior used in the distance catalogue of Bailer-Jones et al. (2021) differ from the one here?</li>
+</ol>
+<h2 id="Data-sources-and-references">Data sources and references</h2><ul>
+<li><strong>Nearby stars</strong> (<code>hyg_yildizlar.csv.gz</code>): <a href="https://github.com/astronexus/HYG-Database">HYG Database v4.1</a>, D. Nash, CC BY-SA 4.0; parallaxes: van Leeuwen, F. 2007, <em>A&amp;A</em>, 474, 653, <a href="https://doi.org/10.1051/0004-6361:20078357">doi:10.1051/0004-6361:20078357</a>.</li>
+<li><strong>Stars towards M67</strong> (<code>gaia_m67.csv</code>): Gaia DR3; Gaia Collaboration 2016, <em>A&amp;A</em>, 595, A1, <a href="https://doi.org/10.1051/0004-6361/201629272">doi:10.1051/0004-6361/201629272</a>; 2023, <em>A&amp;A</em>, 674, A1, <a href="https://doi.org/10.1051/0004-6361/202243940">doi:10.1051/0004-6361/202243940</a>.</li>
+<li>The photon counts in the third section were chosen for this lesson.</li>
+<li>Bailer-Jones, C. A. L. 2015, <em>PASP</em>, 127, 994, <a href="https://doi.org/10.1086/683116">doi:10.1086/683116</a> (distance from parallax).</li>
+<li>Bailer-Jones, C. A. L. et al. 2021, <em>AJ</em>, 161, 147, <a href="https://doi.org/10.3847/1538-3881/abd806">doi:10.3847/1538-3881/abd806</a>.</li>
+</ul>
+</div>
+</div>
+</div>
+
+</article><div id="article-nav" class="article-nav"></div></main><div id="site-footer"></div>
+<script src="../../../assets/catalog.js"></script><script src="../../../assets/site.js"></script>
+<script>window.MathJax={tex:{inlineMath:[["$","$"]],displayMath:[["$$","$$"]]}};</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js" async></script></body></html>

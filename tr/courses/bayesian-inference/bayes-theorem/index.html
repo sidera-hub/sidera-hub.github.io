@@ -1,0 +1,412 @@
+<!doctype html>
+<!-- Bu sayfayı tools/build_bayesian_inference.py üretir; elle değiştirmeyin. / Generated file; do not edit by hand. -->
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#101c30">
+<meta name="description" content="Kurabiye kutularından kuazar adaylarına: yeni bir gözlem, bildiklerinizi ne kadar değiştirmeli?"><title>Bayes Teoremi | SIDERA</title>
+<link rel="canonical" href="https://sidera-hub.github.io/tr/courses/bayesian-inference/bayes-theorem/"><link rel="alternate" hreflang="en" href="https://sidera-hub.github.io/courses/bayesian-inference/bayes-theorem/">
+<link rel="icon" href="../../../../assets/favicon.png" type="image/png"><link rel="stylesheet" href="../../../../assets/style.css"><link rel="stylesheet" href="../../../../assets/notebook.css"></head>
+<body data-lang="tr" data-root="../../../../" data-page="article" data-course="bayesian-inference" data-lesson="bayes-theorem" data-path="courses/bayesian-inference/bayes-theorem/">
+<a class="skip" href="#main">İçeriğe geç</a><div id="site-header"></div>
+<main id="main" class="wrap article-page" tabindex="-1">
+<article class="article notebook">
+<p class="eyebrow">Bayesçi Çıkarım ve MCMC</p>
+<div class="buttons lesson-actions"><a class="btn primary" href="https://colab.research.google.com/github/sidera-hub/sidera-hub.github.io/blob/main/materials/bayesian-inference/tr/01_Bayes_Teoremi.ipynb" target="_blank" rel="noopener">Colab'da aç</a><a class="btn" href="../../../../materials/bayesian-inference/tr/01_Bayes_Teoremi.ipynb" download>Defteri indir (.ipynb)</a><a class="btn" href="https://github.com/sidera-hub/sidera-hub.github.io/blob/main/materials/bayesian-inference/DATA_SOURCES.md" target="_blank" rel="noopener">Veri kaynakları</a><a class="btn" href="https://github.com/sidera-hub/sidera-hub.github.io/blob/main/materials/bayesian-inference/tr/01_Bayes_Teoremi.ipynb" target="_blank" rel="noopener">GitHub'da gör</a></div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c001"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h1 id="Bayes-Teoremi">Bayes Teoremi</h1><p><strong>Bayesçi Çıkarım ve MCMC</strong> · Dr. N. Filiz Ak, Erciyes Üniversitesi</p>
+<p><strong>Dersin sorusu:</strong> <em>Bir gözlem yaptım. Bu gözlem, daha önce bildiklerimi ne kadar değiştirmeli?</em></p>
+<p>Yeni bir gözlem hiçbir zaman boş bir sayfaya düşmez. Gökyüzünün bir bölgesinde hangi cisimlerin yaygın, hangilerinin ender olduğunu az çok biliriz. Bayes teoremi, bu ön bilgiyle yeni gözlemi birleştirmenin kuralıdır.</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th>Terim</th>
+<th>Yanıtladığı soru</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Önsel</strong> $P(H)$</td>
+<td>Gözlemden önce hipotez ne kadar olasıydı?</td>
+</tr>
+<tr>
+<td><strong>Olabilirlik</strong> $P(D \mid H)$</td>
+<td>Hipotez doğruysa bu veriyi görme olasılığı nedir?</td>
+</tr>
+<tr>
+<td><strong>Sonsal</strong> $P(H \mid D)$</td>
+<td>Veriyi gördükten sonra hipotez ne kadar olası?</td>
+</tr>
+</tbody>
+</table></div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c002"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<nav class="toc" aria-label="Bu derste"><strong>Bu derste</strong><ol><li><a href="#Haz%C4%B1rl%C4%B1k">Hazırlık</a></li><li><a href="#0.-Olas%C4%B1l%C4%B1k-Hat%C4%B1rlatmalar%C4%B1">0. Olasılık Hatırlatmaları</a></li><li><a href="#1.-Bayes%C3%A7i-Yakla%C5%9F%C4%B1m">1. Bayesçi Yaklaşım</a></li><li><a href="#2.-Bu-y%C4%B1ld%C4%B1z-dev-mi,-c%C3%BCce-mi?">2. Bu yıldız dev mi, cüce mi?</a></li><li><a href="#3.-Olas%C4%B1l%C4%B1klar-do%C4%9Fru-mu?">3. Olasılıklar doğru mu?</a></li><li><a href="#4.-%C3%96zet">4. Özet</a></li><li><a href="#5.-Al%C4%B1%C5%9Ft%C4%B1rmalar">5. Alıştırmalar</a></li><li><a href="#Veri-kaynaklar%C4%B1-ve-kaynak%C3%A7a">Veri kaynakları ve kaynakça</a></li></ol></nav><h2 id="Haz%C4%B1rl%C4%B1k">Hazırlık</h2><p>Dersin verilerini bulan ve grafik ayarlarını yapan hücre. İlk sırada bir kez çalıştırın.</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c003">
+<div class="input">
+<div class="prompt input_prompt">In [1]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="c1"># Ders verileri: dosya bilgisayarınızda yoksa SIDERA sitesinden bir kez indirilir</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">urllib.request</span><span class="w"> </span><span class="kn">import</span> <span class="n">urlretrieve</span>
+
+<span class="n">VERI</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="s1">'../veri'</span><span class="p">)</span> <span class="k">if</span> <span class="n">Path</span><span class="p">(</span><span class="s1">'../veri'</span><span class="p">)</span><span class="o">.</span><span class="n">exists</span><span class="p">()</span> <span class="k">else</span> <span class="n">Path</span><span class="p">(</span><span class="s1">'veri'</span><span class="p">)</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">veri</span><span class="p">(</span><span class="n">ad</span><span class="p">):</span>
+    <span class="n">yol</span> <span class="o">=</span> <span class="n">VERI</span> <span class="o">/</span> <span class="n">ad</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">yol</span><span class="o">.</span><span class="n">exists</span><span class="p">():</span>
+        <span class="n">yol</span><span class="o">.</span><span class="n">parent</span><span class="o">.</span><span class="n">mkdir</span><span class="p">(</span><span class="n">parents</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">exist_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+        <span class="n">urlretrieve</span><span class="p">(</span><span class="s1">'https://sidera-hub.github.io/materials/bayesian-inference/veri/'</span> <span class="o">+</span> <span class="n">ad</span><span class="p">,</span> <span class="n">yol</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">yol</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">matplotlib.pyplot</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">plt</span>
+
+<span class="n">plt</span><span class="o">.</span><span class="n">rcParams</span><span class="o">.</span><span class="n">update</span><span class="p">({</span><span class="s1">'figure.figsize'</span><span class="p">:</span> <span class="p">(</span><span class="mf">8.5</span><span class="p">,</span> <span class="mf">4.6</span><span class="p">),</span> <span class="s1">'axes.grid'</span><span class="p">:</span> <span class="kc">True</span><span class="p">,</span> <span class="s1">'grid.alpha'</span><span class="p">:</span> <span class="mf">0.3</span><span class="p">,</span> <span class="s1">'font.size'</span><span class="p">:</span> <span class="mi">11</span><span class="p">,</span>
+                     <span class="s1">'axes.spines.top'</span><span class="p">:</span> <span class="kc">False</span><span class="p">,</span> <span class="s1">'axes.spines.right'</span><span class="p">:</span> <span class="kc">False</span><span class="p">})</span>
+</pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=f5158447-5d6a-4384-97cc-18b26e5cd4c9"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h2 id="0.-Olas%C4%B1l%C4%B1k-Hat%C4%B1rlatmalar%C4%B1">0. Olasılık Hatırlatmaları</h2><ul>
+<li><strong>Basit Olasılık</strong>: En basit haliyle A olayının olma olasılığı; P(A) ile tanımlanır.</li>
+</ul>
+<p>P(A) = A durumu / tüm durumlar</p>
+<p>Örneğin zarın 6 gelme olasılığı P(6) = 1/6</p>
+<ul>
+<li><strong>Birbirinden Bağımsız</strong> iki durumun aynı anda olma olasılığı çarpılarak bulunur.</li>
+</ul>
+<p>Örneğin iki zar var, ikisinin de 6 gelme olasılığı:</p>
+<p>P(A ve B) = P(A) * P(B) = 1/6 * 1/6 = 1/36</p>
+<ul>
+<li><strong>Şartlı Olasılık:</strong> Bir durumun gerçekleşmesi bir şarta bağlı ise P(A|B) ile verilir</li>
+</ul>
+<p>Örnek: İki para attık, ilki yazı geldi. İkincinin de yazı gelme ihtimali:</p>
+<p>P(A|B) = P(A) = 1/2</p>
+<p>İki bağımsız para için gerçekte bir şart yoktur. Bir para diğerinin ne geldiğine göre sonucu değiştirmez.</p>
+<ul>
+<li><p><strong>Bağımlı Durumlarda Olasılık:</strong> Durumlar bazen bağımsız olmaz! Örneğin bir gün yağmur yağdıysa, sonraki gün yağmur yağma ihtimali daha yüksektir.</p>
+<p>Örnek: Yarın yağmur yağma olasılığı P(A) = 1/2</p>
+<p>Sonraki gün yağmur yağma olasılığı da P(B) = 1/2</p>
+<p>Her iki gün de yağma olasılığı; 0.25 mi?</p>
+</li>
+</ul>
+<p>Aslında yarın yağarsa, sonraki gün yağma ihtimali artar! O halde yarın yağarsa sonraki gün de yağma ihtimali P(B|A) &gt; P(B) olur.</p>
+<p>Bu durumda hem yarın hem de sonraki gün yağma ihtimali
+P(A ve B) = P(A) * P(B|A)</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=e15d88e7-ab4f-476f-aad3-7f07dc698d9d"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h2 id="1.-Bayes%C3%A7i-Yakla%C5%9F%C4%B1m">1. Bayesçi Yaklaşım</h2><h3 id="Me%C5%9Fhur-kurabiye-problemi">Meşhur kurabiye problemi</h3><p>İki kutu kurabiye aldınız: X kutusu içinde 20 sütlü ve 20 kakaolu var, diğerinde (Y kutusu) ise 10 sütlü ve 30 kakaolu.
+Herhangi bir kutudan sütlü kurabiye alma olasılığını hesaplamak basit: P(A) = A durumu / tüm durumlar
+Mesela Y kutusundan sütlü kurabiye alma ihtimali: P(sütlü) = Sütlü Sayısı /Toplam kurabiye sayısı = 10/40</p>
+<p>Peki rastgele seçtiğiniz bir kurabiyenin sütlü olması durumunda X kutusundan gelme olasılığı nedir?</p>
+<p>Bu soru problemi tersine çevirmek gibidir.</p>
+<p>Bu soruyu BAYES halleder!</p>
+<p>$$ P(A \mid B) = \frac{P(B \mid A)\,P(A)}{P(B)} $$</p>
+<p>P(A|B)  =  P(A) * P(B|A)  / P(B)  ----&gt; A: X kutusu ve B: sütlü kurabiye</p>
+<ul>
+<li>P(A) : X kutusunu seçme ihtimali; 1/2</li>
+<li>P(B) : Toplam sütlü kurabiye çekme olasılığı; 30/80 = 3/8 (her iki kutu için)</li>
+<li>P(B|A): X kutusundan sütlü kurabiye çekme ihtimali; 20/40 = 1/2</li>
+</ul>
+<p>$$ P(A \mid B) = \frac{1/2 \times 1/2}{3/8} = \frac{2}{3} $$</p>
+<p>Yani rastgele bir seçimle sütlü kurabiye alan birinin elindeki kurabiyeyi X kutusundan almış olma ihtimali 2/3. Sayarak da görebilirsiniz: toplam 30 sütlü kurabiye var ve 20'si X kutusunda.</p>
+<p>Diğer kutu için ihtimal kaç sizce?</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c004"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h3 id="Teorem-nereden-geliyor?">Teorem nereden geliyor?</h3><p>İki olayın birlikte gerçekleşme olasılığını iki sırayla yazabiliriz:</p>
+<p>$$ P(H, D) = P(D \mid H)\,P(H) = P(H \mid D)\,P(D) $$</p>
+<p>Son iki ifadeyi eşitleyip $P(D)$'ye bölünce Bayes teoremi çıkar:</p>
+<p>$$ P(H \mid D) = \frac{P(D \mid H)\,P(H)}{P(D)} $$</p>
+<p>Paydadaki $P(D)$, veriyi herhangi bir hipotez altında görme olasılığıdır. Bütün hipotezler üzerinden toplanır: $P(D) = \sum_j P(D \mid H_j)\,P(H_j)$. Görevi, sonsal olasılıkların toplamını 1 yapmaktır.</p>
+<p>$P(D \mid H)$ ile $P(H \mid D)$ aynı şey değildir. "Kuazarların %95'i mavidir" cümlesi, "mavi cisimlerin %95'i kuazardır" anlamına gelmez. İkisi arasındaki farkın ne kadar büyük olabileceğini bir örnekle görelim.</p>
+<h3 id="%C3%96rnek:-kuazar-adaylar%C4%B1n%C4%B1n-ka%C3%A7%C4%B1-ger%C3%A7ek?">Örnek: kuazar adaylarının kaçı gerçek?</h3><p>Nokta gibi görünen kaynaklar arasında renklerine bakarak kuazar arıyoruz. Üç şey bildiğimizi varsayalım:</p>
+<ul>
+<li>Bu parlaklıktaki kaynakların binde biri kuazar.</li>
+<li>Seçim ölçütü kuazarların %95'ini buluyor.</li>
+<li>Aynı ölçüt yıldızların %2'sini de yanlışlıkla seçiyor.</li>
+</ul>
+<p>Bir kaynak ölçüte uydu. Kuazar olma olasılığı nedir? Hesabı bir <strong>Bayes tablosuyla</strong> yapıyoruz: her satır bir hipotez, her sütun teoremin bir terimi.</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c005">
+<div class="input">
+<div class="prompt input_prompt">In [2]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="k">def</span><span class="w"> </span><span class="nf">bayes_tablosu</span><span class="p">(</span><span class="n">sinif</span><span class="p">,</span> <span class="n">onsel</span><span class="p">,</span> <span class="n">olabilirlik</span><span class="p">):</span>
+    <span class="n">tablo</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">({</span><span class="s1">'önsel'</span><span class="p">:</span> <span class="n">onsel</span><span class="p">,</span> <span class="s1">'olabilirlik'</span><span class="p">:</span> <span class="n">olabilirlik</span><span class="p">},</span> <span class="n">index</span><span class="o">=</span><span class="n">sinif</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
+    <span class="n">tablo</span><span class="p">[</span><span class="s1">'çarpım'</span><span class="p">]</span> <span class="o">=</span> <span class="n">tablo</span><span class="p">[</span><span class="s1">'önsel'</span><span class="p">]</span><span class="o">*</span><span class="n">tablo</span><span class="p">[</span><span class="s1">'olabilirlik'</span><span class="p">]</span>
+    <span class="n">tablo</span><span class="p">[</span><span class="s1">'sonsal'</span><span class="p">]</span> <span class="o">=</span> <span class="n">tablo</span><span class="p">[</span><span class="s1">'çarpım'</span><span class="p">]</span><span class="o">/</span><span class="n">tablo</span><span class="p">[</span><span class="s1">'çarpım'</span><span class="p">]</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span>
+    <span class="k">return</span> <span class="n">tablo</span>
+
+<span class="n">sinif</span> <span class="o">=</span> <span class="p">[</span><span class="s1">'kuazar'</span><span class="p">,</span> <span class="s1">'yıldız'</span><span class="p">]</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">bayes_tablosu</span><span class="p">(</span><span class="n">sinif</span><span class="p">,</span> <span class="p">[</span><span class="mf">0.001</span><span class="p">,</span> <span class="mf">0.999</span><span class="p">],</span> <span class="p">[</span><span class="mf">0.95</span><span class="p">,</span> <span class="mf">0.02</span><span class="p">])</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="mi">4</span><span class="p">))</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="output_wrapper">
+<div class="output">
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_subarea output_stream output_stdout output_text">
+<pre>        önsel  olabilirlik  çarpım  sonsal
+kuazar  0.001         0.95   0.001  0.0454
+yıldız  0.999         0.02   0.020  0.9546
+</pre>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c006"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<p>Ölçüte uyan bir kaynağın kuazar olma olasılığı yalnızca <strong>%4,5</strong>. Oysa ölçüt kötü değil. Sayarak düşünmek nedenini gösterir: 100 000 kaynaktan 100'ü kuazardır ve 95'i bulunur. Geri kalan 99 900 yıldızın %2'si, yani 1998'i de listeye girer. Listedeki 2093 adaydan yalnızca 95'i kuazardır.</p>
+<p>Önseli unutup "ölçüt %95 doğru, o hâlde aday %95 kuazar" demeye <strong>taban oranı yanılgısı</strong> denir. Ender cisim arayan herkesin karşısına çıkar: geçiş adayları, süpernova uyarıları, kütleçekim dalgası karşılıkları.</p>
+<h3 id="Yeni-kan%C4%B1t-eklemek">Yeni kanıt eklemek</h3><p>Aynı adayın bir yıl boyunca parlaklığının değiştiğini de görmüş olalım. Kuazarların %80'i bu ölçüde değişir, yıldızların ise %3'ü. Hesaba baştan başlamamız gerekmez: ilk adımın sonsalı, ikinci adımın önseli olur.</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c007">
+<div class="input">
+<div class="prompt input_prompt">In [3]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="n">adim</span> <span class="o">=</span> <span class="p">[(</span><span class="s1">'başlangıç'</span><span class="p">,</span> <span class="mf">0.001</span><span class="p">)]</span>
+<span class="k">for</span> <span class="n">ad</span><span class="p">,</span> <span class="n">L_kuazar</span><span class="p">,</span> <span class="n">L_yildiz</span> <span class="ow">in</span> <span class="p">[(</span><span class="s1">'renk'</span><span class="p">,</span> <span class="mf">0.95</span><span class="p">,</span> <span class="mf">0.02</span><span class="p">),</span> <span class="p">(</span><span class="s1">'değişkenlik'</span><span class="p">,</span> <span class="mf">0.80</span><span class="p">,</span> <span class="mf">0.03</span><span class="p">),</span> <span class="p">(</span><span class="s1">'özhareket sıfır'</span><span class="p">,</span> <span class="mf">0.98</span><span class="p">,</span> <span class="mf">0.10</span><span class="p">)]:</span>
+    <span class="n">p</span> <span class="o">=</span> <span class="n">bayes_tablosu</span><span class="p">(</span><span class="n">sinif</span><span class="p">,</span> <span class="p">[</span><span class="n">adim</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">][</span><span class="mi">1</span><span class="p">],</span> <span class="mi">1</span> <span class="o">-</span> <span class="n">adim</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">][</span><span class="mi">1</span><span class="p">]],</span> <span class="p">[</span><span class="n">L_kuazar</span><span class="p">,</span> <span class="n">L_yildiz</span><span class="p">])[</span><span class="s1">'sonsal'</span><span class="p">]</span><span class="o">.</span><span class="n">iloc</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+    <span class="n">adim</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">ad</span><span class="p">,</span> <span class="n">p</span><span class="p">))</span>
+<span class="k">for</span> <span class="n">ad</span><span class="p">,</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">adim</span><span class="p">:</span> <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">ad</span><span class="si">:</span><span class="s2">20s</span><span class="si">}</span><span class="s2"> P = </span><span class="si">{</span><span class="n">p</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+
+<span class="n">oran</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">logspace</span><span class="p">(</span><span class="o">-</span><span class="mi">5</span><span class="p">,</span> <span class="o">-</span><span class="mf">0.3</span><span class="p">,</span> <span class="mi">200</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">yanlis</span> <span class="ow">in</span> <span class="p">[</span><span class="mf">0.02</span><span class="p">,</span> <span class="mf">0.002</span><span class="p">,</span> <span class="mf">0.0002</span><span class="p">]:</span>
+    <span class="n">plt</span><span class="o">.</span><span class="n">semilogx</span><span class="p">(</span><span class="n">oran</span><span class="p">,</span> <span class="mf">0.95</span><span class="o">*</span><span class="n">oran</span><span class="o">/</span><span class="p">(</span><span class="mf">0.95</span><span class="o">*</span><span class="n">oran</span> <span class="o">+</span> <span class="n">yanlis</span><span class="o">*</span><span class="p">(</span><span class="mi">1</span> <span class="o">-</span> <span class="n">oran</span><span class="p">)),</span> <span class="n">lw</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="sa">f</span><span class="s1">'yanlış seçilen yıldız oranı: </span><span class="si">{</span><span class="n">yanlis</span><span class="si">}</span><span class="s1">'</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">axvline</span><span class="p">(</span><span class="mf">0.001</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="s1">'0.5'</span><span class="p">,</span> <span class="n">ls</span><span class="o">=</span><span class="s1">':'</span><span class="p">);</span> <span class="n">plt</span><span class="o">.</span><span class="n">xlabel</span><span class="p">(</span><span class="s1">'kaynaklar arasında kuazar oranı (önsel)'</span><span class="p">);</span> <span class="n">plt</span><span class="o">.</span><span class="n">ylabel</span><span class="p">(</span><span class="s1">'adayın gerçek olma olasılığı'</span><span class="p">);</span> <span class="n">plt</span><span class="o">.</span><span class="n">legend</span><span class="p">();</span> <span class="n">plt</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="output_wrapper">
+<div class="output">
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_subarea output_stream output_stdout output_text">
+<pre>başlangıç            P = 0.001
+renk                 P = 0.045
+değişkenlik          P = 0.559
+özhareket sıfır      P = 0.926
+</pre>
+</div>
+</div>
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_png output_subarea">
+<img alt="Şekil 1" src="../../../../assets/lessons/bayesian-inference/tr-bayes-theorem-01.png" loading="lazy" data-fig="1"/>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c008"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<p>Üç kanıt birlikte olasılığı binde birden %93'e çıkardı. Kanıtların sırası sonucu değiştirmez, çünkü yalnızca çarpıyoruz. Ama önemli bir koşul var: kanıtlar, sınıf bilindiğinde birbirinden <strong>bağımsız</strong> olmalıdır. Aynı bilgiyi iki kez kullanırsak, örneğin birbirine çok benzeyen iki rengi ayrı kanıt sayarsak, kendimize gereğinden çok güveniriz.</p>
+<p>Grafik başka bir şey daha gösteriyor: ender cisimlerde sonucu iyileştirmenin yolu, daha çok kuazar bulan bir ölçüt değil, <strong>daha az yıldız seçen</strong> bir ölçüttür.</p>
+<h2 id="2.-Bu-y%C4%B1ld%C4%B1z-dev-mi,-c%C3%BCce-mi?">2. Bu yıldız dev mi, cüce mi?</h2><p>Şimdi gerçek yıldızlara geçelim. Rengi $B - V = 1{,}07$ olan turuncu bir yıldız gördük. Yaklaşık 4700 K sıcaklığındaki böyle bir yıldız, Güneş'ten biraz küçük bir <strong>cüce</strong> de olabilir, onun on katı büyüklüğünde bir <strong>dev</strong> de. Renk ikisini ayırmaz. O hâlde ne diyebiliriz?</p>
+<p>HYG kataloğunda ışıma sınıfı bilinen yıldızlardan yararlanalım.</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c009">
+<div class="input">
+<div class="prompt input_prompt">In [4]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="n">yildiz</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">read_csv</span><span class="p">(</span><span class="n">veri</span><span class="p">(</span><span class="s1">'hyg_yildizlar.csv.gz'</span><span class="p">))</span>
+<span class="n">tayf</span> <span class="o">=</span> <span class="n">yildiz</span><span class="o">.</span><span class="n">spect</span><span class="o">.</span><span class="n">fillna</span><span class="p">(</span><span class="s1">''</span><span class="p">)</span>
+<span class="n">yildiz</span><span class="p">[</span><span class="s1">'dev'</span><span class="p">]</span> <span class="o">=</span> <span class="n">tayf</span><span class="o">.</span><span class="n">str</span><span class="o">.</span><span class="n">contains</span><span class="p">(</span><span class="s1">'III'</span><span class="p">)</span>
+<span class="n">yildiz</span><span class="p">[</span><span class="s1">'cuce'</span><span class="p">]</span> <span class="o">=</span> <span class="n">tayf</span><span class="o">.</span><span class="n">str</span><span class="o">.</span><span class="n">contains</span><span class="p">(</span><span class="sa">r</span><span class="s1">'V(?!I)'</span><span class="p">)</span> <span class="o">&amp;</span> <span class="o">~</span><span class="n">tayf</span><span class="o">.</span><span class="n">str</span><span class="o">.</span><span class="n">contains</span><span class="p">(</span><span class="s1">'IV|III'</span><span class="p">)</span>
+<span class="n">sinif</span> <span class="o">=</span> <span class="p">[</span><span class="s1">'dev'</span><span class="p">,</span> <span class="s1">'cüce'</span><span class="p">]</span>
+
+<span class="n">benzer</span> <span class="o">=</span> <span class="n">yildiz</span><span class="p">[</span><span class="n">yildiz</span><span class="o">.</span><span class="n">ci</span><span class="o">.</span><span class="n">between</span><span class="p">(</span><span class="mf">1.02</span><span class="p">,</span> <span class="mf">1.12</span><span class="p">)</span> <span class="o">&amp;</span> <span class="p">(</span><span class="n">yildiz</span><span class="o">.</span><span class="n">dev</span> <span class="o">|</span> <span class="n">yildiz</span><span class="o">.</span><span class="n">cuce</span><span class="p">)]</span>
+<span class="n">orneklem</span> <span class="o">=</span> <span class="p">{</span><span class="s1">'çıplak gözle görülenler (V &lt; 6)'</span><span class="p">:</span> <span class="n">benzer</span><span class="p">[</span><span class="n">benzer</span><span class="o">.</span><span class="n">mag</span> <span class="o">&lt;</span> <span class="mi">6</span><span class="p">],</span>
+            <span class="s2">"Güneş'e 25 pc'ten yakın olanlar"</span><span class="p">:</span> <span class="n">benzer</span><span class="p">[</span><span class="n">benzer</span><span class="o">.</span><span class="n">dist</span> <span class="o">&lt;</span> <span class="mi">25</span><span class="p">]}</span>
+<span class="k">for</span> <span class="n">ad</span><span class="p">,</span> <span class="n">d</span> <span class="ow">in</span> <span class="n">orneklem</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">ad</span><span class="si">:</span><span class="s2">38s</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">d</span><span class="o">.</span><span class="n">dev</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span><span class="si">:</span><span class="s2">3d</span><span class="si">}</span><span class="s2"> dev, </span><span class="si">{</span><span class="n">d</span><span class="o">.</span><span class="n">cuce</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span><span class="si">:</span><span class="s2">3d</span><span class="si">}</span><span class="s2"> cüce   P(dev) = </span><span class="si">{</span><span class="n">d</span><span class="o">.</span><span class="n">dev</span><span class="o">.</span><span class="n">mean</span><span class="p">()</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="output_wrapper">
+<div class="output">
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_subarea output_stream output_stdout output_text">
+<pre>çıplak gözle görülenler (V &lt; 6)       : 305 dev,   7 cüce   P(dev) = 0.98
+Güneş'e 25 pc'ten yakın olanlar       :   4 dev,  60 cüce   P(dev) = 0.06
+</pre>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c010"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<p>Aynı renk, iki zıt yanıt. Çıplak gözle gördüğünüz turuncu yıldız neredeyse kesinlikle bir devdir. Güneş'in komşuları arasından rastgele seçilen turuncu yıldız ise büyük olasılıkla bir cücedir. Devler enderdir, ama çok uzaktan görülebildikleri için parlak yıldız listelerini doldururlar.</p>
+<p>Buradan çıkan ders şudur: <strong>önsel, yıldızı nasıl seçtiğinize bağlıdır.</strong> "Hangi önseli kullanayım?" sorusu çoğu zaman "bu cisim listeme nasıl girdi?" sorusudur.</p>
+<h3 id="%C4%B0kinci-bir-g%C3%B6zlem:-%C3%B6zhareket">İkinci bir gözlem: özhareket</h3><p>Uzaklığı bilmeden de devleri cücelerden ayıracak bir ipucu var. Cüceler sönük olduğundan, gördüklerimiz yakındadır ve gökyüzünde hızlı hareket eder. Bu iki bilgiyi birleştiren niceliğe <strong>indirgenmiş özhareket</strong> denir:</p>
+<p>$$ H_V = V + 5\log_{10}\mu + 5 $$</p>
+<p>Burada $\mu$ yay saniyesi/yıl birimindedir. İki sınıfta $H_V$'nin dağılımını veriden çıkarırsak, elimize sürekli bir gözlem için olabilirlik geçer.</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c011">
+<div class="input">
+<div class="prompt input_prompt">In [5]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="n">mu</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">hypot</span><span class="p">(</span><span class="n">yildiz</span><span class="o">.</span><span class="n">pmra</span><span class="p">,</span> <span class="n">yildiz</span><span class="o">.</span><span class="n">pmdec</span><span class="p">)</span><span class="o">/</span><span class="mi">1000</span>
+<span class="n">yildiz</span><span class="p">[</span><span class="s1">'H'</span><span class="p">]</span> <span class="o">=</span> <span class="n">yildiz</span><span class="o">.</span><span class="n">mag</span> <span class="o">+</span> <span class="mi">5</span><span class="o">*</span><span class="n">np</span><span class="o">.</span><span class="n">log10</span><span class="p">(</span><span class="n">mu</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">mu</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">))</span> <span class="o">+</span> <span class="mi">5</span>
+<span class="n">secim</span> <span class="o">=</span> <span class="n">yildiz</span><span class="p">[</span><span class="n">yildiz</span><span class="o">.</span><span class="n">ci</span><span class="o">.</span><span class="n">between</span><span class="p">(</span><span class="mf">0.95</span><span class="p">,</span> <span class="mf">1.2</span><span class="p">)]</span><span class="o">.</span><span class="n">dropna</span><span class="p">(</span><span class="n">subset</span><span class="o">=</span><span class="p">[</span><span class="s1">'H'</span><span class="p">])</span>
+<span class="n">aralik</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="o">-</span><span class="mi">6</span><span class="p">,</span> <span class="mf">14.1</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">)</span>
+<span class="n">L</span> <span class="o">=</span> <span class="p">{</span><span class="n">s</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">histogram</span><span class="p">(</span><span class="n">secim</span><span class="p">[</span><span class="n">secim</span><span class="p">[</span><span class="n">k</span><span class="p">]]</span><span class="o">.</span><span class="n">H</span><span class="p">,</span> <span class="n">aralik</span><span class="p">,</span> <span class="n">density</span><span class="o">=</span><span class="kc">True</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span> <span class="k">for</span> <span class="n">s</span><span class="p">,</span> <span class="n">k</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">sinif</span><span class="p">,</span> <span class="p">[</span><span class="s1">'dev'</span><span class="p">,</span> <span class="s1">'cuce'</span><span class="p">])}</span>
+
+<span class="n">fig</span><span class="p">,</span> <span class="n">ax</span> <span class="o">=</span> <span class="n">plt</span><span class="o">.</span><span class="n">subplots</span><span class="p">()</span>
+<span class="k">for</span> <span class="n">s</span><span class="p">,</span> <span class="n">renk</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">sinif</span><span class="p">,</span> <span class="p">[</span><span class="s1">'C3'</span><span class="p">,</span> <span class="s1">'C0'</span><span class="p">]):</span> <span class="n">ax</span><span class="o">.</span><span class="n">stairs</span><span class="p">(</span><span class="n">L</span><span class="p">[</span><span class="n">s</span><span class="p">],</span> <span class="n">aralik</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="n">renk</span><span class="p">,</span> <span class="n">fill</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">alpha</span><span class="o">=</span><span class="mf">0.4</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="sa">f</span><span class="s1">'P(H | </span><span class="si">{</span><span class="n">s</span><span class="si">}</span><span class="s1">)'</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">H</span><span class="p">,</span> <span class="n">stil</span> <span class="ow">in</span> <span class="p">[(</span><span class="mf">5.5</span><span class="p">,</span> <span class="s1">':'</span><span class="p">),</span> <span class="p">(</span><span class="mf">8.5</span><span class="p">,</span> <span class="s1">'--'</span><span class="p">),</span> <span class="p">(</span><span class="mf">10.5</span><span class="p">,</span> <span class="s1">'-'</span><span class="p">)]:</span> <span class="n">ax</span><span class="o">.</span><span class="n">axvline</span><span class="p">(</span><span class="n">H</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="s1">'k'</span><span class="p">,</span> <span class="n">ls</span><span class="o">=</span><span class="n">stil</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="sa">f</span><span class="s1">'$H_V$ = </span><span class="si">{</span><span class="n">H</span><span class="si">}</span><span class="s1">'</span><span class="p">)</span>
+<span class="n">ax</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="n">xlabel</span><span class="o">=</span><span class="s1">'$H_V$'</span><span class="p">,</span> <span class="n">ylabel</span><span class="o">=</span><span class="s1">'olasılık yoğunluğu'</span><span class="p">);</span> <span class="n">ax</span><span class="o">.</span><span class="n">legend</span><span class="p">();</span> <span class="n">plt</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="s2">"sonsal P(dev)"</span> <span class="o">+</span> <span class="s2">""</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="sa">f</span><span class="s2">"   H = </span><span class="si">{</span><span class="n">H</span><span class="si">}</span><span class="s2">"</span> <span class="k">for</span> <span class="n">H</span> <span class="ow">in</span> <span class="p">[</span><span class="mf">5.5</span><span class="p">,</span> <span class="mf">8.5</span><span class="p">,</span> <span class="mf">10.5</span><span class="p">]))</span>
+<span class="k">for</span> <span class="n">ad</span><span class="p">,</span> <span class="n">p</span> <span class="ow">in</span> <span class="p">[(</span><span class="s2">"V &lt; 6"</span><span class="p">,</span> <span class="n">orneklem</span><span class="p">[</span><span class="nb">list</span><span class="p">(</span><span class="n">orneklem</span><span class="p">)[</span><span class="mi">0</span><span class="p">]]</span><span class="o">.</span><span class="n">dev</span><span class="o">.</span><span class="n">mean</span><span class="p">()),</span> <span class="p">(</span><span class="s2">"d &lt; 25 pc"</span><span class="p">,</span> <span class="n">orneklem</span><span class="p">[</span><span class="nb">list</span><span class="p">(</span><span class="n">orneklem</span><span class="p">)[</span><span class="mi">1</span><span class="p">]]</span><span class="o">.</span><span class="n">dev</span><span class="o">.</span><span class="n">mean</span><span class="p">()),</span> <span class="p">(</span><span class="s2">"eşit önsel"</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">)]:</span>
+    <span class="n">olasilik</span> <span class="o">=</span> <span class="p">[</span><span class="n">bayes_tablosu</span><span class="p">(</span><span class="n">sinif</span><span class="p">,</span> <span class="p">[</span><span class="n">p</span><span class="p">,</span> <span class="mi">1</span> <span class="o">-</span> <span class="n">p</span><span class="p">],</span> <span class="p">[</span><span class="n">L</span><span class="p">[</span><span class="n">s</span><span class="p">][</span><span class="n">np</span><span class="o">.</span><span class="n">searchsorted</span><span class="p">(</span><span class="n">aralik</span><span class="p">,</span> <span class="n">H</span><span class="p">)</span> <span class="o">-</span> <span class="mi">1</span><span class="p">]</span> <span class="k">for</span> <span class="n">s</span> <span class="ow">in</span> <span class="n">sinif</span><span class="p">])[</span><span class="s1">'sonsal'</span><span class="p">]</span><span class="o">.</span><span class="n">iloc</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="k">for</span> <span class="n">H</span> <span class="ow">in</span> <span class="p">[</span><span class="mf">5.5</span><span class="p">,</span> <span class="mf">8.5</span><span class="p">,</span> <span class="mf">10.5</span><span class="p">]]</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">ad</span><span class="si">:</span><span class="s2">18s</span><span class="si">}</span><span class="s2">"</span> <span class="o">+</span> <span class="s2">""</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">o</span><span class="si">:</span><span class="s2">10.3f</span><span class="si">}</span><span class="s2">"</span> <span class="k">for</span> <span class="n">o</span> <span class="ow">in</span> <span class="n">olasilik</span><span class="p">))</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="output_wrapper">
+<div class="output">
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_png output_subarea">
+<img alt="Şekil 2" src="../../../../assets/lessons/bayesian-inference/tr-bayes-theorem-02.png" loading="lazy" data-fig="2"/>
+</div>
+</div>
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_subarea output_stream output_stdout output_text">
+<pre>sonsal P(dev)   H = 5.5   H = 8.5   H = 10.5
+V &lt; 6                  0.995     0.902     0.169
+d &lt; 25 pc              0.249     0.014     0.000
+eşit önsel             0.833     0.175     0.005
+</pre>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c012"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<p>Tabloyu satır satır okuyalım. $H_V = 5{,}5$ her iki sınıfta da görülebilen bir değerdir; önsel ne diyorsa sonsal da ona yakın kalır. $H_V = 10{,}5$ ise devlerde neredeyse hiç görülmez. Böyle güçlü bir gözlem, V &lt; 6 listesinden gelen yıldızda bile sonucu tersine çevirir.</p>
+<p>Genel kural budur: <strong>veri zayıfsa önsel belirler, veri güçlüyse önselin önemi kalmaz.</strong> Farklı önsellerle aynı sonuca ulaşıyorsanız sonucunuz sağlamdır. Ulaşamıyorsanız, okura önselin sonucu etkilediğini söylemelisiniz.</p>
+<h2 id="3.-Olas%C4%B1l%C4%B1klar-do%C4%9Fru-mu?">3. Olasılıklar doğru mu?</h2><p>"Bu yıldız %80 olasılıkla dev" dediğimizde ne demek istiyoruz? Bu sözü söylediğimiz yıldızların yaklaşık %80'i gerçekten dev olmalıdır. Bunu sınayabiliriz. Yıldızların yarısıyla olabilirlikleri çıkaralım, öteki yarısında her yıldız için sonsalı hesaplayalım. Sonra yıldızları bu olasılığa göre gruplayıp gerçek dev oranına bakalım.</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c013">
+<div class="input">
+<div class="prompt input_prompt">In [6]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="n">rng</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">default_rng</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span>                        <span class="c1"># herkes aynı rastgele sayıları görsün</span>
+<span class="n">d</span> <span class="o">=</span> <span class="n">secim</span><span class="p">[(</span><span class="n">secim</span><span class="o">.</span><span class="n">dev</span> <span class="o">|</span> <span class="n">secim</span><span class="o">.</span><span class="n">cuce</span><span class="p">)</span> <span class="o">&amp;</span> <span class="n">secim</span><span class="o">.</span><span class="n">H</span><span class="o">.</span><span class="n">between</span><span class="p">(</span><span class="o">-</span><span class="mi">6</span><span class="p">,</span> <span class="mi">14</span><span class="p">)]</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
+<span class="n">egitim</span> <span class="o">=</span> <span class="n">rng</span><span class="o">.</span><span class="n">random</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">d</span><span class="p">))</span> <span class="o">&lt;</span> <span class="mf">0.5</span>
+<span class="n">aralik2</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="o">-</span><span class="mi">6</span><span class="p">,</span> <span class="mf">14.1</span><span class="p">,</span> <span class="mf">2.0</span><span class="p">)</span>
+<span class="n">say</span> <span class="o">=</span> <span class="p">{</span><span class="n">k</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">histogram</span><span class="p">(</span><span class="n">d</span><span class="p">[</span><span class="n">egitim</span> <span class="o">&amp;</span> <span class="n">d</span><span class="p">[</span><span class="n">k</span><span class="p">]]</span><span class="o">.</span><span class="n">H</span><span class="p">,</span> <span class="n">aralik2</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span> <span class="o">+</span> <span class="mf">0.5</span> <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="p">[</span><span class="s1">'dev'</span><span class="p">,</span> <span class="s1">'cuce'</span><span class="p">]}</span>       <span class="c1"># +0.5: boş aralık sıfır olasılık demek değildir</span>
+<span class="n">test</span> <span class="o">=</span> <span class="n">d</span><span class="p">[</span><span class="o">~</span><span class="n">egitim</span><span class="p">];</span> <span class="n">j</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">digitize</span><span class="p">(</span><span class="n">test</span><span class="o">.</span><span class="n">H</span><span class="p">,</span> <span class="n">aralik2</span><span class="p">)</span> <span class="o">-</span> <span class="mi">1</span>
+<span class="n">c_dev</span> <span class="o">=</span> <span class="n">say</span><span class="p">[</span><span class="s1">'dev'</span><span class="p">][</span><span class="n">j</span><span class="p">]</span><span class="o">/</span><span class="n">say</span><span class="p">[</span><span class="s1">'dev'</span><span class="p">]</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span><span class="o">*</span><span class="n">d</span><span class="p">[</span><span class="n">egitim</span><span class="p">]</span><span class="o">.</span><span class="n">dev</span><span class="o">.</span><span class="n">mean</span><span class="p">()</span>
+<span class="n">c_cuce</span> <span class="o">=</span> <span class="n">say</span><span class="p">[</span><span class="s1">'cuce'</span><span class="p">][</span><span class="n">j</span><span class="p">]</span><span class="o">/</span><span class="n">say</span><span class="p">[</span><span class="s1">'cuce'</span><span class="p">]</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span><span class="o">*</span><span class="n">d</span><span class="p">[</span><span class="n">egitim</span><span class="p">]</span><span class="o">.</span><span class="n">cuce</span><span class="o">.</span><span class="n">mean</span><span class="p">()</span>
+<span class="n">P</span> <span class="o">=</span> <span class="n">c_dev</span><span class="o">/</span><span class="p">(</span><span class="n">c_dev</span> <span class="o">+</span> <span class="n">c_cuce</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"hesaplanan P(dev)   yıldız sayısı   ortalama P   gerçek dev oranı"</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">a</span><span class="p">,</span> <span class="n">b</span> <span class="ow">in</span> <span class="p">[(</span><span class="mi">0</span><span class="p">,</span> <span class="mf">0.2</span><span class="p">),</span> <span class="p">(</span><span class="mf">0.2</span><span class="p">,</span> <span class="mf">0.8</span><span class="p">),</span> <span class="p">(</span><span class="mf">0.8</span><span class="p">,</span> <span class="mf">0.97</span><span class="p">),</span> <span class="p">(</span><span class="mf">0.97</span><span class="p">,</span> <span class="mf">1.01</span><span class="p">)]:</span>
+    <span class="n">k</span> <span class="o">=</span> <span class="p">(</span><span class="n">P</span> <span class="o">&gt;=</span> <span class="n">a</span><span class="p">)</span> <span class="o">&amp;</span> <span class="p">(</span><span class="n">P</span> <span class="o">&lt;</span> <span class="n">b</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">k</span><span class="o">.</span><span class="n">sum</span><span class="p">():</span> <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"   </span><span class="si">{</span><span class="n">a</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2"> – </span><span class="si">{</span><span class="nb">min</span><span class="p">(</span><span class="n">b</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">)</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">   </span><span class="si">{</span><span class="n">k</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span><span class="si">:</span><span class="s2">12d</span><span class="si">}</span><span class="s2">   </span><span class="si">{</span><span class="n">P</span><span class="p">[</span><span class="n">k</span><span class="p">]</span><span class="o">.</span><span class="n">mean</span><span class="p">()</span><span class="si">:</span><span class="s2">12.2f</span><span class="si">}</span><span class="s2">   </span><span class="si">{</span><span class="n">test</span><span class="o">.</span><span class="n">dev</span><span class="p">[</span><span class="n">k</span><span class="p">]</span><span class="o">.</span><span class="n">mean</span><span class="p">()</span><span class="si">:</span><span class="s2">14.2f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="output_wrapper">
+<div class="output">
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_subarea output_stream output_stdout output_text">
+<pre>hesaplanan P(dev)   yıldız sayısı   ortalama P   gerçek dev oranı
+   0.00 – 0.20            204           0.07             0.04
+   0.20 – 0.80            161           0.57             0.53
+   0.80 – 0.97           1004           0.95             0.95
+   0.97 – 1.00           3221           0.98             0.99
+</pre>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c014"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<p>İlk grupta ortalama olasılık ile gerçek oran birbirine yakın; ötekilerde neredeyse aynı. Böyle olasılıklara <strong>kalibre edilmiş</strong> denir. Bu sonuç, sınadığımız yıldızlar aynı katalogdan geldiği için böyle iyi çıktı. Önseli HYG kataloğunun bütününden alıp Güneş'in komşularına uygulasaydık kalibrasyon bozulurdu.</p>
+<p>Koddaki küçük bir ayrıntıya da dikkat edin: her aralığa 0,5 ekledik. Bir aralıkta hiç dev görmemiş olmamız, orada dev bulunamayacağı anlamına gelmez. Olasılığı sıfır yazarsak hiçbir kanıt onu artıramaz, çünkü sıfırla çarpıyoruz. Aynı nedenle önsele de ancak gerçekten olanaksız durumlar için sıfır yazılır.</p>
+<h2 id="4.-%C3%96zet">4. Özet</h2><ol>
+<li>Bayes teoremi önseli olabilirlikle çarpar ve sonucu toplamı 1 olacak biçimde ölçekler.</li>
+<li>$P(D \mid H)$ ile $P(H \mid D)$'yi karıştırmayın. Ender cisimlerde aradaki fark çok büyüktür.</li>
+<li>Bir adımın sonsalı, sonraki adımın önselidir. Kanıtlar sınıf içinde bağımsız olmalıdır.</li>
+<li>Önsel, cismin listenize nasıl girdiğini yansıtmalıdır.</li>
+<li>Veri güçlendikçe önselin etkisi azalır. Sonucu farklı önsellerle sınayın.</li>
+</ol>
+<p>Bu derste hipotezler sayılıydı: kuazar ya da yıldız, dev ya da cüce. Uzaklık, kütle ya da dönem gibi sürekli niceliklerde aynı teoremi kullanırız; tablo satırlarının yerini bir eğri alır.</p>
+<h2 id="5.-Al%C4%B1%C5%9Ft%C4%B1rmalar">5. Alıştırmalar</h2><ol>
+<li>Kuazar örneğinde yanlış seçilen yıldız oranını %2'den %0,2'ye indirin. Adayların kaçı gerçek olur? Aynı kazancı tamlığı artırarak elde edebilir misiniz?</li>
+<li>Kanıtların sırasını değiştirin: önce özhareket, sonra değişkenlik, en son renk. Ara adımlar ve son sonuç nasıl değişiyor?</li>
+<li>Üçüncü bir hipotez ekleyin: nokta gibi görünen gökadalar. Önselini binde 5, ölçüte uyma olasılığını %10 alın. Kuazar olma olasılığı ne olur?</li>
+<li>İkinci bölümdeki çözümlemeyi $B - V \approx 0{,}65$ olan, Güneş renginde yıldızlarla yineleyin. Önselin etkisi neden daha az?</li>
+<li>Üçüncü bölümde önsel olarak 25 parsek içindeki dev oranını kullanın. Kalibrasyon tablosu nasıl bozuluyor?</li>
+<li><em>(Araştırma)</em> Bir ötegezegen geçiş taramasında, bulunan sinyallerin yanlış alarm oranı nasıl belirlenir? Buradaki önsel hangi bilgiden gelir?</li>
+</ol>
+<h2 id="Veri-kaynaklar%C4%B1-ve-kaynak%C3%A7a">Veri kaynakları ve kaynakça</h2><ul>
+<li><strong>Yıldızlar</strong> (<code>hyg_yildizlar.csv.gz</code>): <a href="https://github.com/astronexus/HYG-Database">HYG Database v4.1</a>, D. Nash, CC BY-SA 4.0; paralakslar ve özhareketler: van Leeuwen, F. 2007, <em>A&amp;A</em>, 474, 653, <a href="https://doi.org/10.1051/0004-6361:20078357">doi:10.1051/0004-6361:20078357</a>.</li>
+<li>Kuazar örneğindeki oranlar bu ders için seçilmiş yuvarlak sayılardır.</li>
+<li>Bayes, T. 1763, <em>Phil. Trans. R. Soc.</em>, 53, 370, <a href="https://doi.org/10.1098/rstl.1763.0053">doi:10.1098/rstl.1763.0053</a>.</li>
+</ul>
+</div>
+</div>
+</div>
+
+</article><div id="article-nav" class="article-nav"></div></main><div id="site-footer"></div>
+<script src="../../../../assets/catalog.js"></script><script src="../../../../assets/site.js"></script>
+<script>window.MathJax={tex:{inlineMath:[["$","$"]],displayMath:[["$$","$$"]]}};</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js" async></script></body></html>

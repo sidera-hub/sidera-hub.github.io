@@ -1,0 +1,408 @@
+<!doctype html>
+<!-- Bu sayfayı tools/build_bayesian_inference.py üretir; elle değiştirmeyin. / Generated file; do not edit by hand. -->
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#101c30">
+<meta name="description" content="From boxes of cookies to quasar candidates: how much should a new observation change what you know?"><title>Bayes&#x27; Theorem | SIDERA</title>
+<link rel="canonical" href="https://sidera-hub.github.io/courses/bayesian-inference/bayes-theorem/"><link rel="alternate" hreflang="tr" href="https://sidera-hub.github.io/tr/courses/bayesian-inference/bayes-theorem/">
+<link rel="icon" href="../../../assets/favicon.png" type="image/png"><link rel="stylesheet" href="../../../assets/style.css"><link rel="stylesheet" href="../../../assets/notebook.css"></head>
+<body data-lang="en" data-root="../../../" data-page="article" data-course="bayesian-inference" data-lesson="bayes-theorem" data-path="courses/bayesian-inference/bayes-theorem/">
+<a class="skip" href="#main">Skip to content</a><div id="site-header"></div>
+<main id="main" class="wrap article-page" tabindex="-1">
+<article class="article notebook">
+<p class="eyebrow">Bayesian Inference and MCMC</p>
+<div class="buttons lesson-actions"><a class="btn primary" href="https://colab.research.google.com/github/sidera-hub/sidera-hub.github.io/blob/main/materials/bayesian-inference/en/01_Bayes_Theorem.ipynb" target="_blank" rel="noopener">Open in Colab</a><a class="btn" href="../../../materials/bayesian-inference/en/01_Bayes_Theorem.ipynb" download>Download notebook (.ipynb)</a><a class="btn" href="https://github.com/sidera-hub/sidera-hub.github.io/blob/main/materials/bayesian-inference/DATA_SOURCES.md" target="_blank" rel="noopener">Data sources</a><a class="btn" href="https://github.com/sidera-hub/sidera-hub.github.io/blob/main/materials/bayesian-inference/en/01_Bayes_Theorem.ipynb" target="_blank" rel="noopener">View on GitHub</a></div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c001"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h1 id="Bayes'-Theorem">Bayes' Theorem</h1><p><strong>Bayesian Inference and MCMC</strong> · Dr. N. Filiz Ak, Erciyes University</p>
+<p><strong>The question of this lesson:</strong> <em>I have made an observation. How much should it change what I already knew?</em></p>
+<p>We never make an observation without knowing anything beforehand. We know roughly which objects are common in a region of the sky and which are rare. Bayes' theorem is the rule for combining this prior knowledge with the new observation.</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th>Term</th>
+<th>The question it answers</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Prior</strong> $P(H)$</td>
+<td>How probable was the hypothesis before the observation?</td>
+</tr>
+<tr>
+<td><strong>Likelihood</strong> $P(D \mid H)$</td>
+<td>If the hypothesis is true, what is the probability of seeing these data?</td>
+</tr>
+<tr>
+<td><strong>Posterior</strong> $P(H \mid D)$</td>
+<td>How probable is the hypothesis after seeing the data?</td>
+</tr>
+</tbody>
+</table></div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c002"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<nav class="toc" aria-label="In this lesson"><strong>In this lesson</strong><ol><li><a href="#Preparation">Preparation</a></li><li><a href="#0.-Reminders-about-probability">0. Reminders about probability</a></li><li><a href="#1.-The-Bayesian-approach">1. The Bayesian approach</a></li><li><a href="#2.-Is-this-star-a-giant-or-a-dwarf?">2. Is this star a giant or a dwarf?</a></li><li><a href="#3.-Are-the-probabilities-correct?">3. Are the probabilities correct?</a></li><li><a href="#4.-Summary">4. Summary</a></li><li><a href="#5.-Exercises">5. Exercises</a></li><li><a href="#Data-sources-and-references">Data sources and references</a></li></ol></nav><h2 id="Preparation">Preparation</h2><p>This cell finds the data of the lesson and sets the plot style. Run it once, first.</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c003">
+<div class="input">
+<div class="prompt input_prompt">In [1]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="c1"># Course data: if a file is not on your computer, it is downloaded once from the SIDERA site</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">urllib.request</span><span class="w"> </span><span class="kn">import</span> <span class="n">urlretrieve</span>
+
+<span class="n">DATA</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="s1">'../veri'</span><span class="p">)</span> <span class="k">if</span> <span class="n">Path</span><span class="p">(</span><span class="s1">'../veri'</span><span class="p">)</span><span class="o">.</span><span class="n">exists</span><span class="p">()</span> <span class="k">else</span> <span class="n">Path</span><span class="p">(</span><span class="s1">'veri'</span><span class="p">)</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">data_file</span><span class="p">(</span><span class="n">name</span><span class="p">):</span>
+    <span class="n">path</span> <span class="o">=</span> <span class="n">DATA</span> <span class="o">/</span> <span class="n">name</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">path</span><span class="o">.</span><span class="n">exists</span><span class="p">():</span>
+        <span class="n">path</span><span class="o">.</span><span class="n">parent</span><span class="o">.</span><span class="n">mkdir</span><span class="p">(</span><span class="n">parents</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">exist_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+        <span class="n">urlretrieve</span><span class="p">(</span><span class="s1">'https://sidera-hub.github.io/materials/bayesian-inference/veri/'</span> <span class="o">+</span> <span class="n">name</span><span class="p">,</span> <span class="n">path</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">path</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">matplotlib.pyplot</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">plt</span>
+
+<span class="n">plt</span><span class="o">.</span><span class="n">rcParams</span><span class="o">.</span><span class="n">update</span><span class="p">({</span><span class="s1">'figure.figsize'</span><span class="p">:</span> <span class="p">(</span><span class="mf">8.5</span><span class="p">,</span> <span class="mf">4.6</span><span class="p">),</span> <span class="s1">'axes.grid'</span><span class="p">:</span> <span class="kc">True</span><span class="p">,</span> <span class="s1">'grid.alpha'</span><span class="p">:</span> <span class="mf">0.3</span><span class="p">,</span> <span class="s1">'font.size'</span><span class="p">:</span> <span class="mi">11</span><span class="p">,</span>
+                     <span class="s1">'axes.spines.top'</span><span class="p">:</span> <span class="kc">False</span><span class="p">,</span> <span class="s1">'axes.spines.right'</span><span class="p">:</span> <span class="kc">False</span><span class="p">})</span>
+</pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=f5158447-5d6a-4384-97cc-18b26e5cd4c9"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h2 id="0.-Reminders-about-probability">0. Reminders about probability</h2><ul>
+<li><p><strong>Simple probability:</strong> in its simplest form, the probability of an event A is written P(A).</p>
+<p>P(A) = number of cases with A / number of all cases</p>
+<p>For example, the probability that a die shows 6 is P(6) = 1/6.</p>
+</li>
+<li><p><strong>Independent events:</strong> the probability that two <strong>independent</strong> events happen together is found by multiplying.</p>
+<p>For example, with two dice, the probability that both show 6:</p>
+<p>P(A and B) = P(A) × P(B) = 1/6 × 1/6 = 1/36</p>
+</li>
+<li><p><strong>Conditional probability:</strong> if the probability of an event depends on a condition, we write P(A|B): the probability of A given that B has happened.</p>
+<p>Example: we toss two coins and the first one is heads. The probability that the second is also heads:</p>
+<p>P(A|B) = P(A) = 1/2</p>
+<p>For two independent coins the condition makes no difference. One coin does not change its result according to what the other one shows.</p>
+</li>
+<li><p><strong>Probability of dependent events:</strong> events are not always independent! For example, if it rained on one day, it is more likely to rain on the next day.</p>
+<p>Example: the probability of rain on the first day is P(A) = 1/2.</p>
+<p>The probability of rain on the second day is also P(B) = 1/2.</p>
+<p>Is the probability of rain on both days 0.25?</p>
+<p>In fact, if it rains on the first day, rain on the second day becomes more likely: P(B|A) &gt; P(B).</p>
+<p>So the probability of rain on both days is</p>
+<p>P(A and B) = P(A) × P(B|A)</p>
+<p>and this is larger than 0.25.</p>
+</li>
+</ul>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=e15d88e7-ab4f-476f-aad3-7f07dc698d9d"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h2 id="1.-The-Bayesian-approach">1. The Bayesian approach</h2><h3 id="The-famous-cookie-problem">The famous cookie problem</h3><p>You bought two boxes of cookies. Box X holds 20 vanilla and 20 chocolate cookies; the other one, box Y, holds 10 vanilla and 30 chocolate.</p>
+<p>The probability of drawing a vanilla cookie from a given box is easy to calculate. For box Y, for example: P(vanilla) = number of vanilla cookies / number of all cookies = 10/40.</p>
+<p>Now you pick a box at random, draw a cookie, and it is vanilla. What is the probability that it came from box X?</p>
+<p>This question turns the problem around, and Bayes' theorem answers it:</p>
+<p>$$ P(A \mid B) = \frac{P(B \mid A)\,P(A)}{P(B)} $$</p>
+<p>Here A is "the box is X" and B is "the cookie is vanilla".</p>
+<ul>
+<li>P(A): the probability of picking box X; 1/2</li>
+<li>P(B|A): the probability of drawing a vanilla cookie from box X; 20/40 = 1/2</li>
+<li>P(B): the probability of drawing a vanilla cookie from either box; 30/80 = 3/8</li>
+</ul>
+<p>$$ P(A \mid B) = \frac{1/2 \times 1/2}{3/8} = \frac{2}{3} $$</p>
+<p>So if you drew a vanilla cookie, the probability that it came from box X is 2/3. You can check this by counting: there are 30 vanilla cookies in total, and 20 of them are in box X.</p>
+<p>What do you think the probability is for the other box?</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c004"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h3 id="Where-does-the-theorem-come-from?">Where does the theorem come from?</h3><p>We can write the probability of two events happening together in two orders:</p>
+<p>$$ P(H, D) = P(D \mid H)\,P(H) = P(H \mid D)\,P(D) $$</p>
+<p>Setting the last two expressions equal and dividing by $P(D)$ gives Bayes' theorem:</p>
+<p>$$ P(H \mid D) = \frac{P(D \mid H)\,P(H)}{P(D)} $$</p>
+<p>The $P(D)$ in the denominator is the probability of seeing the data under any hypothesis. It is a sum over all hypotheses: $P(D) = \sum_j P(D \mid H_j)\,P(H_j)$. Its role is to make the posterior probabilities add up to 1.</p>
+<p>$P(D \mid H)$ and $P(H \mid D)$ are not the same thing. The sentence "95% of quasars are blue" does not mean "95% of blue objects are quasars". Let us see with an example how large the difference between them can be.</p>
+<h3 id="Example:-how-many-of-the-quasar-candidates-are-real?">Example: how many of the quasar candidates are real?</h3><p>We search for quasars among point-like sources by looking at their colours. Suppose we know three things:</p>
+<ul>
+<li>One in a thousand sources of this brightness is a quasar.</li>
+<li>The selection criterion finds 95% of the quasars.</li>
+<li>The same criterion also selects 2% of the stars by mistake.</li>
+</ul>
+<p>A source satisfies the criterion. What is the probability that it is a quasar? We do the calculation with a <strong>Bayes table</strong>: each row is a hypothesis, and each column is a term of the theorem.</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c005">
+<div class="input">
+<div class="prompt input_prompt">In [2]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="k">def</span><span class="w"> </span><span class="nf">bayes_table</span><span class="p">(</span><span class="n">classes</span><span class="p">,</span> <span class="n">prior</span><span class="p">,</span> <span class="n">likelihood</span><span class="p">):</span>
+    <span class="n">table</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">({</span><span class="s1">'prior'</span><span class="p">:</span> <span class="n">prior</span><span class="p">,</span> <span class="s1">'likelihood'</span><span class="p">:</span> <span class="n">likelihood</span><span class="p">},</span> <span class="n">index</span><span class="o">=</span><span class="n">classes</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
+    <span class="n">table</span><span class="p">[</span><span class="s1">'product'</span><span class="p">]</span> <span class="o">=</span> <span class="n">table</span><span class="p">[</span><span class="s1">'prior'</span><span class="p">]</span><span class="o">*</span><span class="n">table</span><span class="p">[</span><span class="s1">'likelihood'</span><span class="p">]</span>
+    <span class="n">table</span><span class="p">[</span><span class="s1">'posterior'</span><span class="p">]</span> <span class="o">=</span> <span class="n">table</span><span class="p">[</span><span class="s1">'product'</span><span class="p">]</span><span class="o">/</span><span class="n">table</span><span class="p">[</span><span class="s1">'product'</span><span class="p">]</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span>
+    <span class="k">return</span> <span class="n">table</span>
+
+<span class="n">classes</span> <span class="o">=</span> <span class="p">[</span><span class="s1">'quasar'</span><span class="p">,</span> <span class="s1">'star'</span><span class="p">]</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">bayes_table</span><span class="p">(</span><span class="n">classes</span><span class="p">,</span> <span class="p">[</span><span class="mf">0.001</span><span class="p">,</span> <span class="mf">0.999</span><span class="p">],</span> <span class="p">[</span><span class="mf">0.95</span><span class="p">,</span> <span class="mf">0.02</span><span class="p">])</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="mi">4</span><span class="p">))</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="output_wrapper">
+<div class="output">
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_subarea output_stream output_stdout output_text">
+<pre>        prior  likelihood  product  posterior
+quasar  0.001        0.95    0.001     0.0454
+star    0.999        0.02    0.020     0.9546
+</pre>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c006"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<p>The probability that a source satisfying the criterion is a quasar is only <strong>4.5%</strong>. Yet the criterion is not bad. Counting shows why: of 100 000 sources 100 are quasars, and 95 of them are found. Of the remaining 99 900 stars 2%, that is 1998, also enter the list. Only 95 of the 2093 candidates in the list are quasars.</p>
+<p>Forgetting the prior and saying "the criterion is 95% correct, so the candidate is a quasar with 95% probability" is called the <strong>base-rate fallacy</strong>. Everyone who searches for rare objects meets it: transit candidates, supernova alerts, counterparts of gravitational waves.</p>
+<h3 id="Adding-new-evidence">Adding new evidence</h3><p>Suppose we also saw that the brightness of the same candidate changed over a year. 80% of quasars vary by this much, but only 3% of stars. We do not need to start the calculation again: the posterior of the first step becomes the prior of the second.</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c007">
+<div class="input">
+<div class="prompt input_prompt">In [3]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="n">step</span> <span class="o">=</span> <span class="p">[(</span><span class="s1">'start'</span><span class="p">,</span> <span class="mf">0.001</span><span class="p">)]</span>
+<span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">L_kuazar</span><span class="p">,</span> <span class="n">L_yildiz</span> <span class="ow">in</span> <span class="p">[(</span><span class="s1">'colour'</span><span class="p">,</span> <span class="mf">0.95</span><span class="p">,</span> <span class="mf">0.02</span><span class="p">),</span> <span class="p">(</span><span class="s1">'variability'</span><span class="p">,</span> <span class="mf">0.80</span><span class="p">,</span> <span class="mf">0.03</span><span class="p">),</span> <span class="p">(</span><span class="s1">'no proper motion'</span><span class="p">,</span> <span class="mf">0.98</span><span class="p">,</span> <span class="mf">0.10</span><span class="p">)]:</span>
+    <span class="n">p</span> <span class="o">=</span> <span class="n">bayes_table</span><span class="p">(</span><span class="n">classes</span><span class="p">,</span> <span class="p">[</span><span class="n">step</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">][</span><span class="mi">1</span><span class="p">],</span> <span class="mi">1</span> <span class="o">-</span> <span class="n">step</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">][</span><span class="mi">1</span><span class="p">]],</span> <span class="p">[</span><span class="n">L_kuazar</span><span class="p">,</span> <span class="n">L_yildiz</span><span class="p">])[</span><span class="s1">'posterior'</span><span class="p">]</span><span class="o">.</span><span class="n">iloc</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+    <span class="n">step</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">name</span><span class="p">,</span> <span class="n">p</span><span class="p">))</span>
+<span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">step</span><span class="p">:</span> <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">:</span><span class="s2">20s</span><span class="si">}</span><span class="s2"> P = </span><span class="si">{</span><span class="n">p</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+
+<span class="n">rate</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">logspace</span><span class="p">(</span><span class="o">-</span><span class="mi">5</span><span class="p">,</span> <span class="o">-</span><span class="mf">0.3</span><span class="p">,</span> <span class="mi">200</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">yanlis</span> <span class="ow">in</span> <span class="p">[</span><span class="mf">0.02</span><span class="p">,</span> <span class="mf">0.002</span><span class="p">,</span> <span class="mf">0.0002</span><span class="p">]:</span>
+    <span class="n">plt</span><span class="o">.</span><span class="n">semilogx</span><span class="p">(</span><span class="n">rate</span><span class="p">,</span> <span class="mf">0.95</span><span class="o">*</span><span class="n">rate</span><span class="o">/</span><span class="p">(</span><span class="mf">0.95</span><span class="o">*</span><span class="n">rate</span> <span class="o">+</span> <span class="n">yanlis</span><span class="o">*</span><span class="p">(</span><span class="mi">1</span> <span class="o">-</span> <span class="n">rate</span><span class="p">)),</span> <span class="n">lw</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="sa">f</span><span class="s1">'fraction of stars selected by mistake: </span><span class="si">{</span><span class="n">yanlis</span><span class="si">}</span><span class="s1">'</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">axvline</span><span class="p">(</span><span class="mf">0.001</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="s1">'0.5'</span><span class="p">,</span> <span class="n">ls</span><span class="o">=</span><span class="s1">':'</span><span class="p">);</span> <span class="n">plt</span><span class="o">.</span><span class="n">xlabel</span><span class="p">(</span><span class="s1">'fraction of quasars among the sources (prior)'</span><span class="p">);</span> <span class="n">plt</span><span class="o">.</span><span class="n">ylabel</span><span class="p">(</span><span class="s1">'probability that a candidate is real'</span><span class="p">);</span> <span class="n">plt</span><span class="o">.</span><span class="n">legend</span><span class="p">();</span> <span class="n">plt</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="output_wrapper">
+<div class="output">
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_subarea output_stream output_stdout output_text">
+<pre>start                P = 0.001
+colour               P = 0.045
+variability          P = 0.559
+no proper motion     P = 0.926
+</pre>
+</div>
+</div>
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_png output_subarea">
+<img alt="Figure 1" src="../../../assets/lessons/bayesian-inference/en-bayes-theorem-01.png" loading="lazy" data-fig="1"/>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c008"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<p>Together the three pieces of evidence raised the probability from one in a thousand to 93%. The order of the evidence does not change the result, because we only multiply. But there is an important condition: once the class is known, the pieces of evidence must be <strong>independent</strong> of each other. If we use the same information twice, for example by counting two very similar colours as separate evidence, we become more confident than we should.</p>
+<p>The plot shows something else: for rare objects, the way to improve the result is not a criterion that finds more quasars but one that <strong>selects fewer stars</strong>.</p>
+<h2 id="2.-Is-this-star-a-giant-or-a-dwarf?">2. Is this star a giant or a dwarf?</h2><p>Now let us turn to real stars. We have seen an orange star with the colour $B - V = 1.07$. Such a star, with a temperature of about 4700 K, can be a <strong>dwarf</strong> slightly smaller than the Sun or a <strong>giant</strong> ten times larger. The colour does not separate them. So what can we say?</p>
+<p>We will use the stars of known luminosity class in the HYG catalogue.</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c009">
+<div class="input">
+<div class="prompt input_prompt">In [4]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="n">stars</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">read_csv</span><span class="p">(</span><span class="n">data_file</span><span class="p">(</span><span class="s1">'hyg_yildizlar.csv.gz'</span><span class="p">))</span>
+<span class="n">tayf</span> <span class="o">=</span> <span class="n">stars</span><span class="o">.</span><span class="n">spect</span><span class="o">.</span><span class="n">fillna</span><span class="p">(</span><span class="s1">''</span><span class="p">)</span>
+<span class="n">stars</span><span class="p">[</span><span class="s1">'giants'</span><span class="p">]</span> <span class="o">=</span> <span class="n">tayf</span><span class="o">.</span><span class="n">str</span><span class="o">.</span><span class="n">contains</span><span class="p">(</span><span class="s1">'III'</span><span class="p">)</span>
+<span class="n">stars</span><span class="p">[</span><span class="s1">'dwarfs'</span><span class="p">]</span> <span class="o">=</span> <span class="n">tayf</span><span class="o">.</span><span class="n">str</span><span class="o">.</span><span class="n">contains</span><span class="p">(</span><span class="sa">r</span><span class="s1">'V(?!I)'</span><span class="p">)</span> <span class="o">&amp;</span> <span class="o">~</span><span class="n">tayf</span><span class="o">.</span><span class="n">str</span><span class="o">.</span><span class="n">contains</span><span class="p">(</span><span class="s1">'IV|III'</span><span class="p">)</span>
+<span class="n">classes</span> <span class="o">=</span> <span class="p">[</span><span class="s1">'giant'</span><span class="p">,</span> <span class="s1">'dwarf'</span><span class="p">]</span>
+
+<span class="n">benzer</span> <span class="o">=</span> <span class="n">stars</span><span class="p">[</span><span class="n">stars</span><span class="o">.</span><span class="n">ci</span><span class="o">.</span><span class="n">between</span><span class="p">(</span><span class="mf">1.02</span><span class="p">,</span> <span class="mf">1.12</span><span class="p">)</span> <span class="o">&amp;</span> <span class="p">(</span><span class="n">stars</span><span class="o">.</span><span class="n">giants</span> <span class="o">|</span> <span class="n">stars</span><span class="o">.</span><span class="n">dwarfs</span><span class="p">)]</span>
+<span class="n">sample</span> <span class="o">=</span> <span class="p">{</span><span class="s1">'visible to the naked eye (V &lt; 6)'</span><span class="p">:</span> <span class="n">benzer</span><span class="p">[</span><span class="n">benzer</span><span class="o">.</span><span class="n">mag</span> <span class="o">&lt;</span> <span class="mi">6</span><span class="p">],</span>
+            <span class="s2">"closer than 25 pc to the Sun"</span><span class="p">:</span> <span class="n">benzer</span><span class="p">[</span><span class="n">benzer</span><span class="o">.</span><span class="n">dist</span> <span class="o">&lt;</span> <span class="mi">25</span><span class="p">]}</span>
+<span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">d</span> <span class="ow">in</span> <span class="n">sample</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">:</span><span class="s2">38s</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">d</span><span class="o">.</span><span class="n">giants</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span><span class="si">:</span><span class="s2">3d</span><span class="si">}</span><span class="s2"> giants, </span><span class="si">{</span><span class="n">d</span><span class="o">.</span><span class="n">dwarfs</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span><span class="si">:</span><span class="s2">3d</span><span class="si">}</span><span class="s2"> dwarfs   P(giant) = </span><span class="si">{</span><span class="n">d</span><span class="o">.</span><span class="n">giants</span><span class="o">.</span><span class="n">mean</span><span class="p">()</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="output_wrapper">
+<div class="output">
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_subarea output_stream output_stdout output_text">
+<pre>visible to the naked eye (V &lt; 6)      : 305 giants,   7 dwarfs   P(giant) = 0.98
+closer than 25 pc to the Sun          :   4 giants,  60 dwarfs   P(giant) = 0.06
+</pre>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c010"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<p>The same colour, two opposite answers. An orange star that you see with the naked eye is almost certainly a giant. An orange star chosen at random among the neighbours of the Sun is most probably a dwarf. Giants are rare, but they fill the lists of bright stars because they can be seen from very far away.</p>
+<p>The lesson is this: <strong>the prior depends on how you selected the star.</strong> The question "which prior should I use?" is very often the question "how did this object enter my list?".</p>
+<h3 id="A-second-observation:-proper-motion">A second observation: proper motion</h3><p>There is a clue that separates giants from dwarfs even without knowing the distance. Because dwarfs are faint, the ones we see are nearby, and they move quickly on the sky. The quantity that combines these two pieces of information is called the <strong>reduced proper motion</strong>:</p>
+<p>$$ H_V = V + 5\log_{10}\mu + 5 $$</p>
+<p>Here $\mu$ is in arcseconds per year. If we obtain the distribution of $H_V$ in the two classes from the data, we have a likelihood for a continuous observation.</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c011">
+<div class="input">
+<div class="prompt input_prompt">In [5]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="n">mu</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">hypot</span><span class="p">(</span><span class="n">stars</span><span class="o">.</span><span class="n">pmra</span><span class="p">,</span> <span class="n">stars</span><span class="o">.</span><span class="n">pmdec</span><span class="p">)</span><span class="o">/</span><span class="mi">1000</span>
+<span class="n">stars</span><span class="p">[</span><span class="s1">'H'</span><span class="p">]</span> <span class="o">=</span> <span class="n">stars</span><span class="o">.</span><span class="n">mag</span> <span class="o">+</span> <span class="mi">5</span><span class="o">*</span><span class="n">np</span><span class="o">.</span><span class="n">log10</span><span class="p">(</span><span class="n">mu</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">mu</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">))</span> <span class="o">+</span> <span class="mi">5</span>
+<span class="n">secim</span> <span class="o">=</span> <span class="n">stars</span><span class="p">[</span><span class="n">stars</span><span class="o">.</span><span class="n">ci</span><span class="o">.</span><span class="n">between</span><span class="p">(</span><span class="mf">0.95</span><span class="p">,</span> <span class="mf">1.2</span><span class="p">)]</span><span class="o">.</span><span class="n">dropna</span><span class="p">(</span><span class="n">subset</span><span class="o">=</span><span class="p">[</span><span class="s1">'H'</span><span class="p">])</span>
+<span class="n">bins</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="o">-</span><span class="mi">6</span><span class="p">,</span> <span class="mf">14.1</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">)</span>
+<span class="n">L</span> <span class="o">=</span> <span class="p">{</span><span class="n">s</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">histogram</span><span class="p">(</span><span class="n">secim</span><span class="p">[</span><span class="n">secim</span><span class="p">[</span><span class="n">k</span><span class="p">]]</span><span class="o">.</span><span class="n">H</span><span class="p">,</span> <span class="n">bins</span><span class="p">,</span> <span class="n">density</span><span class="o">=</span><span class="kc">True</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span> <span class="k">for</span> <span class="n">s</span><span class="p">,</span> <span class="n">k</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">classes</span><span class="p">,</span> <span class="p">[</span><span class="s1">'giants'</span><span class="p">,</span> <span class="s1">'dwarfs'</span><span class="p">])}</span>
+
+<span class="n">fig</span><span class="p">,</span> <span class="n">ax</span> <span class="o">=</span> <span class="n">plt</span><span class="o">.</span><span class="n">subplots</span><span class="p">()</span>
+<span class="k">for</span> <span class="n">s</span><span class="p">,</span> <span class="n">renk</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">classes</span><span class="p">,</span> <span class="p">[</span><span class="s1">'C3'</span><span class="p">,</span> <span class="s1">'C0'</span><span class="p">]):</span> <span class="n">ax</span><span class="o">.</span><span class="n">stairs</span><span class="p">(</span><span class="n">L</span><span class="p">[</span><span class="n">s</span><span class="p">],</span> <span class="n">bins</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="n">renk</span><span class="p">,</span> <span class="n">fill</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">alpha</span><span class="o">=</span><span class="mf">0.4</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="sa">f</span><span class="s1">'P(H | </span><span class="si">{</span><span class="n">s</span><span class="si">}</span><span class="s1">)'</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">H</span><span class="p">,</span> <span class="n">stil</span> <span class="ow">in</span> <span class="p">[(</span><span class="mf">5.5</span><span class="p">,</span> <span class="s1">':'</span><span class="p">),</span> <span class="p">(</span><span class="mf">8.5</span><span class="p">,</span> <span class="s1">'--'</span><span class="p">),</span> <span class="p">(</span><span class="mf">10.5</span><span class="p">,</span> <span class="s1">'-'</span><span class="p">)]:</span> <span class="n">ax</span><span class="o">.</span><span class="n">axvline</span><span class="p">(</span><span class="n">H</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="s1">'k'</span><span class="p">,</span> <span class="n">ls</span><span class="o">=</span><span class="n">stil</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="sa">f</span><span class="s1">'$H_V$ = </span><span class="si">{</span><span class="n">H</span><span class="si">}</span><span class="s1">'</span><span class="p">)</span>
+<span class="n">ax</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="n">xlabel</span><span class="o">=</span><span class="s1">'$H_V$'</span><span class="p">,</span> <span class="n">ylabel</span><span class="o">=</span><span class="s1">'probability density'</span><span class="p">);</span> <span class="n">ax</span><span class="o">.</span><span class="n">legend</span><span class="p">();</span> <span class="n">plt</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="s2">"posterior P(giant)"</span> <span class="o">+</span> <span class="s2">""</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="sa">f</span><span class="s2">"   H = </span><span class="si">{</span><span class="n">H</span><span class="si">}</span><span class="s2">"</span> <span class="k">for</span> <span class="n">H</span> <span class="ow">in</span> <span class="p">[</span><span class="mf">5.5</span><span class="p">,</span> <span class="mf">8.5</span><span class="p">,</span> <span class="mf">10.5</span><span class="p">]))</span>
+<span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">p</span> <span class="ow">in</span> <span class="p">[(</span><span class="s2">"V &lt; 6"</span><span class="p">,</span> <span class="n">sample</span><span class="p">[</span><span class="nb">list</span><span class="p">(</span><span class="n">sample</span><span class="p">)[</span><span class="mi">0</span><span class="p">]]</span><span class="o">.</span><span class="n">giants</span><span class="o">.</span><span class="n">mean</span><span class="p">()),</span> <span class="p">(</span><span class="s2">"d &lt; 25 pc"</span><span class="p">,</span> <span class="n">sample</span><span class="p">[</span><span class="nb">list</span><span class="p">(</span><span class="n">sample</span><span class="p">)[</span><span class="mi">1</span><span class="p">]]</span><span class="o">.</span><span class="n">giants</span><span class="o">.</span><span class="n">mean</span><span class="p">()),</span> <span class="p">(</span><span class="s2">"equal priors"</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">)]:</span>
+    <span class="n">prob</span> <span class="o">=</span> <span class="p">[</span><span class="n">bayes_table</span><span class="p">(</span><span class="n">classes</span><span class="p">,</span> <span class="p">[</span><span class="n">p</span><span class="p">,</span> <span class="mi">1</span> <span class="o">-</span> <span class="n">p</span><span class="p">],</span> <span class="p">[</span><span class="n">L</span><span class="p">[</span><span class="n">s</span><span class="p">][</span><span class="n">np</span><span class="o">.</span><span class="n">searchsorted</span><span class="p">(</span><span class="n">bins</span><span class="p">,</span> <span class="n">H</span><span class="p">)</span> <span class="o">-</span> <span class="mi">1</span><span class="p">]</span> <span class="k">for</span> <span class="n">s</span> <span class="ow">in</span> <span class="n">classes</span><span class="p">])[</span><span class="s1">'posterior'</span><span class="p">]</span><span class="o">.</span><span class="n">iloc</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="k">for</span> <span class="n">H</span> <span class="ow">in</span> <span class="p">[</span><span class="mf">5.5</span><span class="p">,</span> <span class="mf">8.5</span><span class="p">,</span> <span class="mf">10.5</span><span class="p">]]</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">:</span><span class="s2">18s</span><span class="si">}</span><span class="s2">"</span> <span class="o">+</span> <span class="s2">""</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">o</span><span class="si">:</span><span class="s2">10.3f</span><span class="si">}</span><span class="s2">"</span> <span class="k">for</span> <span class="n">o</span> <span class="ow">in</span> <span class="n">prob</span><span class="p">))</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="output_wrapper">
+<div class="output">
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_png output_subarea">
+<img alt="Figure 2" src="../../../assets/lessons/bayesian-inference/en-bayes-theorem-02.png" loading="lazy" data-fig="2"/>
+</div>
+</div>
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_subarea output_stream output_stdout output_text">
+<pre>posterior P(giant)   H = 5.5   H = 8.5   H = 10.5
+V &lt; 6                  0.995     0.902     0.169
+d &lt; 25 pc              0.249     0.014     0.000
+equal priors           0.833     0.175     0.005
+</pre>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c012"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<p>Let us read the table row by row. $H_V = 5.5$ is a value that can be seen in both classes; the posterior stays close to whatever the prior says. $H_V = 10.5$, however, is almost never seen in giants. Such a strong observation reverses the result even for a star from the V &lt; 6 list.</p>
+<p>This is the general rule: <strong>when the data are weak the prior decides, and when the data are strong the prior no longer matters.</strong> If you reach the same result with different priors, your result is solid. If you do not, you should tell the reader that the prior affects it.</p>
+<h2 id="3.-Are-the-probabilities-correct?">3. Are the probabilities correct?</h2><p>What do we mean when we say "this star is a giant with 80% probability"? About 80% of the stars for which we say this should really be giants. We can test it. Let us obtain the likelihoods from half of the stars, and compute the posterior of each star in the other half. Then we group the stars by this probability and look at the true fraction of giants.</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c013">
+<div class="input">
+<div class="prompt input_prompt">In [6]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="n">rng</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">default_rng</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span>                        <span class="c1"># so that everyone sees the same random numbers</span>
+<span class="n">d</span> <span class="o">=</span> <span class="n">secim</span><span class="p">[(</span><span class="n">secim</span><span class="o">.</span><span class="n">giants</span> <span class="o">|</span> <span class="n">secim</span><span class="o">.</span><span class="n">dwarfs</span><span class="p">)</span> <span class="o">&amp;</span> <span class="n">secim</span><span class="o">.</span><span class="n">H</span><span class="o">.</span><span class="n">between</span><span class="p">(</span><span class="o">-</span><span class="mi">6</span><span class="p">,</span> <span class="mi">14</span><span class="p">)]</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
+<span class="n">training</span> <span class="o">=</span> <span class="n">rng</span><span class="o">.</span><span class="n">random</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">d</span><span class="p">))</span> <span class="o">&lt;</span> <span class="mf">0.5</span>
+<span class="n">aralik2</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="o">-</span><span class="mi">6</span><span class="p">,</span> <span class="mf">14.1</span><span class="p">,</span> <span class="mf">2.0</span><span class="p">)</span>
+<span class="n">counts</span> <span class="o">=</span> <span class="p">{</span><span class="n">k</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">histogram</span><span class="p">(</span><span class="n">d</span><span class="p">[</span><span class="n">training</span> <span class="o">&amp;</span> <span class="n">d</span><span class="p">[</span><span class="n">k</span><span class="p">]]</span><span class="o">.</span><span class="n">H</span><span class="p">,</span> <span class="n">aralik2</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span> <span class="o">+</span> <span class="mf">0.5</span> <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="p">[</span><span class="s1">'giants'</span><span class="p">,</span> <span class="s1">'dwarfs'</span><span class="p">]}</span>       <span class="c1"># +0.5: an empty bin does not mean zero probability</span>
+<span class="n">test_stars</span> <span class="o">=</span> <span class="n">d</span><span class="p">[</span><span class="o">~</span><span class="n">training</span><span class="p">];</span> <span class="n">j</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">digitize</span><span class="p">(</span><span class="n">test_stars</span><span class="o">.</span><span class="n">H</span><span class="p">,</span> <span class="n">aralik2</span><span class="p">)</span> <span class="o">-</span> <span class="mi">1</span>
+<span class="n">c_dev</span> <span class="o">=</span> <span class="n">counts</span><span class="p">[</span><span class="s1">'giants'</span><span class="p">][</span><span class="n">j</span><span class="p">]</span><span class="o">/</span><span class="n">counts</span><span class="p">[</span><span class="s1">'giants'</span><span class="p">]</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span><span class="o">*</span><span class="n">d</span><span class="p">[</span><span class="n">training</span><span class="p">]</span><span class="o">.</span><span class="n">giants</span><span class="o">.</span><span class="n">mean</span><span class="p">()</span>
+<span class="n">c_cuce</span> <span class="o">=</span> <span class="n">counts</span><span class="p">[</span><span class="s1">'dwarfs'</span><span class="p">][</span><span class="n">j</span><span class="p">]</span><span class="o">/</span><span class="n">counts</span><span class="p">[</span><span class="s1">'dwarfs'</span><span class="p">]</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span><span class="o">*</span><span class="n">d</span><span class="p">[</span><span class="n">training</span><span class="p">]</span><span class="o">.</span><span class="n">dwarfs</span><span class="o">.</span><span class="n">mean</span><span class="p">()</span>
+<span class="n">P</span> <span class="o">=</span> <span class="n">c_dev</span><span class="o">/</span><span class="p">(</span><span class="n">c_dev</span> <span class="o">+</span> <span class="n">c_cuce</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"computed P(giant)   number of stars   mean P   true fraction of giants"</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">a</span><span class="p">,</span> <span class="n">b</span> <span class="ow">in</span> <span class="p">[(</span><span class="mi">0</span><span class="p">,</span> <span class="mf">0.2</span><span class="p">),</span> <span class="p">(</span><span class="mf">0.2</span><span class="p">,</span> <span class="mf">0.8</span><span class="p">),</span> <span class="p">(</span><span class="mf">0.8</span><span class="p">,</span> <span class="mf">0.97</span><span class="p">),</span> <span class="p">(</span><span class="mf">0.97</span><span class="p">,</span> <span class="mf">1.01</span><span class="p">)]:</span>
+    <span class="n">k</span> <span class="o">=</span> <span class="p">(</span><span class="n">P</span> <span class="o">&gt;=</span> <span class="n">a</span><span class="p">)</span> <span class="o">&amp;</span> <span class="p">(</span><span class="n">P</span> <span class="o">&lt;</span> <span class="n">b</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">k</span><span class="o">.</span><span class="n">sum</span><span class="p">():</span> <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"   </span><span class="si">{</span><span class="n">a</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2"> – </span><span class="si">{</span><span class="nb">min</span><span class="p">(</span><span class="n">b</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">)</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">   </span><span class="si">{</span><span class="n">k</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span><span class="si">:</span><span class="s2">12d</span><span class="si">}</span><span class="s2">   </span><span class="si">{</span><span class="n">P</span><span class="p">[</span><span class="n">k</span><span class="p">]</span><span class="o">.</span><span class="n">mean</span><span class="p">()</span><span class="si">:</span><span class="s2">12.2f</span><span class="si">}</span><span class="s2">   </span><span class="si">{</span><span class="n">test_stars</span><span class="o">.</span><span class="n">giants</span><span class="p">[</span><span class="n">k</span><span class="p">]</span><span class="o">.</span><span class="n">mean</span><span class="p">()</span><span class="si">:</span><span class="s2">14.2f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="output_wrapper">
+<div class="output">
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_subarea output_stream output_stdout output_text">
+<pre>computed P(giant)   number of stars   mean P   true fraction of giants
+   0.00 – 0.20            204           0.07             0.04
+   0.20 – 0.80            161           0.57             0.53
+   0.80 – 0.97           1004           0.95             0.95
+   0.97 – 1.00           3221           0.98             0.99
+</pre>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c014"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<p>In the first group the mean probability and the true fraction are close to each other; in the others they are almost the same. Such probabilities are called <strong>calibrated</strong>. The result is this good because the stars we tested come from the same catalogue. If we took the prior from the whole HYG catalogue and applied it to the neighbours of the Sun, the calibration would be lost.</p>
+<p>Note also a small detail in the code: we added 0.5 to every bin. That we have seen no giants in a bin does not mean that there can be none there. If we write zero for the probability, no evidence can ever increase it, because we multiply by zero. For the same reason, a prior should be zero only for situations that are truly impossible.</p>
+<h2 id="4.-Summary">4. Summary</h2><ol>
+<li>Bayes' theorem multiplies the prior by the likelihood and scales the result so that it adds up to 1.</li>
+<li>Do not confuse $P(D \mid H)$ with $P(H \mid D)$. For rare objects the difference is very large.</li>
+<li>The posterior of one step is the prior of the next. The pieces of evidence must be independent within a class.</li>
+<li>The prior should reflect how the object entered your list.</li>
+<li>As the data become stronger the effect of the prior decreases. Test your result with different priors.</li>
+</ol>
+<p>In this lesson the hypotheses could be counted: quasar or star, giant or dwarf. For continuous quantities such as distance, mass or period we use the same theorem; a curve takes the place of the rows of the table.</p>
+<h2 id="5.-Exercises">5. Exercises</h2><ol>
+<li>In the quasar example reduce the fraction of stars selected by mistake from 2% to 0.2%. How many of the candidates are real? Can you obtain the same gain by increasing the completeness?</li>
+<li>Change the order of the evidence: first proper motion, then variability, and colour last. How do the intermediate steps and the final result change?</li>
+<li>Add a third hypothesis: galaxies that look like points. Take its prior as 5 in a thousand and its probability of satisfying the criterion as 10%. What is the probability of a quasar now?</li>
+<li>Repeat the analysis of the second section with stars of the colour of the Sun, $B - V \approx 0.65$. Why is the effect of the prior smaller?</li>
+<li>In the third section use the fraction of giants within 25 parsecs as the prior. How is the calibration table affected?</li>
+<li><em>(Research)</em> In a survey for transiting exoplanets, how is the false-alarm rate of the detected signals determined? From which information does the prior come here?</li>
+</ol>
+<h2 id="Data-sources-and-references">Data sources and references</h2><ul>
+<li><strong>Stars</strong> (<code>hyg_yildizlar.csv.gz</code>): <a href="https://github.com/astronexus/HYG-Database">HYG Database v4.1</a>, D. Nash, CC BY-SA 4.0; parallaxes and proper motions: van Leeuwen, F. 2007, <em>A&amp;A</em>, 474, 653, <a href="https://doi.org/10.1051/0004-6361:20078357">doi:10.1051/0004-6361:20078357</a>.</li>
+<li>The rates in the quasar example are round numbers chosen for this lesson.</li>
+<li>Bayes, T. 1763, <em>Phil. Trans. R. Soc.</em>, 53, 370, <a href="https://doi.org/10.1098/rstl.1763.0053">doi:10.1098/rstl.1763.0053</a>.</li>
+</ul>
+</div>
+</div>
+</div>
+
+</article><div id="article-nav" class="article-nav"></div></main><div id="site-footer"></div>
+<script src="../../../assets/catalog.js"></script><script src="../../../assets/site.js"></script>
+<script>window.MathJax={tex:{inlineMath:[["$","$"]],displayMath:[["$$","$$"]]}};</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js" async></script></body></html>

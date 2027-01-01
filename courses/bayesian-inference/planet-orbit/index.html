@@ -1,0 +1,499 @@
+<!doctype html>
+<!-- Bu sayfayı tools/build_bayesian_inference.py üretir; elle değiştirmeyin. / Generated file; do not edit by hand. -->
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#101c30">
+<meta name="description" content="Find orbits and masses from the radial velocities of HD 164922, and decide whether there are one or two planets."><title>Planet Orbit and Model Comparison | SIDERA</title>
+<link rel="canonical" href="https://sidera-hub.github.io/courses/bayesian-inference/planet-orbit/"><link rel="alternate" hreflang="tr" href="https://sidera-hub.github.io/tr/courses/bayesian-inference/planet-orbit/">
+<link rel="icon" href="../../../assets/favicon.png" type="image/png"><link rel="stylesheet" href="../../../assets/style.css"><link rel="stylesheet" href="../../../assets/notebook.css"></head>
+<body data-lang="en" data-root="../../../" data-page="article" data-course="bayesian-inference" data-lesson="planet-orbit" data-path="courses/bayesian-inference/planet-orbit/">
+<a class="skip" href="#main">Skip to content</a><div id="site-header"></div>
+<main id="main" class="wrap article-page" tabindex="-1">
+<article class="article notebook">
+<p class="eyebrow">Bayesian Inference and MCMC</p>
+<div class="buttons lesson-actions"><a class="btn primary" href="https://colab.research.google.com/github/sidera-hub/sidera-hub.github.io/blob/main/materials/bayesian-inference/en/06_Planet_Orbit_Model_Comparison.ipynb" target="_blank" rel="noopener">Open in Colab</a><a class="btn" href="../../../materials/bayesian-inference/en/06_Planet_Orbit_Model_Comparison.ipynb" download>Download notebook (.ipynb)</a><a class="btn" href="https://github.com/sidera-hub/sidera-hub.github.io/blob/main/materials/bayesian-inference/DATA_SOURCES.md" target="_blank" rel="noopener">Data sources</a><a class="btn" href="https://github.com/sidera-hub/sidera-hub.github.io/blob/main/materials/bayesian-inference/en/06_Planet_Orbit_Model_Comparison.ipynb" target="_blank" rel="noopener">View on GitHub</a></div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c001"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h1 id="Planet-Orbit-and-Model-Comparison">Planet Orbit and Model Comparison</h1><p><strong>Bayesian Inference and MCMC</strong> · Dr. N. Filiz Ak, Erciyes University</p>
+<p><strong>The question of this lesson:</strong> <em>How do I find the orbit and mass of a planet, with uncertainties, from radial velocities? Is there one planet around the star, or two?</em></p>
+<p>HD 164922 is a star slightly less massive than the Sun, 72 light-years away. It has been followed with two telescopes for about twenty years. In this lesson we will combine all the previous topics: the prior, the likelihood, <code>emcee</code>, convergence and posterior predictive checks. At the end we will compare the models.</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c002"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<nav class="toc" aria-label="In this lesson"><strong>In this lesson</strong><ol><li><a href="#Preparation">Preparation</a></li><li><a href="#0.-Let-us-start-with-an-example">0. Let us start with an example</a></li><li><a href="#1.-The-data">1. The data</a></li><li><a href="#2.-The-model">2. The model</a></li><li><a href="#3.-Sampling">3. Sampling</a></li><li><a href="#4.-Derived-quantities:-mass-and-distance">4. Derived quantities: mass and distance</a></li><li><a href="#5.-Does-the-model-fit-the-data?">5. Does the model fit the data?</a></li><li><a href="#6.-How-many-planets-are-there?">6. How many planets are there?</a></li><li><a href="#7.-Summary">7. Summary</a></li><li><a href="#8.-Exercises">8. Exercises</a></li><li><a href="#Data-sources-and-references">Data sources and references</a></li></ol></nav><h2 id="Preparation">Preparation</h2><p>This cell finds the data of the lesson and sets the plot style. Run it once, first.</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c003">
+<div class="input">
+<div class="prompt input_prompt">In [1]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="c1"># Course data: if a file is not on your computer, it is downloaded once from the SIDERA site</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">urllib.request</span><span class="w"> </span><span class="kn">import</span> <span class="n">urlretrieve</span>
+
+<span class="n">DATA</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="s1">'../veri'</span><span class="p">)</span> <span class="k">if</span> <span class="n">Path</span><span class="p">(</span><span class="s1">'../veri'</span><span class="p">)</span><span class="o">.</span><span class="n">exists</span><span class="p">()</span> <span class="k">else</span> <span class="n">Path</span><span class="p">(</span><span class="s1">'veri'</span><span class="p">)</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">data_file</span><span class="p">(</span><span class="n">name</span><span class="p">):</span>
+    <span class="n">path</span> <span class="o">=</span> <span class="n">DATA</span> <span class="o">/</span> <span class="n">name</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">path</span><span class="o">.</span><span class="n">exists</span><span class="p">():</span>
+        <span class="n">path</span><span class="o">.</span><span class="n">parent</span><span class="o">.</span><span class="n">mkdir</span><span class="p">(</span><span class="n">parents</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">exist_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+        <span class="n">urlretrieve</span><span class="p">(</span><span class="s1">'https://sidera-hub.github.io/materials/bayesian-inference/veri/'</span> <span class="o">+</span> <span class="n">name</span><span class="p">,</span> <span class="n">path</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">path</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">matplotlib.pyplot</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">plt</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">scipy</span><span class="w"> </span><span class="kn">import</span> <span class="n">stats</span>
+<span class="k">try</span><span class="p">:</span>
+    <span class="kn">import</span><span class="w"> </span><span class="nn">emcee</span>
+    <span class="kn">import</span><span class="w"> </span><span class="nn">corner</span>
+<span class="k">except</span> <span class="ne">ImportError</span><span class="p">:</span>                      <span class="c1"># on Colab the missing packages are installed</span>
+    <span class="o">%</span><span class="k">pip</span> install -q emcee corner
+    <span class="kn">import</span><span class="w"> </span><span class="nn">emcee</span>
+    <span class="kn">import</span><span class="w"> </span><span class="nn">corner</span>
+
+<span class="n">plt</span><span class="o">.</span><span class="n">rcParams</span><span class="o">.</span><span class="n">update</span><span class="p">({</span><span class="s1">'figure.figsize'</span><span class="p">:</span> <span class="p">(</span><span class="mf">8.5</span><span class="p">,</span> <span class="mf">4.6</span><span class="p">),</span> <span class="s1">'axes.grid'</span><span class="p">:</span> <span class="kc">True</span><span class="p">,</span> <span class="s1">'grid.alpha'</span><span class="p">:</span> <span class="mf">0.3</span><span class="p">,</span> <span class="s1">'font.size'</span><span class="p">:</span> <span class="mi">11</span><span class="p">,</span>
+                     <span class="s1">'axes.spines.top'</span><span class="p">:</span> <span class="kc">False</span><span class="p">,</span> <span class="s1">'axes.spines.right'</span><span class="p">:</span> <span class="kc">False</span><span class="p">})</span>
+<span class="n">rng</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">default_rng</span><span class="p">(</span><span class="mi">42</span><span class="p">)</span>          <span class="c1"># so that everyone sees the same random numbers</span>
+<span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">seed</span><span class="p">(</span><span class="mi">42</span><span class="p">)</span>                       <span class="c1"># emcee uses this generator</span>
+</pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=giris0"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h2 id="0.-Let-us-start-with-an-example">0. Let us start with an example</h2><h3 id="How-do-we-find-a-planet-that-we-cannot-see?">How do we find a planet that we cannot see?</h3><p>Think of a hammer thrower. While swinging the heavy ball at the end of the wire, the athlete does not stay still either, but leans back and moves in a small circle. Even if you watch from far away and cannot see the ball, you can tell from this wobble that the athlete is swinging something heavy.</p>
+<ul>
+<li>How long does one turn take? This is the <strong>period</strong> of the orbit.</li>
+<li>How large is the wobble? The heavier the ball, the larger the wobble; this gives us the <strong>mass</strong>.</li>
+</ul>
+<p>It is the same for a star and a planet. We do not see the planet; we measure how the star moves towards us and away from us. The speed of this motion is called the <strong>radial velocity</strong>.</p>
+<p>If there are two planets, the star makes two wobbles at once. The velocity we measure is the sum of the two, and in this lesson we will separate them.</p>
+<h3 id="Why-only-the-minimum-mass?">Why only the minimum mass?</h3><p>If you watch the athlete from directly above, you do not see any motion towards you or away from you, only from side to side. If we do not see the orbit edge-on, we miss part of the motion. Since we do not know the angle from which we are looking, we find not the mass of the planet but the <strong>least</strong> it can be.</p>
+<h3 id="Two-scales,-two-zero-points">Two scales, two zero points</h3><p>The scale at home shows 60 kg, and the one at the gym shows 61 kg. Did you gain a kilogram? Perhaps one of the scales always shows one kilogram too much. If you want to use the measurements of both scales together, you have to take the difference between them into account.</p>
+<p>The same is true for telescopes. Each instrument has a different zero point, and our model contains a separate <strong>offset</strong> for each of them.</p>
+<p>Suppose the period of the planet is 76 days. What would we see if we observed the star exactly once every 76 days? <em>(Answer: The star would be at the same point of its orbit every time. We would always measure the same velocity and would not notice the planet.)</em></p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c004"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h2 id="1.-The-data">1. The data</h2><p>The file contains three data sets: the measurements of the HIRES spectrograph on the Keck telescope before (<code>k</code>) and after (<code>j</code>) its upgrade in 2004, and those of the APF telescope (<code>a</code>). Each instrument has a different zero point; we will include a separate offset for each in the model.</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c005">
+<div class="input">
+<div class="prompt input_prompt">In [2]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="n">rv</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">read_csv</span><span class="p">(</span><span class="n">data_file</span><span class="p">(</span><span class="s1">'hd164922_rv.csv'</span><span class="p">))</span>
+<span class="n">t0</span> <span class="o">=</span> <span class="n">rv</span><span class="o">.</span><span class="n">bjd</span><span class="o">.</span><span class="n">mean</span><span class="p">()</span>
+<span class="n">time</span><span class="p">,</span> <span class="n">velocity</span><span class="p">,</span> <span class="n">error</span> <span class="o">=</span> <span class="n">rv</span><span class="o">.</span><span class="n">bjd</span><span class="o">.</span><span class="n">values</span> <span class="o">-</span> <span class="n">t0</span><span class="p">,</span> <span class="n">rv</span><span class="o">.</span><span class="n">rv_ms</span><span class="o">.</span><span class="n">values</span><span class="p">,</span> <span class="n">rv</span><span class="o">.</span><span class="n">rv_hata_ms</span><span class="o">.</span><span class="n">values</span>
+<span class="n">instruments</span> <span class="o">=</span> <span class="p">[</span><span class="s1">'k'</span><span class="p">,</span> <span class="s1">'j'</span><span class="p">,</span> <span class="s1">'a'</span><span class="p">];</span> <span class="n">instrument</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">Categorical</span><span class="p">(</span><span class="n">rv</span><span class="o">.</span><span class="n">teleskop</span><span class="p">,</span> <span class="n">instruments</span><span class="p">)</span><span class="o">.</span><span class="n">codes</span>
+<span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">name</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">([</span><span class="s1">'HIRES (k)'</span><span class="p">,</span> <span class="s1">'HIRES (j)'</span><span class="p">,</span> <span class="s1">'APF (a)'</span><span class="p">]):</span>
+    <span class="n">q</span> <span class="o">=</span> <span class="n">instrument</span> <span class="o">==</span> <span class="n">i</span><span class="p">;</span> <span class="n">plt</span><span class="o">.</span><span class="n">errorbar</span><span class="p">(</span><span class="mi">2000</span> <span class="o">+</span> <span class="p">(</span><span class="n">rv</span><span class="o">.</span><span class="n">bjd</span><span class="p">[</span><span class="n">q</span><span class="p">]</span> <span class="o">-</span> <span class="mf">2451544.5</span><span class="p">)</span><span class="o">/</span><span class="mf">365.25</span><span class="p">,</span> <span class="n">velocity</span><span class="p">[</span><span class="n">q</span><span class="p">],</span> <span class="n">error</span><span class="p">[</span><span class="n">q</span><span class="p">],</span> <span class="n">fmt</span><span class="o">=</span><span class="s1">'o'</span><span class="p">,</span> <span class="n">ms</span><span class="o">=</span><span class="mf">3.5</span><span class="p">,</span> <span class="n">lw</span><span class="o">=</span><span class="mf">0.8</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s1">: </span><span class="si">{</span><span class="n">q</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span><span class="si">}</span><span class="s1">'</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">xlabel</span><span class="p">(</span><span class="s1">'year'</span><span class="p">);</span> <span class="n">plt</span><span class="o">.</span><span class="n">ylabel</span><span class="p">(</span><span class="s1">'radial velocity (m/s)'</span><span class="p">);</span> <span class="n">plt</span><span class="o">.</span><span class="n">legend</span><span class="p">();</span> <span class="n">plt</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">velocity</span><span class="p">)</span><span class="si">}</span><span class="s2"> measurements, median error </span><span class="si">{</span><span class="n">np</span><span class="o">.</span><span class="n">median</span><span class="p">(</span><span class="n">error</span><span class="p">)</span><span class="si">:</span><span class="s2">.1f</span><span class="si">}</span><span class="s2"> m/s, scatter of the velocities </span><span class="si">{</span><span class="n">velocity</span><span class="o">.</span><span class="n">std</span><span class="p">()</span><span class="si">:</span><span class="s2">.1f</span><span class="si">}</span><span class="s2"> m/s"</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="output_wrapper">
+<div class="output">
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_png output_subarea">
+<img alt="Figure 1" src="../../../assets/lessons/bayesian-inference/en-planet-orbit-01.png" loading="lazy" data-fig="1"/>
+</div>
+</div>
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_subarea output_stream output_stdout output_text">
+<pre>401 measurements, median error 1.1 m/s, scatter of the velocities 5.8 m/s
+</pre>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c006"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h2 id="2.-The-model">2. The model</h2><p>The planet makes the star move around their common centre of mass. The velocity of the star towards and away from us is</p>
+<p>$$ v(t) = K\left[\cos(\nu(t) + \omega) + e\cos\omega\right] + \gamma $$</p>
+<p>$K$ is the amplitude of the velocity, $e$ the eccentricity of the orbit, $\omega$ the orientation of the orbit, $\nu(t)$ the angle of the planet along the orbit, and $\gamma$ the zero point of the instrument. To find $\nu(t)$ we solve Kepler's equation, $M = E - e\sin E$, numerically.</p>
+<p>Two choices of parameters make the work of the chain easier:</p>
+<ul>
+<li>Instead of $e$ and $\omega$ we sample $\sqrt{e}\cos\omega$ and $\sqrt{e}\sin\omega$. When the orbit is nearly circular $\omega$ becomes undefined; with these two components the problem disappears.</li>
+<li>For the position of the planet we use the <strong>mean longitude</strong> $\lambda$ (in units of turns, between 0 and 1), which is almost uncorrelated with $\omega$.</li>
+</ul>
+<p>There is also <strong>jitter</strong>: motions on the surface of the star add a few m/s of extra noise to the velocity. For each instrument we add an unknown $s$ and include $s^2$ in the square of the errors.</p>
+<p>The priors are flat in finite ranges. We know the ranges of the periods from an earlier periodogram analysis: the first signal is around 1200 days and the second around 76 days.</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c007">
+<div class="input">
+<div class="prompt input_prompt">In [3]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="n">limits</span> <span class="o">=</span> <span class="p">[(</span><span class="mi">900</span><span class="p">,</span> <span class="mi">1500</span><span class="p">),</span> <span class="p">(</span><span class="mi">70</span><span class="p">,</span> <span class="mi">80</span><span class="p">)]</span>                    <span class="c1"># period priors of the planets (days)</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">kepler</span><span class="p">(</span><span class="n">t</span><span class="p">,</span> <span class="n">P</span><span class="p">,</span> <span class="n">K</span><span class="p">,</span> <span class="n">ck</span><span class="p">,</span> <span class="n">sk</span><span class="p">,</span> <span class="n">lam</span><span class="p">):</span>
+    <span class="n">e</span> <span class="o">=</span> <span class="n">ck</span><span class="o">**</span><span class="mi">2</span> <span class="o">+</span> <span class="n">sk</span><span class="o">**</span><span class="mi">2</span><span class="p">;</span> <span class="n">w</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">arctan2</span><span class="p">(</span><span class="n">sk</span><span class="p">,</span> <span class="n">ck</span><span class="p">)</span>
+    <span class="n">M</span> <span class="o">=</span> <span class="mi">2</span><span class="o">*</span><span class="n">np</span><span class="o">.</span><span class="n">pi</span><span class="o">*</span><span class="p">(</span><span class="n">t</span><span class="o">/</span><span class="n">P</span> <span class="o">+</span> <span class="n">lam</span><span class="p">)</span> <span class="o">-</span> <span class="n">w</span><span class="p">;</span> <span class="n">M</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">mod</span><span class="p">(</span><span class="n">M</span> <span class="o">+</span> <span class="n">np</span><span class="o">.</span><span class="n">pi</span><span class="p">,</span> <span class="mi">2</span><span class="o">*</span><span class="n">np</span><span class="o">.</span><span class="n">pi</span><span class="p">)</span> <span class="o">-</span> <span class="n">np</span><span class="o">.</span><span class="n">pi</span>
+    <span class="n">E</span> <span class="o">=</span> <span class="n">M</span> <span class="o">+</span> <span class="n">e</span><span class="o">*</span><span class="n">np</span><span class="o">.</span><span class="n">sin</span><span class="p">(</span><span class="n">M</span><span class="p">)</span><span class="o">/</span><span class="p">(</span><span class="mi">1</span> <span class="o">-</span> <span class="n">e</span><span class="o">*</span><span class="n">np</span><span class="o">.</span><span class="n">cos</span><span class="p">(</span><span class="n">M</span><span class="p">))</span>
+    <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">3</span><span class="p">):</span>                                <span class="c1"># Newton's method</span>
+        <span class="n">sE</span><span class="p">,</span> <span class="n">cE</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">sin</span><span class="p">(</span><span class="n">E</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">cos</span><span class="p">(</span><span class="n">E</span><span class="p">);</span> <span class="n">E</span> <span class="o">=</span> <span class="n">E</span> <span class="o">-</span> <span class="p">(</span><span class="n">E</span> <span class="o">-</span> <span class="n">e</span><span class="o">*</span><span class="n">sE</span> <span class="o">-</span> <span class="n">M</span><span class="p">)</span><span class="o">/</span><span class="p">(</span><span class="mi">1</span> <span class="o">-</span> <span class="n">e</span><span class="o">*</span><span class="n">cE</span><span class="p">)</span>
+    <span class="n">sE</span><span class="p">,</span> <span class="n">cE</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">sin</span><span class="p">(</span><span class="n">E</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">cos</span><span class="p">(</span><span class="n">E</span><span class="p">)</span>
+    <span class="n">c</span><span class="p">,</span> <span class="n">s</span> <span class="o">=</span> <span class="p">(</span><span class="n">cE</span> <span class="o">-</span> <span class="n">e</span><span class="p">)</span><span class="o">/</span><span class="p">(</span><span class="mi">1</span> <span class="o">-</span> <span class="n">e</span><span class="o">*</span><span class="n">cE</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="mi">1</span> <span class="o">-</span> <span class="n">e</span><span class="o">**</span><span class="mi">2</span><span class="p">)</span><span class="o">*</span><span class="n">sE</span><span class="o">/</span><span class="p">(</span><span class="mi">1</span> <span class="o">-</span> <span class="n">e</span><span class="o">*</span><span class="n">cE</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">K</span><span class="o">*</span><span class="p">(</span><span class="n">c</span><span class="o">*</span><span class="n">np</span><span class="o">.</span><span class="n">cos</span><span class="p">(</span><span class="n">w</span><span class="p">)</span> <span class="o">-</span> <span class="n">s</span><span class="o">*</span><span class="n">np</span><span class="o">.</span><span class="n">sin</span><span class="p">(</span><span class="n">w</span><span class="p">)</span> <span class="o">+</span> <span class="n">e</span><span class="o">*</span><span class="n">np</span><span class="o">.</span><span class="n">cos</span><span class="p">(</span><span class="n">w</span><span class="p">))</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">hiz_modeli</span><span class="p">(</span><span class="n">p</span><span class="p">,</span> <span class="n">n</span><span class="p">,</span> <span class="n">t</span><span class="p">,</span> <span class="n">tel</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""p: (walker, parameter). First 3 zero points, 3 ln(jitter), then 5 parameters per planet"""</span>
+    <span class="n">v</span> <span class="o">=</span> <span class="n">p</span><span class="p">[:,</span> <span class="p">:</span><span class="mi">3</span><span class="p">][:,</span> <span class="n">tel</span><span class="p">]</span>
+    <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">n</span><span class="p">):</span> <span class="n">v</span> <span class="o">=</span> <span class="n">v</span> <span class="o">+</span> <span class="n">kepler</span><span class="p">(</span><span class="n">t</span><span class="p">,</span> <span class="o">*</span><span class="n">p</span><span class="p">[:,</span> <span class="mi">6</span> <span class="o">+</span> <span class="mi">5</span><span class="o">*</span><span class="n">i</span><span class="p">:</span><span class="mi">11</span> <span class="o">+</span> <span class="mi">5</span><span class="o">*</span><span class="n">i</span><span class="p">]</span><span class="o">.</span><span class="n">T</span><span class="p">[:,</span> <span class="p">:,</span> <span class="kc">None</span><span class="p">])</span>
+    <span class="k">return</span> <span class="n">v</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">log_posterior</span><span class="p">(</span><span class="n">p</span><span class="p">,</span> <span class="n">n</span><span class="p">):</span>
+    <span class="n">p</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">atleast_2d</span><span class="p">(</span><span class="n">p</span><span class="p">);</span> <span class="n">g</span><span class="p">,</span> <span class="n">ls</span> <span class="o">=</span> <span class="n">p</span><span class="p">[:,</span> <span class="p">:</span><span class="mi">3</span><span class="p">],</span> <span class="n">p</span><span class="p">[:,</span> <span class="mi">3</span><span class="p">:</span><span class="mi">6</span><span class="p">]</span>
+    <span class="n">izin</span> <span class="o">=</span> <span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">g</span><span class="p">)</span> <span class="o">&lt;</span> <span class="mi">50</span><span class="p">)</span><span class="o">.</span><span class="n">all</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span> <span class="o">&amp;</span> <span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">ls</span><span class="p">)</span> <span class="o">&lt;</span> <span class="mi">3</span><span class="p">)</span><span class="o">.</span><span class="n">all</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
+    <span class="n">lp</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">full</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">p</span><span class="p">),</span> <span class="o">-</span><span class="mi">3</span><span class="o">*</span><span class="n">np</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="mi">100</span><span class="p">)</span> <span class="o">-</span> <span class="mi">3</span><span class="o">*</span><span class="n">np</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="mi">6</span><span class="p">))</span>
+    <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">n</span><span class="p">):</span>
+        <span class="n">P</span><span class="p">,</span> <span class="n">K</span><span class="p">,</span> <span class="n">ck</span><span class="p">,</span> <span class="n">sk</span><span class="p">,</span> <span class="n">lam</span> <span class="o">=</span> <span class="n">p</span><span class="p">[:,</span> <span class="mi">6</span> <span class="o">+</span> <span class="mi">5</span><span class="o">*</span><span class="n">i</span><span class="p">:</span><span class="mi">11</span> <span class="o">+</span> <span class="mi">5</span><span class="o">*</span><span class="n">i</span><span class="p">]</span><span class="o">.</span><span class="n">T</span><span class="p">;</span> <span class="n">a</span><span class="p">,</span> <span class="n">u</span> <span class="o">=</span> <span class="n">limits</span><span class="p">[</span><span class="n">i</span><span class="p">]</span>
+        <span class="n">izin</span> <span class="o">&amp;=</span> <span class="p">(</span><span class="n">P</span> <span class="o">&gt;</span> <span class="n">a</span><span class="p">)</span> <span class="o">&amp;</span> <span class="p">(</span><span class="n">P</span> <span class="o">&lt;</span> <span class="n">u</span><span class="p">)</span> <span class="o">&amp;</span> <span class="p">(</span><span class="n">K</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">)</span> <span class="o">&amp;</span> <span class="p">(</span><span class="n">K</span> <span class="o">&lt;</span> <span class="mi">20</span><span class="p">)</span> <span class="o">&amp;</span> <span class="p">(</span><span class="n">ck</span><span class="o">**</span><span class="mi">2</span> <span class="o">+</span> <span class="n">sk</span><span class="o">**</span><span class="mi">2</span> <span class="o">&lt;</span> <span class="mf">0.9</span><span class="p">)</span> <span class="o">&amp;</span> <span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">lam</span> <span class="o">-</span> <span class="n">starting_point</span><span class="p">[</span><span class="n">n</span><span class="p">][</span><span class="mi">10</span> <span class="o">+</span> <span class="mi">5</span><span class="o">*</span><span class="n">i</span><span class="p">])</span> <span class="o">&lt;</span> <span class="mf">0.5</span><span class="p">)</span>
+        <span class="n">lp</span> <span class="o">-=</span> <span class="n">np</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="n">u</span> <span class="o">-</span> <span class="n">a</span><span class="p">)</span> <span class="o">+</span> <span class="n">np</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="mi">20</span><span class="p">)</span> <span class="o">+</span> <span class="n">np</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="mf">0.9</span><span class="o">*</span><span class="n">np</span><span class="o">.</span><span class="n">pi</span><span class="p">)</span>          <span class="c1"># heights of the priors</span>
+    <span class="n">results</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">full</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">p</span><span class="p">),</span> <span class="o">-</span><span class="n">np</span><span class="o">.</span><span class="n">inf</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">izin</span><span class="o">.</span><span class="n">any</span><span class="p">():</span>
+        <span class="n">q</span> <span class="o">=</span> <span class="n">p</span><span class="p">[</span><span class="n">izin</span><span class="p">];</span> <span class="n">V</span> <span class="o">=</span> <span class="n">error</span><span class="o">**</span><span class="mi">2</span> <span class="o">+</span> <span class="n">np</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="mi">2</span><span class="o">*</span><span class="n">q</span><span class="p">[:,</span> <span class="mi">3</span><span class="p">:</span><span class="mi">6</span><span class="p">][:,</span> <span class="n">instrument</span><span class="p">])</span>
+        <span class="n">results</span><span class="p">[</span><span class="n">izin</span><span class="p">]</span> <span class="o">=</span> <span class="n">lp</span><span class="p">[</span><span class="n">izin</span><span class="p">]</span> <span class="o">-</span> <span class="mf">0.5</span><span class="o">*</span><span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">((</span><span class="n">velocity</span> <span class="o">-</span> <span class="n">hiz_modeli</span><span class="p">(</span><span class="n">q</span><span class="p">,</span> <span class="n">n</span><span class="p">,</span> <span class="n">time</span><span class="p">,</span> <span class="n">instrument</span><span class="p">))</span><span class="o">**</span><span class="mi">2</span><span class="o">/</span><span class="n">V</span> <span class="o">+</span> <span class="n">np</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="mi">2</span><span class="o">*</span><span class="n">np</span><span class="o">.</span><span class="n">pi</span><span class="o">*</span><span class="n">V</span><span class="p">),</span> <span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">results</span>
+</pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c008"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h2 id="3.-Sampling">3. Sampling</h2><p>Starting the chain from a random place is not a good idea here: the period space is full of local peaks. First we assume a circular orbit and scan the period. When the period is fixed, the sine and cosine amplitudes are found immediately with linear least squares. The walkers start around this point.</p>
+<p>We run all three models: no planet, one planet and two planets. Depending on your computer, this cell takes between half a minute and a few minutes.</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c009">
+<div class="input">
+<div class="prompt input_prompt">In [4]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="n">alet</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">eye</span><span class="p">(</span><span class="mi">3</span><span class="p">)[</span><span class="n">instrument</span><span class="p">];</span> <span class="n">kalan</span> <span class="o">=</span> <span class="n">velocity</span><span class="o">.</span><span class="n">copy</span><span class="p">();</span> <span class="n">gezegenler</span> <span class="o">=</span> <span class="p">[]</span>
+<span class="k">for</span> <span class="n">a</span><span class="p">,</span> <span class="n">u</span> <span class="ow">in</span> <span class="n">limits</span><span class="p">:</span>
+    <span class="n">en_iyi</span> <span class="o">=</span> <span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">inf</span><span class="p">,)</span>
+    <span class="k">for</span> <span class="n">P</span> <span class="ow">in</span> <span class="n">np</span><span class="o">.</span><span class="n">linspace</span><span class="p">(</span><span class="n">a</span><span class="p">,</span> <span class="n">u</span><span class="p">,</span> <span class="mi">200</span><span class="p">):</span>
+        <span class="n">A</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">c_</span><span class="p">[</span><span class="n">alet</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">cos</span><span class="p">(</span><span class="mi">2</span><span class="o">*</span><span class="n">np</span><span class="o">.</span><span class="n">pi</span><span class="o">*</span><span class="n">time</span><span class="o">/</span><span class="n">P</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">sin</span><span class="p">(</span><span class="mi">2</span><span class="o">*</span><span class="n">np</span><span class="o">.</span><span class="n">pi</span><span class="o">*</span><span class="n">time</span><span class="o">/</span><span class="n">P</span><span class="p">)]</span>
+        <span class="n">c</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">lstsq</span><span class="p">(</span><span class="n">A</span><span class="o">/</span><span class="n">error</span><span class="p">[:,</span> <span class="kc">None</span><span class="p">],</span> <span class="n">kalan</span><span class="o">/</span><span class="n">error</span><span class="p">,</span> <span class="n">rcond</span><span class="o">=</span><span class="kc">None</span><span class="p">)[</span><span class="mi">0</span><span class="p">];</span> <span class="n">chi2</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(((</span><span class="n">kalan</span> <span class="o">-</span> <span class="n">A</span> <span class="o">@</span> <span class="n">c</span><span class="p">)</span><span class="o">/</span><span class="n">error</span><span class="p">)</span><span class="o">**</span><span class="mi">2</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">chi2</span> <span class="o">&lt;</span> <span class="n">en_iyi</span><span class="p">[</span><span class="mi">0</span><span class="p">]:</span> <span class="n">en_iyi</span> <span class="o">=</span> <span class="p">(</span><span class="n">chi2</span><span class="p">,</span> <span class="n">P</span><span class="p">,</span> <span class="n">c</span><span class="p">,</span> <span class="n">A</span><span class="p">)</span>
+    <span class="n">_</span><span class="p">,</span> <span class="n">P</span><span class="p">,</span> <span class="n">c</span><span class="p">,</span> <span class="n">A</span> <span class="o">=</span> <span class="n">en_iyi</span><span class="p">;</span> <span class="n">kalan</span> <span class="o">=</span> <span class="n">kalan</span> <span class="o">-</span> <span class="n">A</span><span class="p">[:,</span> <span class="mi">3</span><span class="p">:]</span> <span class="o">@</span> <span class="n">c</span><span class="p">[</span><span class="mi">3</span><span class="p">:]</span>
+    <span class="n">gezegenler</span> <span class="o">+=</span> <span class="p">[</span><span class="n">P</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">hypot</span><span class="p">(</span><span class="o">*</span><span class="n">c</span><span class="p">[</span><span class="mi">3</span><span class="p">:]),</span> <span class="mf">0.1</span><span class="p">,</span> <span class="mf">0.1</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">arctan2</span><span class="p">(</span><span class="o">-</span><span class="n">c</span><span class="p">[</span><span class="mi">4</span><span class="p">],</span> <span class="n">c</span><span class="p">[</span><span class="mi">3</span><span class="p">])</span><span class="o">/</span><span class="p">(</span><span class="mi">2</span><span class="o">*</span><span class="n">np</span><span class="o">.</span><span class="n">pi</span><span class="p">)</span> <span class="o">%</span> <span class="mi">1</span><span class="p">]</span>
+<span class="n">starting_point</span> <span class="o">=</span> <span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">r_</span><span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">log</span><span class="p">([</span><span class="mi">2</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">2</span><span class="p">]),</span> <span class="n">gezegenler</span><span class="p">[:</span><span class="mi">5</span><span class="o">*</span><span class="n">n</span><span class="p">]]</span> <span class="k">for</span> <span class="n">n</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">3</span><span class="p">)]</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">run</span><span class="p">(</span><span class="n">n</span><span class="p">,</span> <span class="n">adim</span><span class="p">,</span> <span class="n">yuruyuscu</span><span class="o">=</span><span class="mi">40</span><span class="p">):</span>
+    <span class="n">olcek</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">r_</span><span class="p">[[</span><span class="mf">0.2</span><span class="p">]</span><span class="o">*</span><span class="mi">3</span><span class="p">,</span> <span class="p">[</span><span class="mf">0.05</span><span class="p">]</span><span class="o">*</span><span class="mi">3</span><span class="p">,</span> <span class="p">[</span><span class="mi">3</span><span class="p">,</span> <span class="mf">0.1</span><span class="p">,</span> <span class="mf">0.05</span><span class="p">,</span> <span class="mf">0.05</span><span class="p">,</span> <span class="mf">0.01</span><span class="p">],</span> <span class="p">[</span><span class="mf">0.03</span><span class="p">,</span> <span class="mf">0.1</span><span class="p">,</span> <span class="mf">0.05</span><span class="p">,</span> <span class="mf">0.05</span><span class="p">,</span> <span class="mf">0.01</span><span class="p">]][:</span><span class="mi">6</span> <span class="o">+</span> <span class="mi">5</span><span class="o">*</span><span class="n">n</span><span class="p">]</span>
+    <span class="n">S</span> <span class="o">=</span> <span class="n">emcee</span><span class="o">.</span><span class="n">EnsembleSampler</span><span class="p">(</span><span class="n">yuruyuscu</span><span class="p">,</span> <span class="mi">6</span> <span class="o">+</span> <span class="mi">5</span><span class="o">*</span><span class="n">n</span><span class="p">,</span> <span class="n">log_posterior</span><span class="p">,</span> <span class="n">args</span><span class="o">=</span><span class="p">(</span><span class="n">n</span><span class="p">,),</span> <span class="n">vectorize</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+                              <span class="n">moves</span><span class="o">=</span><span class="p">[(</span><span class="n">emcee</span><span class="o">.</span><span class="n">moves</span><span class="o">.</span><span class="n">DEMove</span><span class="p">(),</span> <span class="mf">0.8</span><span class="p">),</span> <span class="p">(</span><span class="n">emcee</span><span class="o">.</span><span class="n">moves</span><span class="o">.</span><span class="n">DESnookerMove</span><span class="p">(),</span> <span class="mf">0.2</span><span class="p">)])</span>
+    <span class="n">S</span><span class="o">.</span><span class="n">run_mcmc</span><span class="p">(</span><span class="n">starting_point</span><span class="p">[</span><span class="n">n</span><span class="p">]</span> <span class="o">+</span> <span class="n">olcek</span><span class="o">*</span><span class="n">rng</span><span class="o">.</span><span class="n">normal</span><span class="p">(</span><span class="n">size</span><span class="o">=</span><span class="p">(</span><span class="n">yuruyuscu</span><span class="p">,</span> <span class="mi">6</span> <span class="o">+</span> <span class="mi">5</span><span class="o">*</span><span class="n">n</span><span class="p">)),</span> <span class="n">adim</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">S</span>
+
+<span class="n">samples</span><span class="p">,</span> <span class="n">log_p</span> <span class="o">=</span> <span class="p">[],</span> <span class="p">[]</span>
+<span class="k">for</span> <span class="n">n</span><span class="p">,</span> <span class="n">adim</span> <span class="ow">in</span> <span class="p">[(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">2500</span><span class="p">),</span> <span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">4000</span><span class="p">),</span> <span class="p">(</span><span class="mi">2</span><span class="p">,</span> <span class="mi">7000</span><span class="p">)]:</span>
+    <span class="n">S</span> <span class="o">=</span> <span class="n">run</span><span class="p">(</span><span class="n">n</span><span class="p">,</span> <span class="n">adim</span><span class="p">);</span> <span class="n">tau</span> <span class="o">=</span> <span class="n">S</span><span class="o">.</span><span class="n">get_autocorr_time</span><span class="p">(</span><span class="n">tol</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span><span class="o">.</span><span class="n">max</span><span class="p">()</span>
+    <span class="n">samples</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">S</span><span class="o">.</span><span class="n">get_chain</span><span class="p">(</span><span class="n">discard</span><span class="o">=</span><span class="mi">1000</span><span class="p">,</span> <span class="n">thin</span><span class="o">=</span><span class="mi">5</span><span class="p">,</span> <span class="n">flat</span><span class="o">=</span><span class="kc">True</span><span class="p">));</span> <span class="n">log_p</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">S</span><span class="o">.</span><span class="n">get_log_prob</span><span class="p">(</span><span class="n">discard</span><span class="o">=</span><span class="mi">1000</span><span class="p">,</span> <span class="n">thin</span><span class="o">=</span><span class="mi">5</span><span class="p">,</span> <span class="n">flat</span><span class="o">=</span><span class="kc">True</span><span class="p">))</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">n</span><span class="si">}</span><span class="s2"> planets: </span><span class="si">{</span><span class="mi">6</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">5</span><span class="o">*</span><span class="n">n</span><span class="si">:</span><span class="s2">2d</span><span class="si">}</span><span class="s2"> parameters, acceptance </span><span class="si">{</span><span class="n">S</span><span class="o">.</span><span class="n">acceptance_fraction</span><span class="o">.</span><span class="n">mean</span><span class="p">()</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">, tau = </span><span class="si">{</span><span class="n">tau</span><span class="si">:</span><span class="s2">.0f</span><span class="si">}</span><span class="s2">, length/tau = </span><span class="si">{</span><span class="p">(</span><span class="n">adim</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">1000</span><span class="p">)</span><span class="o">/</span><span class="n">tau</span><span class="si">:</span><span class="s2">.0f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="output_wrapper">
+<div class="output">
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_subarea output_stream output_stdout output_text">
+<pre>0 planets:  6 parameters, acceptance 0.29, tau = 25, length/tau = 60
+</pre>
+</div>
+</div>
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_subarea output_stream output_stdout output_text">
+<pre>1 planets: 11 parameters, acceptance 0.21, tau = 60, length/tau = 50
+</pre>
+</div>
+</div>
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_subarea output_stream output_stdout output_text">
+<pre>2 planets: 16 parameters, acceptance 0.16, tau = 139, length/tau = 43
+</pre>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c010"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<p>As the number of parameters grows, the autocorrelation time becomes longer too: 25, 60 and 139 steps. For the two-planet model the chain is 43 times $\tau$, slightly below the recommended 50. This is enough for a lesson; for a publication it should be made a few times longer.</p>
+<p>With the <code>moves</code> option we changed the step rule of <code>emcee</code>. The differential evolution move (<code>DEMove</code>) adds the difference between two walkers to a third one, and in this problem it converges about twice as fast as the usual move.</p>
+<h2 id="4.-Derived-quantities:-mass-and-distance">4. Derived quantities: mass and distance</h2><p>The radial velocity does not give the mass of the planet directly. From Kepler's laws, if the planet is much lighter than the star:</p>
+<p>$$ m\sin i = \frac{K\sqrt{1-e^2}}{28.43\ \text{m/s}}\left(\frac{M_\star}{M_\odot}\right)^{2/3}\left(\frac{P}{1\ \text{yr}}\right)^{1/3} M_{\text{Jupiter}} $$</p>
+<p>$i$ is the inclination of the orbital plane and cannot be found from the radial velocity. The value we obtain is therefore the <strong>minimum mass</strong>. The mass of the star is also a measurement and has an uncertainty; we draw it, too, from its own distribution for each sample.</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c011">
+<div class="input">
+<div class="prompt input_prompt">In [5]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="n">flat_samples</span> <span class="o">=</span> <span class="n">samples</span><span class="p">[</span><span class="mi">2</span><span class="p">]</span>
+<span class="n">M_yildiz</span> <span class="o">=</span> <span class="n">rng</span><span class="o">.</span><span class="n">normal</span><span class="p">(</span><span class="mf">0.874</span><span class="p">,</span> <span class="mf">0.012</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">flat_samples</span><span class="p">))</span>         <span class="c1"># mass of the star in solar masses (Fulton et al. 2016)</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">yaz</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="n">q</span><span class="p">,</span> <span class="n">b</span><span class="o">=</span><span class="mi">2</span><span class="p">):</span>
+    <span class="n">o</span><span class="p">,</span> <span class="n">a</span><span class="p">,</span> <span class="n">u</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">percentile</span><span class="p">(</span><span class="n">q</span><span class="p">,</span> <span class="p">[</span><span class="mi">50</span><span class="p">,</span> <span class="mi">16</span><span class="p">,</span> <span class="mi">84</span><span class="p">]);</span> <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"   </span><span class="si">{</span><span class="n">name</span><span class="si">:</span><span class="s2">26s</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">o</span><span class="si">:</span><span class="s2">9.</span><span class="si">{</span><span class="n">b</span><span class="si">}</span><span class="s2">f</span><span class="si">}</span><span class="s2">  +</span><span class="si">{</span><span class="n">u</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">o</span><span class="si">:</span><span class="s2">.</span><span class="si">{</span><span class="n">b</span><span class="si">}</span><span class="s2">f</span><span class="si">}</span><span class="s2"> −</span><span class="si">{</span><span class="n">o</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">a</span><span class="si">:</span><span class="s2">.</span><span class="si">{</span><span class="n">b</span><span class="si">}</span><span class="s2">f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">name</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">([</span><span class="s1">'b'</span><span class="p">,</span> <span class="s1">'c'</span><span class="p">]):</span>
+    <span class="n">P</span><span class="p">,</span> <span class="n">K</span><span class="p">,</span> <span class="n">ck</span><span class="p">,</span> <span class="n">sk</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">flat_samples</span><span class="p">[:,</span> <span class="mi">6</span> <span class="o">+</span> <span class="mi">5</span><span class="o">*</span><span class="n">i</span><span class="p">:</span><span class="mi">11</span> <span class="o">+</span> <span class="mi">5</span><span class="o">*</span><span class="n">i</span><span class="p">]</span><span class="o">.</span><span class="n">T</span><span class="p">;</span> <span class="n">e</span> <span class="o">=</span> <span class="n">ck</span><span class="o">**</span><span class="mi">2</span> <span class="o">+</span> <span class="n">sk</span><span class="o">**</span><span class="mi">2</span>
+    <span class="n">mass</span> <span class="o">=</span> <span class="mf">317.83</span><span class="o">*</span><span class="n">K</span><span class="o">/</span><span class="mf">28.4329</span><span class="o">*</span><span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="mi">1</span> <span class="o">-</span> <span class="n">e</span><span class="o">**</span><span class="mi">2</span><span class="p">)</span><span class="o">*</span><span class="n">M_yildiz</span><span class="o">**</span><span class="p">(</span><span class="mi">2</span><span class="o">/</span><span class="mi">3</span><span class="p">)</span><span class="o">*</span><span class="p">(</span><span class="n">P</span><span class="o">/</span><span class="mf">365.25</span><span class="p">)</span><span class="o">**</span><span class="p">(</span><span class="mi">1</span><span class="o">/</span><span class="mi">3</span><span class="p">)</span>          <span class="c1"># m sin i, Earth masses</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"HD 164922 </span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">"</span><span class="p">);</span> <span class="n">yaz</span><span class="p">(</span><span class="s1">'period (days)'</span><span class="p">,</span> <span class="n">P</span><span class="p">);</span> <span class="n">yaz</span><span class="p">(</span><span class="s1">'K (m/s)'</span><span class="p">,</span> <span class="n">K</span><span class="p">);</span> <span class="n">yaz</span><span class="p">(</span><span class="s1">'eccentricity'</span><span class="p">,</span> <span class="n">e</span><span class="p">);</span> <span class="n">yaz</span><span class="p">(</span><span class="s1">'m sin i (M⊕)'</span><span class="p">,</span> <span class="n">mass</span><span class="p">,</span> <span class="mi">1</span><span class="p">);</span> <span class="n">yaz</span><span class="p">(</span><span class="s1">'a (AU)'</span><span class="p">,</span> <span class="p">(</span><span class="n">M_yildiz</span><span class="o">*</span><span class="p">(</span><span class="n">P</span><span class="o">/</span><span class="mf">365.25</span><span class="p">)</span><span class="o">**</span><span class="mi">2</span><span class="p">)</span><span class="o">**</span><span class="p">(</span><span class="mi">1</span><span class="o">/</span><span class="mi">3</span><span class="p">),</span> <span class="mi">3</span><span class="p">)</span>
+<span class="n">corner</span><span class="o">.</span><span class="n">corner</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">c_</span><span class="p">[</span><span class="n">flat_samples</span><span class="p">[:,</span> <span class="mi">11</span><span class="p">:</span><span class="mi">13</span><span class="p">],</span> <span class="n">flat_samples</span><span class="p">[:,</span> <span class="mi">13</span><span class="p">]</span><span class="o">**</span><span class="mi">2</span> <span class="o">+</span> <span class="n">flat_samples</span><span class="p">[:,</span> <span class="mi">14</span><span class="p">]</span><span class="o">**</span><span class="mi">2</span><span class="p">,</span> <span class="n">mass</span><span class="p">],</span> <span class="n">labels</span><span class="o">=</span><span class="p">[</span><span class="s1">'$P_c$'</span><span class="p">,</span> <span class="s1">'$K_c$'</span><span class="p">,</span> <span class="s1">'$e_c$'</span><span class="p">,</span> <span class="sa">r</span><span class="s1">'$m\,\sin i$ ($M_\oplus$)'</span><span class="p">],</span> <span class="n">show_titles</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">title_fmt</span><span class="o">=</span><span class="s1">'.2f'</span><span class="p">,</span> <span class="n">quantiles</span><span class="o">=</span><span class="p">[</span><span class="mf">0.16</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">,</span> <span class="mf">0.84</span><span class="p">]);</span> <span class="n">plt</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="output_wrapper">
+<div class="output">
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_subarea output_stream output_stdout output_text">
+<pre>HD 164922 b
+   period (days)                1198.74  +3.89 −4.03
+   K (m/s)                         7.24  +0.23 −0.23
+   eccentricity                    0.09  +0.04 −0.04
+   m sin i (M⊕)                   109.5  +3.7 −3.8
+   a (AU)                         2.111  +0.011 −0.011
+HD 164922 c
+   period (days)                  75.73  +0.04 −0.04
+   K (m/s)                         2.26  +0.31 −0.25
+   eccentricity                    0.31  +0.21 −0.12
+   m sin i (M⊕)                    12.8  +1.2 −1.3
+   a (AU)                         0.335  +0.002 −0.002
+</pre>
+</div>
+</div>
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_png output_subarea">
+<img alt="Figure 2" src="../../../assets/lessons/bayesian-inference/en-planet-orbit-02.png" loading="lazy" data-fig="2"/>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c012"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<p>The minimum mass of the outer planet b is 110 Earth masses, slightly more than that of Saturn (95). The inner planet c has 12.8 Earth masses and is lighter than Neptune (17). The value published by Fulton et al. (2016) for c is $12.9 \pm 1.6$.</p>
+<p>Note three things in the corner plot:</p>
+<ul>
+<li>$K_c$ and $e_c$ depend on each other: a more elongated orbit with a larger amplitude can explain the same data. In the mass, the factor $\sqrt{1-e^2}$ balances most of this dependence; this is why the mass is better determined than $K_c$.</li>
+<li>The distribution of $e_c$ is wide and has a shoulder around 0.5–0.6. It would be misleading to say "$e = 0.31$"; the distribution itself should be given.</li>
+<li>The eccentricity cannot be smaller than zero. So even if the true orbit is a circle, the median comes out larger than zero in noisy data. Remember this before you count a small value of $e$ as a discovery.</li>
+</ul>
+<h2 id="5.-Does-the-model-fit-the-data?">5. Does the model fit the data?</h2><p>Let us plot the signal of each planet after subtracting the other one and the zero points. The red lines are 30 orbits drawn from the posterior; the black points are averages in phase.</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c013">
+<div class="input">
+<div class="prompt input_prompt">In [6]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="n">p</span> <span class="o">=</span> <span class="n">flat_samples</span><span class="p">[[</span><span class="n">np</span><span class="o">.</span><span class="n">argmax</span><span class="p">(</span><span class="n">log_p</span><span class="p">[</span><span class="mi">2</span><span class="p">])]]</span>
+<span class="n">fig</span><span class="p">,</span> <span class="n">axes</span> <span class="o">=</span> <span class="n">plt</span><span class="o">.</span><span class="n">subplots</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mi">15</span><span class="p">,</span> <span class="mf">4.4</span><span class="p">))</span>
+<span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">ax</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">axes</span><span class="p">[:</span><span class="mi">2</span><span class="p">]):</span>
+    <span class="n">oteki</span> <span class="o">=</span> <span class="mi">1</span> <span class="o">-</span> <span class="n">i</span><span class="p">;</span> <span class="n">P</span> <span class="o">=</span> <span class="n">p</span><span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">6</span> <span class="o">+</span> <span class="mi">5</span><span class="o">*</span><span class="n">i</span><span class="p">]</span>
+    <span class="n">v</span> <span class="o">=</span> <span class="n">velocity</span> <span class="o">-</span> <span class="n">p</span><span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="p">:</span><span class="mi">3</span><span class="p">][</span><span class="n">instrument</span><span class="p">]</span> <span class="o">-</span> <span class="n">kepler</span><span class="p">(</span><span class="n">time</span><span class="p">,</span> <span class="o">*</span><span class="n">p</span><span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">6</span> <span class="o">+</span> <span class="mi">5</span><span class="o">*</span><span class="n">oteki</span><span class="p">:</span><span class="mi">11</span> <span class="o">+</span> <span class="mi">5</span><span class="o">*</span><span class="n">oteki</span><span class="p">]);</span> <span class="n">phase</span> <span class="o">=</span> <span class="p">(</span><span class="n">time</span><span class="o">/</span><span class="n">P</span><span class="p">)</span> <span class="o">%</span> <span class="mi">1</span>
+    <span class="n">ax</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">phase</span><span class="p">,</span> <span class="n">v</span><span class="p">,</span> <span class="s1">'.'</span><span class="p">,</span> <span class="n">ms</span><span class="o">=</span><span class="mi">3</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="s1">'0.6'</span><span class="p">);</span> <span class="n">f</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">linspace</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">200</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">q</span> <span class="ow">in</span> <span class="n">flat_samples</span><span class="p">[</span><span class="n">rng</span><span class="o">.</span><span class="n">integers</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">flat_samples</span><span class="p">),</span> <span class="mi">30</span><span class="p">)]:</span> <span class="n">ax</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">f</span><span class="p">,</span> <span class="n">kepler</span><span class="p">(</span><span class="n">f</span><span class="o">*</span><span class="n">q</span><span class="p">[</span><span class="mi">6</span> <span class="o">+</span> <span class="mi">5</span><span class="o">*</span><span class="n">i</span><span class="p">],</span> <span class="o">*</span><span class="n">q</span><span class="p">[</span><span class="mi">6</span> <span class="o">+</span> <span class="mi">5</span><span class="o">*</span><span class="n">i</span><span class="p">:</span><span class="mi">11</span> <span class="o">+</span> <span class="mi">5</span><span class="o">*</span><span class="n">i</span><span class="p">]),</span> <span class="s1">'C3'</span><span class="p">,</span> <span class="n">alpha</span><span class="o">=</span><span class="mf">0.15</span><span class="p">)</span>
+    <span class="n">k</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">digitize</span><span class="p">(</span><span class="n">phase</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">linspace</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">13</span><span class="p">))</span> <span class="o">-</span> <span class="mi">1</span><span class="p">;</span> <span class="n">ort</span> <span class="o">=</span> <span class="p">[</span><span class="n">v</span><span class="p">[</span><span class="n">k</span> <span class="o">==</span> <span class="n">j</span><span class="p">]</span><span class="o">.</span><span class="n">mean</span><span class="p">()</span> <span class="k">for</span> <span class="n">j</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">12</span><span class="p">)];</span> <span class="n">ax</span><span class="o">.</span><span class="n">plot</span><span class="p">((</span><span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="mi">12</span><span class="p">)</span> <span class="o">+</span> <span class="mf">0.5</span><span class="p">)</span><span class="o">/</span><span class="mi">12</span><span class="p">,</span> <span class="n">ort</span><span class="p">,</span> <span class="s1">'ko'</span><span class="p">,</span> <span class="n">ms</span><span class="o">=</span><span class="mi">5</span><span class="p">)</span>
+    <span class="n">ax</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="n">title</span><span class="o">=</span><span class="sa">f</span><span class="s2">"HD 164922 </span><span class="si">{</span><span class="s1">'bc'</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="si">}</span><span class="s2">:  P = </span><span class="si">{</span><span class="n">P</span><span class="si">:</span><span class="s2">.1f</span><span class="si">}</span><span class="s2"> days"</span><span class="p">,</span> <span class="n">xlabel</span><span class="o">=</span><span class="s1">'phase'</span><span class="p">,</span> <span class="n">ylabel</span><span class="o">=</span><span class="s1">'m/s'</span><span class="p">)</span>
+<span class="n">z</span> <span class="o">=</span> <span class="p">(</span><span class="n">velocity</span> <span class="o">-</span> <span class="n">hiz_modeli</span><span class="p">(</span><span class="n">p</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="n">time</span><span class="p">,</span> <span class="n">instrument</span><span class="p">)[</span><span class="mi">0</span><span class="p">])</span><span class="o">/</span><span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">error</span><span class="o">**</span><span class="mi">2</span> <span class="o">+</span> <span class="n">np</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="mi">2</span><span class="o">*</span><span class="n">p</span><span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">3</span><span class="p">:</span><span class="mi">6</span><span class="p">][</span><span class="n">instrument</span><span class="p">]));</span> <span class="n">tt</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">linspace</span><span class="p">(</span><span class="o">-</span><span class="mi">4</span><span class="p">,</span> <span class="mi">4</span><span class="p">,</span> <span class="mi">100</span><span class="p">)</span>
+<span class="n">axes</span><span class="p">[</span><span class="mi">2</span><span class="p">]</span><span class="o">.</span><span class="n">hist</span><span class="p">(</span><span class="n">z</span><span class="p">,</span> <span class="mi">25</span><span class="p">,</span> <span class="n">density</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">alpha</span><span class="o">=</span><span class="mf">0.6</span><span class="p">);</span> <span class="n">axes</span><span class="p">[</span><span class="mi">2</span><span class="p">]</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">tt</span><span class="p">,</span> <span class="n">stats</span><span class="o">.</span><span class="n">norm</span><span class="o">.</span><span class="n">pdf</span><span class="p">(</span><span class="n">tt</span><span class="p">),</span> <span class="s1">'C3'</span><span class="p">,</span> <span class="n">lw</span><span class="o">=</span><span class="mi">2</span><span class="p">);</span> <span class="n">axes</span><span class="p">[</span><span class="mi">2</span><span class="p">]</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="n">title</span><span class="o">=</span><span class="s1">'normalised residuals'</span><span class="p">,</span> <span class="n">xlabel</span><span class="o">=</span><span class="s1">'z'</span><span class="p">);</span> <span class="n">plt</span><span class="o">.</span><span class="n">tight_layout</span><span class="p">();</span> <span class="n">plt</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"standard deviation of the normalised residuals: </span><span class="si">{</span><span class="n">z</span><span class="o">.</span><span class="n">std</span><span class="p">()</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="output_wrapper">
+<div class="output">
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_png output_subarea">
+<img alt="Figure 3" src="../../../assets/lessons/bayesian-inference/en-planet-orbit-03.png" loading="lazy" data-fig="3"/>
+</div>
+</div>
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_subarea output_stream output_stdout output_text">
+<pre>standard deviation of the normalised residuals: 0.98
+</pre>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c014"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<p>Both signals are clearly visible. The standard deviation of the normalised residuals is very close to 1, and their distribution looks normal. On its own, however, this is not a strong test: the jitter parameters are adjusted in such a way that the residuals come out as 1.</p>
+<h2 id="6.-How-many-planets-are-there?">6. How many planets are there?</h2><p>A model with more parameters always fits the data better. So comparing the best fits is not enough. The Bayesian answer is the <strong>evidence</strong>: the average of the likelihood over the whole prior.</p>
+<p>$$ Z = p(D \mid M) = \int p(D \mid \theta, M)\, p(\theta \mid M)\, d\theta, \qquad B_{21} = \frac{Z_2}{Z_1} $$</p>
+<p>$B_{21}$ is the <strong>Bayes factor</strong>: it says by what factor the data change our preference between two models. Unnecessary parameters lower $Z$, because most of the prior is spent on values that do not fit the data.</p>
+<h3 id="A-simple-example:-which-model-is-better?">A simple example: which model is better?</h3><p>We draw a cookie from a box 10 times, putting it back each time. There are two models:</p>
+<ul>
+<li><strong>Simple model:</strong> exactly half of the box is vanilla. There is no parameter to adjust.</li>
+<li><strong>Flexible model:</strong> the vanilla fraction can be any value between 0 and 1, all equally probable. There is one parameter.</li>
+</ul>
+<p>The flexible model gives the same probability to all 11 results from 0 to 10: 1/11, or 9.1%. The simple model concentrates its probability on results around 5.</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th>Vanilla cookies drawn</th>
+<th>Evidence of the simple model</th>
+<th>Evidence of the flexible model</th>
+<th>Winner</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>5 out of 10</td>
+<td>24.6%</td>
+<td>9.1%</td>
+<td>Simple model, by a factor of 2.7</td>
+</tr>
+<tr>
+<td>9 out of 10</td>
+<td>1.0%</td>
+<td>9.1%</td>
+<td>Flexible model, by a factor of 9.3</td>
+</tr>
+</tbody>
+</table></div>
+<p>Look at the first row. The flexible model can fit the data equally well by choosing a fraction of 0.5. It still loses, because it has spread most of its probability over results that did not happen. In the second row the data really do require the extra parameter.</p>
+<p>For the planets the question is the same: is the improvement brought by the second planet worth the five parameters that we add?</p>
+<h3 id="Calculating-the-evidence">Calculating the evidence</h3><p>The chain does not give $Z$; we have to compute it separately. Here we use <strong>importance sampling</strong>: we draw points from a distribution that resembles the posterior but whose density we know (a multivariate $t$), and at each point compute the ratio of the posterior to this density. The mean of the ratios is $Z$.</p>
+<p>For comparison we also write a simpler criterion that does not take the priors into account: $\text{BIC} = k\ln N - 2\ln L_{\max}$. Half of the BIC difference is roughly equal to $\ln B$.</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c015">
+<div class="input">
+<div class="prompt input_prompt">In [7]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="k">def</span><span class="w"> </span><span class="nf">log_kanit</span><span class="p">(</span><span class="n">n</span><span class="p">,</span> <span class="n">m</span><span class="o">=</span><span class="mi">20000</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Logarithm of the evidence by drawing samples from a t distribution that resembles the posterior"""</span>
+    <span class="n">d</span> <span class="o">=</span> <span class="n">samples</span><span class="p">[</span><span class="n">n</span><span class="p">];</span> <span class="n">q</span> <span class="o">=</span> <span class="n">stats</span><span class="o">.</span><span class="n">multivariate_t</span><span class="p">(</span><span class="n">d</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">),</span> <span class="mf">1.3</span><span class="o">*</span><span class="n">np</span><span class="o">.</span><span class="n">cov</span><span class="p">(</span><span class="n">d</span><span class="o">.</span><span class="n">T</span><span class="p">),</span> <span class="n">df</span><span class="o">=</span><span class="mi">8</span><span class="p">,</span> <span class="n">seed</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
+    <span class="n">X</span> <span class="o">=</span> <span class="n">q</span><span class="o">.</span><span class="n">rvs</span><span class="p">(</span><span class="n">m</span><span class="p">);</span> <span class="n">lw</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">concatenate</span><span class="p">([</span><span class="n">log_posterior</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">n</span><span class="p">)</span> <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="n">np</span><span class="o">.</span><span class="n">array_split</span><span class="p">(</span><span class="n">X</span><span class="p">,</span> <span class="mi">50</span><span class="p">)])</span> <span class="o">-</span> <span class="n">q</span><span class="o">.</span><span class="n">logpdf</span><span class="p">(</span><span class="n">X</span><span class="p">)</span>
+    <span class="n">a</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="n">lw</span> <span class="o">-</span> <span class="n">lw</span><span class="o">.</span><span class="n">max</span><span class="p">());</span> <span class="k">return</span> <span class="n">lw</span><span class="o">.</span><span class="n">max</span><span class="p">()</span> <span class="o">+</span> <span class="n">np</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="n">a</span><span class="o">.</span><span class="n">mean</span><span class="p">()),</span> <span class="n">a</span><span class="o">.</span><span class="n">std</span><span class="p">()</span><span class="o">/</span><span class="n">a</span><span class="o">.</span><span class="n">mean</span><span class="p">()</span><span class="o">/</span><span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">m</span><span class="p">)</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="s2">"planets   parameters   maximum ln L       BIC        ln Z"</span><span class="p">)</span>
+<span class="n">results</span> <span class="o">=</span> <span class="p">[]</span>
+<span class="k">for</span> <span class="n">n</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">3</span><span class="p">):</span>
+    <span class="n">k</span> <span class="o">=</span> <span class="mi">6</span> <span class="o">+</span> <span class="mi">5</span><span class="o">*</span><span class="n">n</span><span class="p">;</span> <span class="n">ln_onsel</span> <span class="o">=</span> <span class="o">-</span><span class="mi">3</span><span class="o">*</span><span class="n">np</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="mi">100</span><span class="p">)</span> <span class="o">-</span> <span class="mi">3</span><span class="o">*</span><span class="n">np</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="mi">6</span><span class="p">)</span> <span class="o">-</span> <span class="nb">sum</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="n">u</span> <span class="o">-</span> <span class="n">a</span><span class="p">)</span> <span class="o">+</span> <span class="n">np</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="mi">20</span><span class="p">)</span> <span class="o">+</span> <span class="n">np</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="mf">0.9</span><span class="o">*</span><span class="n">np</span><span class="o">.</span><span class="n">pi</span><span class="p">)</span> <span class="k">for</span> <span class="n">a</span><span class="p">,</span> <span class="n">u</span> <span class="ow">in</span> <span class="n">limits</span><span class="p">[:</span><span class="n">n</span><span class="p">])</span>
+    <span class="n">lnL</span> <span class="o">=</span> <span class="n">log_p</span><span class="p">[</span><span class="n">n</span><span class="p">]</span><span class="o">.</span><span class="n">max</span><span class="p">()</span> <span class="o">-</span> <span class="n">ln_onsel</span><span class="p">;</span> <span class="n">lnZ</span><span class="p">,</span> <span class="n">dz</span> <span class="o">=</span> <span class="n">log_kanit</span><span class="p">(</span><span class="n">n</span><span class="p">);</span> <span class="n">results</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">k</span><span class="o">*</span><span class="n">np</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">velocity</span><span class="p">))</span> <span class="o">-</span> <span class="mi">2</span><span class="o">*</span><span class="n">lnL</span><span class="p">,</span> <span class="n">lnZ</span><span class="p">))</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">n</span><span class="si">:</span><span class="s2">5d</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">k</span><span class="si">:</span><span class="s2">11d</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">lnL</span><span class="si">:</span><span class="s2">15.1f</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">results</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">][</span><span class="mi">0</span><span class="p">]</span><span class="si">:</span><span class="s2">12.1f</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">lnZ</span><span class="si">:</span><span class="s2">10.1f</span><span class="si">}</span><span class="s2"> ± </span><span class="si">{</span><span class="n">dz</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">n</span> <span class="ow">in</span> <span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">]:</span> <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">n</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">1</span><span class="si">}</span><span class="s2"> → </span><span class="si">{</span><span class="n">n</span><span class="si">}</span><span class="s2">:  ln B = </span><span class="si">{</span><span class="n">results</span><span class="p">[</span><span class="n">n</span><span class="p">][</span><span class="mi">1</span><span class="p">]</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">results</span><span class="p">[</span><span class="n">n</span><span class="o">-</span><span class="mi">1</span><span class="p">][</span><span class="mi">1</span><span class="p">]</span><span class="si">:</span><span class="s2">.1f</span><span class="si">}</span><span class="s2">,   half of the BIC difference = </span><span class="si">{</span><span class="p">(</span><span class="n">results</span><span class="p">[</span><span class="n">n</span><span class="o">-</span><span class="mi">1</span><span class="p">][</span><span class="mi">0</span><span class="p">]</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">results</span><span class="p">[</span><span class="n">n</span><span class="p">][</span><span class="mi">0</span><span class="p">])</span><span class="o">/</span><span class="mi">2</span><span class="si">:</span><span class="s2">.1f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="output_wrapper">
+<div class="output">
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_subarea output_stream output_stdout output_text">
+<pre>planets   parameters   maximum ln L       BIC        ln Z
+</pre>
+</div>
+</div>
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_subarea output_stream output_stdout output_text">
+<pre>    0           6         -1242.9       2521.7    -1266.0 ± 0.00
+</pre>
+</div>
+</div>
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_subarea output_stream output_stdout output_text">
+<pre>    1          11         -1040.9       2147.8    -1080.2 ± 0.01
+</pre>
+</div>
+</div>
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_subarea output_stream output_stdout output_text">
+<pre>    2          16          -993.3       2082.4    -1046.2 ± 0.02
+0 → 1:  ln B = 185.8,   half of the BIC difference = 187.0
+1 → 2:  ln B = 34.0,   half of the BIC difference = 32.7
+</pre>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c016"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<p>For the second planet $\ln B = 34$, that is, a Bayes factor of the order of $10^{14}$. $\ln B &gt; 5$ is considered very strong (Kass and Raftery 1995). The BIC gives the same answer. There are at least two planets around HD 164922.</p>
+<p>The likelihood actually increased by more: the maximum $\ln L$ rose by about 48. The difference of 14 is the price of the five new parameters.</p>
+<h3 id="The-Bayes-factor-depends-on-the-prior">The Bayes factor depends on the prior</h3><p>We searched for the period of planet c in the range 70–80 days, because we had already seen the signal. If we had honestly taken a prior of 1–1000 days, its height would have been 100 times lower and $\ln B$ would have fallen by about $\ln 100 = 4.6$. Here the result does not change, but for a candidate with $\ln B$ of 5 it changes everything. In parameter estimation the width of a wide prior is unimportant; in model comparison it is not. <strong>When you report a Bayes factor, report the priors as well.</strong></p>
+<h3 id="Planet-or-star?">Planet or star?</h3><p>All the models we compared assume that the noise is independent from one measurement to the next. Starspots, however, rotate with the star and produce periodic signals that look like planets. The Bayes factor compares only the models in the list; it does not tell you about an explanation that is not in the list. Benatti et al. (2020) added new observations, modelled the activity of the star as well, and found a third planet: its period is 12.46 days and its amplitude only 1.3 m/s.</p>
+<p>Computing the evidence becomes harder as the number of parameters grows. <strong>Nested sampling</strong>, a method developed for this purpose, is implemented by packages such as <code>dynesty</code> and <code>UltraNest</code>.</p>
+<h2 id="7.-Summary">7. Summary</h2><ol>
+<li>Scan the period before you start the chain.</li>
+<li>Choose the parameters so that the work of the chain is easier ($\sqrt{e}\cos\omega$, $\sqrt{e}\sin\omega$).</li>
+<li>Include the zero points and jitter of the instruments in the model; to integrate over them, it is enough to look at the columns you are interested in.</li>
+<li>Compute derived quantities from the samples and include the uncertainty of the star.</li>
+<li>In model selection the BIC is a quick start. The Bayes factor depends on the priors.</li>
+<li>No criterion tests a model that you did not put in the list.</li>
+</ol>
+<h2 id="8.-Exercises">8. Exercises</h2><ol>
+<li>Change the period prior of planet c to 60–100 days and compute $\ln B$ again. First find the expected change on paper.</li>
+<li>In the two-planet model assume circular orbits ($e = 0$; three parameters per planet). Which model does the evidence support?</li>
+<li>Use only the first 100, 200 and 300 measurements in order of time. When does $\ln B$ of the second planet exceed 5?</li>
+<li>Use a prior for the eccentricity that favours small values: $p(e) \propto (1-e)^3$. How much do $e_c$ and $m\sin i$ change?</li>
+<li>If the inclination of the orbit is random, $\cos i$ is distributed uniformly between 0 and 1. Draw an $i$ for each sample and find the distribution of the true mass of c. What is the probability that the mass exceeds 20 Earth masses?</li>
+<li><em>(Research)</em> Add the third planet with a period of 12.46 days to the model (period prior 12–13 days). Do these 401 measurements support it? Discuss why Benatti et al. needed new observations.</li>
+</ol>
+<h2 id="Data-sources-and-references">Data sources and references</h2><ul>
+<li><strong>Radial velocities of HD 164922</strong> (<code>hd164922_rv.csv</code>): Fulton, B. J. et al. 2016, <em>ApJ</em>, 830, 46, <a href="https://doi.org/10.3847/0004-637X/830/1/46">doi:10.3847/0004-637X/830/1/46</a>; <a href="https://github.com/California-Planet-Search/radvel">RadVel</a> example data. The mass of the star is also from this paper.</li>
+<li>Benatti, S. et al. 2020, <em>A&amp;A</em>, 639, A50, <a href="https://doi.org/10.1051/0004-6361/202037939">doi:10.1051/0004-6361/202037939</a> (the third planet).</li>
+<li>Kass, R. E., Raftery, A. E. 1995, <em>J. Am. Stat. Assoc.</em>, 90, 773, <a href="https://doi.org/10.1080/01621459.1995.10476572">doi:10.1080/01621459.1995.10476572</a> (Bayes factors).</li>
+<li>Foreman-Mackey, D. et al. 2013, <em>PASP</em>, 125, 306, <a href="https://doi.org/10.1086/670067">doi:10.1086/670067</a> (<code>emcee</code>).</li>
+</ul>
+</div>
+</div>
+</div>
+
+</article><div id="article-nav" class="article-nav"></div></main><div id="site-footer"></div>
+<script src="../../../assets/catalog.js"></script><script src="../../../assets/site.js"></script>
+<script>window.MathJax={tex:{inlineMath:[["$","$"]],displayMath:[["$$","$$"]]}};</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js" async></script></body></html>

@@ -1,0 +1,475 @@
+<!doctype html>
+<!-- Bu sayfayı tools/build_bayesian_inference.py üretir; elle değiştirmeyin. / Generated file; do not edit by hand. -->
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#101c30">
+<meta name="description" content="Metropolis algoritmasını kendiniz yazın ve küresel kümelerden M31&#x27;in uzaklığını bulun."><title>MCMC: Metropolis Algoritması | SIDERA</title>
+<link rel="canonical" href="https://sidera-hub.github.io/tr/courses/bayesian-inference/metropolis/"><link rel="alternate" hreflang="en" href="https://sidera-hub.github.io/courses/bayesian-inference/metropolis/">
+<link rel="icon" href="../../../../assets/favicon.png" type="image/png"><link rel="stylesheet" href="../../../../assets/style.css"><link rel="stylesheet" href="../../../../assets/notebook.css"></head>
+<body data-lang="tr" data-root="../../../../" data-page="article" data-course="bayesian-inference" data-lesson="metropolis" data-path="courses/bayesian-inference/metropolis/">
+<a class="skip" href="#main">İçeriğe geç</a><div id="site-header"></div>
+<main id="main" class="wrap article-page" tabindex="-1">
+<article class="article notebook">
+<p class="eyebrow">Bayesçi Çıkarım ve MCMC</p>
+<div class="buttons lesson-actions"><a class="btn primary" href="https://colab.research.google.com/github/sidera-hub/sidera-hub.github.io/blob/main/materials/bayesian-inference/tr/03_MCMC_Metropolis.ipynb" target="_blank" rel="noopener">Colab'da aç</a><a class="btn" href="../../../../materials/bayesian-inference/tr/03_MCMC_Metropolis.ipynb" download>Defteri indir (.ipynb)</a><a class="btn" href="https://github.com/sidera-hub/sidera-hub.github.io/blob/main/materials/bayesian-inference/DATA_SOURCES.md" target="_blank" rel="noopener">Veri kaynakları</a><a class="btn" href="https://github.com/sidera-hub/sidera-hub.github.io/blob/main/materials/bayesian-inference/tr/03_MCMC_Metropolis.ipynb" target="_blank" rel="noopener">GitHub'da gör</a></div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c001"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h1 id="MCMC:-Metropolis-Algoritmas%C4%B1">MCMC: Metropolis Algoritması</h1><p><strong>Bayesçi Çıkarım ve MCMC</strong> · Dr. N. Filiz Ak, Erciyes Üniversitesi</p>
+<p><strong>Dersin sorusu:</strong> <em>Sonsal dağılımı her noktada hesaplayamıyorsam, ondan nasıl örnek çekebilirim?</em></p>
+<p>Izgara yöntemi iki parametreden sonra çok pahalılaşır. MCMC başka bir yol izler: parametre uzayında rastgele adımlarla dolaşır ve olasılığı yüksek yerlerde daha çok zaman geçirir. Uğradığı noktaların listesi, sonsaldan çekilmiş bir örneklemdir. Ortalama, ortanca ya da güvenilir aralık gibi her şeyi bu listeden hesaplarız.</p>
+<p>Algoritmayı hazır paketlere geçmeden önce kendimiz yazacağız. On satırdan kısa.</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c002"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<nav class="toc" aria-label="Bu derste"><strong>Bu derste</strong><ol><li><a href="#Haz%C4%B1rl%C4%B1k">Hazırlık</a></li><li><a href="#0.-Bir-%C3%B6rnekle-ba%C5%9Flayal%C4%B1m">0. Bir örnekle başlayalım</a></li><li><a href="#1.-Algoritma">1. Algoritma</a></li><li><a href="#2.-Ad%C4%B1m-b%C3%BCy%C3%BCkl%C3%BC%C4%9F%C3%BC">2. Adım büyüklüğü</a></li><li><a href="#3.-Birden-%C3%A7ok-tepe">3. Birden çok tepe</a></li><li><a href="#4.-%C3%9C%C3%A7-parametre:-M31-ne-kadar-uzakta?">4. Üç parametre: M31 ne kadar uzakta?</a></li><li><a href="#5.-%C3%96zet">5. Özet</a></li><li><a href="#6.-Al%C4%B1%C5%9Ft%C4%B1rmalar">6. Alıştırmalar</a></li><li><a href="#Veri-kaynaklar%C4%B1-ve-kaynak%C3%A7a">Veri kaynakları ve kaynakça</a></li></ol></nav><h2 id="Haz%C4%B1rl%C4%B1k">Hazırlık</h2><p>Dersin verilerini bulan ve grafik ayarlarını yapan hücre. İlk sırada bir kez çalıştırın.</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c003">
+<div class="input">
+<div class="prompt input_prompt">In [1]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="c1"># Ders verileri: dosya bilgisayarınızda yoksa SIDERA sitesinden bir kez indirilir</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">urllib.request</span><span class="w"> </span><span class="kn">import</span> <span class="n">urlretrieve</span>
+
+<span class="n">VERI</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="s1">'../veri'</span><span class="p">)</span> <span class="k">if</span> <span class="n">Path</span><span class="p">(</span><span class="s1">'../veri'</span><span class="p">)</span><span class="o">.</span><span class="n">exists</span><span class="p">()</span> <span class="k">else</span> <span class="n">Path</span><span class="p">(</span><span class="s1">'veri'</span><span class="p">)</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">veri</span><span class="p">(</span><span class="n">ad</span><span class="p">):</span>
+    <span class="n">yol</span> <span class="o">=</span> <span class="n">VERI</span> <span class="o">/</span> <span class="n">ad</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">yol</span><span class="o">.</span><span class="n">exists</span><span class="p">():</span>
+        <span class="n">yol</span><span class="o">.</span><span class="n">parent</span><span class="o">.</span><span class="n">mkdir</span><span class="p">(</span><span class="n">parents</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">exist_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+        <span class="n">urlretrieve</span><span class="p">(</span><span class="s1">'https://sidera-hub.github.io/materials/bayesian-inference/veri/'</span> <span class="o">+</span> <span class="n">ad</span><span class="p">,</span> <span class="n">yol</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">yol</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">matplotlib.pyplot</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">plt</span>
+<span class="k">try</span><span class="p">:</span>
+    <span class="kn">import</span><span class="w"> </span><span class="nn">corner</span>
+<span class="k">except</span> <span class="ne">ImportError</span><span class="p">:</span>                      <span class="c1"># Colab'da eksik paketler kurulur</span>
+    <span class="o">%</span><span class="k">pip</span> install -q corner
+    <span class="kn">import</span><span class="w"> </span><span class="nn">corner</span>
+
+<span class="n">plt</span><span class="o">.</span><span class="n">rcParams</span><span class="o">.</span><span class="n">update</span><span class="p">({</span><span class="s1">'figure.figsize'</span><span class="p">:</span> <span class="p">(</span><span class="mf">8.5</span><span class="p">,</span> <span class="mf">4.6</span><span class="p">),</span> <span class="s1">'axes.grid'</span><span class="p">:</span> <span class="kc">True</span><span class="p">,</span> <span class="s1">'grid.alpha'</span><span class="p">:</span> <span class="mf">0.3</span><span class="p">,</span> <span class="s1">'font.size'</span><span class="p">:</span> <span class="mi">11</span><span class="p">,</span>
+                     <span class="s1">'axes.spines.top'</span><span class="p">:</span> <span class="kc">False</span><span class="p">,</span> <span class="s1">'axes.spines.right'</span><span class="p">:</span> <span class="kc">False</span><span class="p">})</span>
+<span class="n">rng</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">default_rng</span><span class="p">(</span><span class="mi">42</span><span class="p">)</span>          <span class="c1"># herkes aynı rastgele sayıları görsün</span>
+</pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=giris0"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h2 id="0.-Bir-%C3%B6rnekle-ba%C5%9Flayal%C4%B1m">0. Bir örnekle başlayalım</h2><h3 id="Masadaki-d%C3%B6rt-kutu">Masadaki dört kutu</h3><p>Bir masada yan yana dört kurabiye kutusu duruyor. İçlerinde 10, 20, 30 ve 40 kurabiye var, ama siz bu sayıları ve toplamı bilmiyorsunuz. Yapabildiğiniz tek şey, yanınızdaki kutuyu önünüzdekiyle <strong>karşılaştırmak</strong>.</p>
+<p>Amacınız şu: her kutunun önünde, içindeki kurabiye sayısıyla orantılı süre geçirmek. Kural basit:</p>
+<ol>
+<li>Yazı tura atın. Yazı gelirse soldaki, tura gelirse sağdaki kutuya bakın.</li>
+<li>O kutuda daha çok kurabiye varsa oraya geçin.</li>
+<li>Daha az varsa, iki sayının <strong>oranı</strong> kadar olasılıkla geçin. 30'luk kutudan 20'lik kutuya geçme olasılığı 20/30'dur: zar atın; 1, 2, 3 ya da 4 gelirse geçin, 5 ya da 6 gelirse yerinizde kalın.</li>
+<li>O yönde kutu yoksa yerinizde kalın.</li>
+<li>Önünde durduğunuz kutuyu defterinize yazın. <strong>Yerinizde kaldıysanız aynı kutuyu bir kez daha yazın.</strong></li>
+</ol>
+<p>Bunu bilgisayarda 1000 kez yineledik. Deftere yazılanlar:</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th>Kutudaki kurabiye</th>
+<th>10</th>
+<th>20</th>
+<th>30</th>
+<th>40</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Kurabiyelerin gerçek payı</td>
+<td>%10</td>
+<td>%20</td>
+<td>%30</td>
+<td>%40</td>
+</tr>
+<tr>
+<td>Defterdeki payı (1000 adım)</td>
+<td>%11</td>
+<td>%21</td>
+<td>%28</td>
+<td>%40</td>
+</tr>
+</tbody>
+</table></div>
+<p>Toplamın 100 olduğunu hiç öğrenmeden doğru payları bulduk. Adım sayısı arttıkça paylar gerçek değerlere daha da yaklaşır.</p>
+<p>Kutuların yerine parametrenin değerlerini, kurabiye sayısının yerine sonsal olasılığı koyun: bu, Metropolis algoritmasıdır. Bilmediğimiz toplam da Bayes teoreminin paydasındaki $P(D)$'ye karşılık gelir.</p>
+<h3 id="Ad%C4%B1-nereden-geliyor?">Adı nereden geliyor?</h3><ul>
+<li><strong>Monte Carlo:</strong> Hesabı rastgele sayılarla, burada yazı tura ve zarla yapıyoruz. Adını Monte Carlo'daki kumarhaneden alır.</li>
+<li><strong>Markov zinciri:</strong> Bir sonraki adım yalnızca şu anda nerede olduğunuza bağlıdır; oraya nasıl geldiğinizin önemi yoktur.</li>
+</ul>
+<h3 id="D%C3%BC%C5%9F%C3%BCnelim">Düşünelim</h3><ul>
+<li>Yalnızca daha dolu kutuya geçseydik ne olurdu? 40'lık kutuya varır ve orada kalırdık. En dolu kutuyu bulurduk, ama ötekilerin payını öğrenemezdik.</li>
+<li>Odanın öbür ucunda, üzerinde başka kutular olan ikinci bir masa olsaydı? Yalnızca yandaki kutuya geçebildiğimiz için o masaya hiç ulaşamaz, varlığından da haberimiz olmazdı. Çok tepeli dağılımlarda bu sorunla karşılaşacağız.</li>
+</ul>
+<p><em>Bu örnek, J. K. Kruschke'nin "Doing Bayesian Data Analysis" kitabındaki adalar arasında gezen politikacı örneğinden esinlenmiştir.</em></p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c004"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h2 id="1.-Algoritma">1. Algoritma</h2><p>$\theta$ noktasındayız. Bir sonraki adım şöyle belirlenir:</p>
+<ol>
+<li>Yakınlarda rastgele bir $\theta'$ noktası öner.</li>
+<li>İki noktadaki sonsalın oranını hesapla: $R = p(\theta')/p(\theta)$.</li>
+<li>$R \ge 1$ ise yeni noktaya git. $R &lt; 1$ ise $R$ olasılığıyla git, yoksa <strong>olduğun yerde kal</strong> ve bu noktayı listeye bir kez daha yaz.</li>
+</ol>
+<p>Üçüncü adım yöntemin özüdür. Her zaman yukarı çıksaydık yalnızca tepeyi bulurduk. Arada sırada aşağı inmek, tepenin çevresini de olasılığıyla orantılı olarak dolaşmamızı sağlar.</p>
+<p>Dikkat edin: yalnızca <strong>oran</strong> gerekiyor. Bayes teoreminin paydasındaki $p(D)$ sadeleşir; onu hiç hesaplamayız. Hesapları logaritmayla yaparız, çünkü yüzlerce olasılığın çarpımı bilgisayarın gösterebileceği en küçük sayının altına düşer.</p>
+<p>İlk örneğimizin yanıtını biliyoruz: paralaksı $0{,}97 \pm 0{,}30$ mas ölçülmüş bir yıldızın uzaklığı, $r^2 e^{-r/L}$ önseliyle.</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c005">
+<div class="input">
+<div class="prompt input_prompt">In [2]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="k">def</span><span class="w"> </span><span class="nf">metropolis</span><span class="p">(</span><span class="n">log_sonsal</span><span class="p">,</span> <span class="n">baslangic</span><span class="p">,</span> <span class="n">adim</span><span class="p">,</span> <span class="n">n</span><span class="p">):</span>
+    <span class="n">x</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">atleast_1d</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">baslangic</span><span class="p">,</span> <span class="nb">float</span><span class="p">));</span> <span class="n">lp</span> <span class="o">=</span> <span class="n">log_sonsal</span><span class="p">(</span><span class="n">x</span><span class="p">)</span>
+    <span class="n">zincir</span><span class="p">,</span> <span class="n">kabul</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">empty</span><span class="p">((</span><span class="n">n</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">x</span><span class="p">))),</span> <span class="mi">0</span>
+    <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">n</span><span class="p">):</span>
+        <span class="n">yeni</span> <span class="o">=</span> <span class="n">x</span> <span class="o">+</span> <span class="n">adim</span><span class="o">*</span><span class="n">rng</span><span class="o">.</span><span class="n">normal</span><span class="p">(</span><span class="n">size</span><span class="o">=</span><span class="nb">len</span><span class="p">(</span><span class="n">x</span><span class="p">))</span>
+        <span class="n">lp_yeni</span> <span class="o">=</span> <span class="n">log_sonsal</span><span class="p">(</span><span class="n">yeni</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">np</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="n">rng</span><span class="o">.</span><span class="n">random</span><span class="p">())</span> <span class="o">&lt;</span> <span class="n">lp_yeni</span> <span class="o">-</span> <span class="n">lp</span><span class="p">:</span>
+            <span class="n">x</span><span class="p">,</span> <span class="n">lp</span><span class="p">,</span> <span class="n">kabul</span> <span class="o">=</span> <span class="n">yeni</span><span class="p">,</span> <span class="n">lp_yeni</span><span class="p">,</span> <span class="n">kabul</span> <span class="o">+</span> <span class="mi">1</span>
+        <span class="n">zincir</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">=</span> <span class="n">x</span>
+    <span class="k">return</span> <span class="n">zincir</span><span class="p">,</span> <span class="n">kabul</span><span class="o">/</span><span class="n">n</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">log_uzaklik</span><span class="p">(</span><span class="n">p</span><span class="p">,</span> <span class="n">plx</span><span class="o">=</span><span class="mf">0.97</span><span class="p">,</span> <span class="n">hata</span><span class="o">=</span><span class="mf">0.30</span><span class="p">,</span> <span class="n">L</span><span class="o">=</span><span class="mf">0.5</span><span class="p">):</span>
+    <span class="n">r</span> <span class="o">=</span> <span class="n">p</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+    <span class="k">if</span> <span class="n">r</span> <span class="o">&lt;=</span> <span class="mi">0</span><span class="p">:</span> <span class="k">return</span> <span class="o">-</span><span class="n">np</span><span class="o">.</span><span class="n">inf</span>                                  <span class="c1"># önsel: uzaklık pozitif</span>
+    <span class="k">return</span> <span class="mi">2</span><span class="o">*</span><span class="n">np</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="n">r</span><span class="p">)</span> <span class="o">-</span> <span class="n">r</span><span class="o">/</span><span class="n">L</span> <span class="o">-</span> <span class="mf">0.5</span><span class="o">*</span><span class="p">((</span><span class="n">plx</span> <span class="o">-</span> <span class="mi">1</span><span class="o">/</span><span class="n">r</span><span class="p">)</span><span class="o">/</span><span class="n">hata</span><span class="p">)</span><span class="o">**</span><span class="mi">2</span>
+
+<span class="n">zincir</span><span class="p">,</span> <span class="n">kabul</span> <span class="o">=</span> <span class="n">metropolis</span><span class="p">(</span><span class="n">log_uzaklik</span><span class="p">,</span> <span class="mf">4.5</span><span class="p">,</span> <span class="mf">0.6</span><span class="p">,</span> <span class="mi">20000</span><span class="p">)</span>
+<span class="n">izgara</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">linspace</span><span class="p">(</span><span class="mf">0.05</span><span class="p">,</span> <span class="mi">6</span><span class="p">,</span> <span class="mi">2000</span><span class="p">);</span> <span class="n">p</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">exp</span><span class="p">([</span><span class="n">log_uzaklik</span><span class="p">([</span><span class="n">r</span><span class="p">])</span> <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">izgara</span><span class="p">]);</span> <span class="n">p</span> <span class="o">/=</span> <span class="n">p</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span><span class="o">*</span><span class="p">(</span><span class="n">izgara</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">-</span> <span class="n">izgara</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span>
+<span class="n">fig</span><span class="p">,</span> <span class="n">axes</span> <span class="o">=</span> <span class="n">plt</span><span class="o">.</span><span class="n">subplots</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mi">13</span><span class="p">,</span> <span class="mf">4.4</span><span class="p">))</span>
+<span class="n">axes</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">zincir</span><span class="p">[:</span><span class="mi">400</span><span class="p">],</span> <span class="n">lw</span><span class="o">=</span><span class="mi">1</span><span class="p">);</span> <span class="n">axes</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="n">xlabel</span><span class="o">=</span><span class="s1">'adım'</span><span class="p">,</span> <span class="n">ylabel</span><span class="o">=</span><span class="s1">'uzaklık (kpc)'</span><span class="p">,</span> <span class="n">title</span><span class="o">=</span><span class="s1">'zincirin ilk 400 adımı'</span><span class="p">)</span>
+<span class="n">axes</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">hist</span><span class="p">(</span><span class="n">zincir</span><span class="p">[</span><span class="mi">200</span><span class="p">:,</span> <span class="mi">0</span><span class="p">],</span> <span class="mi">80</span><span class="p">,</span> <span class="n">density</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">alpha</span><span class="o">=</span><span class="mf">0.5</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="s1">'MCMC'</span><span class="p">);</span> <span class="n">axes</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">izgara</span><span class="p">,</span> <span class="n">p</span><span class="p">,</span> <span class="s1">'C3'</span><span class="p">,</span> <span class="n">lw</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="s1">'ızgara'</span><span class="p">);</span> <span class="n">axes</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="n">xlabel</span><span class="o">=</span><span class="s1">'uzaklık (kpc)'</span><span class="p">,</span> <span class="n">xlim</span><span class="o">=</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">5</span><span class="p">));</span> <span class="n">axes</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">legend</span><span class="p">();</span> <span class="n">plt</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
+<span class="n">c</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">cumsum</span><span class="p">(</span><span class="n">p</span><span class="p">)</span><span class="o">/</span><span class="n">p</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"ortanca ve %68   MCMC:"</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">percentile</span><span class="p">(</span><span class="n">zincir</span><span class="p">[</span><span class="mi">200</span><span class="p">:],</span> <span class="p">[</span><span class="mi">50</span><span class="p">,</span> <span class="mi">16</span><span class="p">,</span> <span class="mi">84</span><span class="p">])</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="mi">2</span><span class="p">),</span> <span class="s2">"  ızgara:"</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">interp</span><span class="p">([</span><span class="mf">0.5</span><span class="p">,</span> <span class="mf">0.16</span><span class="p">,</span> <span class="mf">0.84</span><span class="p">],</span> <span class="n">c</span><span class="p">,</span> <span class="n">izgara</span><span class="p">)</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="mi">2</span><span class="p">))</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="output_wrapper">
+<div class="output">
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_png output_subarea">
+<img alt="Şekil 1" src="../../../../assets/lessons/bayesian-inference/tr-metropolis-01.png" loading="lazy" data-fig="1"/>
+</div>
+</div>
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_subarea output_stream output_stdout output_text">
+<pre>ortanca ve %68   MCMC: [1.21 0.91 1.75]   ızgara: [1.2  0.9  1.71]
+</pre>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c006"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<p>Zincir 4,5 kpc'den başladı ve kısa sürede olasılığı yüksek bölgeye indi. Bu ilk bölüme <strong>ısınma</strong> (burn-in) denir; başlangıç noktasını biz seçtiğimiz için sonsalın parçası değildir ve atılır. Geri kalan örneklerin histogramı, ızgarayla hesapladığımız eğriyle örtüşüyor. Aralıklar da uyumlu.</p>
+<p>Zincirde art arda gelen noktalar birbirine benzer, çünkü her adım bir öncekinden küçük bir sapmadır. Bu yüzden 20 000 adım, 20 000 bağımsız örnek demek değildir.</p>
+<h2 id="2.-Ad%C4%B1m-b%C3%BCy%C3%BCkl%C3%BC%C4%9F%C3%BC">2. Adım büyüklüğü</h2><p>Algoritmada seçmemiz gereken tek şey adımın büyüklüğüdür. Üç değer deneyelim.</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c007">
+<div class="input">
+<div class="prompt input_prompt">In [3]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="n">fig</span><span class="p">,</span> <span class="n">axes</span> <span class="o">=</span> <span class="n">plt</span><span class="o">.</span><span class="n">subplots</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mi">14</span><span class="p">,</span> <span class="mf">3.8</span><span class="p">),</span> <span class="n">sharey</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">ax</span><span class="p">,</span> <span class="n">adim</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">axes</span><span class="p">,</span> <span class="p">[</span><span class="mf">0.02</span><span class="p">,</span> <span class="mf">0.8</span><span class="p">,</span> <span class="mi">30</span><span class="p">]):</span>
+    <span class="n">z</span><span class="p">,</span> <span class="n">kabul</span> <span class="o">=</span> <span class="n">metropolis</span><span class="p">(</span><span class="n">log_uzaklik</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">,</span> <span class="n">adim</span><span class="p">,</span> <span class="mi">5000</span><span class="p">)</span>
+    <span class="n">ax</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">z</span><span class="p">,</span> <span class="n">lw</span><span class="o">=</span><span class="mf">0.8</span><span class="p">);</span> <span class="n">ax</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="n">title</span><span class="o">=</span><span class="sa">f</span><span class="s1">'adım = </span><span class="si">{</span><span class="n">adim</span><span class="si">}</span><span class="s1">,  kabul = </span><span class="si">{</span><span class="mi">100</span><span class="o">*</span><span class="n">kabul</span><span class="si">:</span><span class="s1">.0f</span><span class="si">}</span><span class="s1">%'</span><span class="p">,</span> <span class="n">xlabel</span><span class="o">=</span><span class="s1">'adım sayısı'</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"adım </span><span class="si">{</span><span class="n">adim</span><span class="si">:</span><span class="s2">5.2f</span><span class="si">}</span><span class="s2">: ortanca = </span><span class="si">{</span><span class="n">np</span><span class="o">.</span><span class="n">median</span><span class="p">(</span><span class="n">z</span><span class="p">)</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">, %16–%84: </span><span class="si">{</span><span class="n">np</span><span class="o">.</span><span class="n">percentile</span><span class="p">(</span><span class="n">z</span><span class="p">,</span><span class="w"> </span><span class="mi">16</span><span class="p">)</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2"> – </span><span class="si">{</span><span class="n">np</span><span class="o">.</span><span class="n">percentile</span><span class="p">(</span><span class="n">z</span><span class="p">,</span><span class="w"> </span><span class="mi">84</span><span class="p">)</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="n">axes</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">set_ylabel</span><span class="p">(</span><span class="s1">'uzaklık (kpc)'</span><span class="p">);</span> <span class="n">plt</span><span class="o">.</span><span class="n">tight_layout</span><span class="p">();</span> <span class="n">plt</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="output_wrapper">
+<div class="output">
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_subarea output_stream output_stdout output_text">
+<pre>adım  0.02: ortanca = 0.97, %16–%84: 0.80 – 1.22
+adım  0.80: ortanca = 1.18, %16–%84: 0.90 – 1.64
+adım 30.00: ortanca = 1.17, %16–%84: 0.82 – 1.99
+</pre>
+</div>
+</div>
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_png output_subarea">
+<img alt="Şekil 2" src="../../../../assets/lessons/bayesian-inference/tr-metropolis-02.png" loading="lazy" data-fig="2"/>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c008"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th>Adım</th>
+<th>Kabul oranı</th>
+<th>Ne oluyor?</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0,02 (çok küçük)</td>
+<td>%97</td>
+<td>Neredeyse her öneri kabul ediliyor, ama zincir çok yavaş ilerliyor ve sağdaki uzun kuyruğu göremiyor</td>
+</tr>
+<tr>
+<td>0,8 (uygun)</td>
+<td>%46</td>
+<td>Dağılımın her yerini hızla dolaşıyor</td>
+</tr>
+<tr>
+<td>30 (çok büyük)</td>
+<td>%2</td>
+<td>Önerilerin çoğu anlamsız uzaklıklara düşüyor; zincir uzun süre aynı yerde kalıyor</td>
+</tr>
+</tbody>
+</table></div>
+<p>İlk satır önemli bir uyarıdır: kabul oranının yüksek olması iyi bir işaret değildir. Yaklaşık %20 ile %50 arası uygun kabul edilir; parametre sayısı arttıkça uygun oran %23'e yaklaşır.</p>
+<h2 id="3.-Birden-%C3%A7ok-tepe">3. Birden çok tepe</h2><p>Dokuz radyal hız ölçümüyle bir gezegenin dönemini arayalım. Az sayıda ölçümde farklı dönemler veriyi benzer biçimde açıklayabilir ve sonsalın birden çok tepesi olur. Üç zinciri farklı dönemlerden başlatıyoruz. Sağdaki siyah eğri, ızgarayla hesaplanan gerçek sonsaldır; histogramların yüksekliği ise karşılaştırmayı kolaylaştırmak için ölçeklenmiştir.</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c009">
+<div class="input">
+<div class="prompt input_prompt">In [4]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="n">g</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">default_rng</span><span class="p">(</span><span class="mi">33</span><span class="p">)</span>
+<span class="n">zaman</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">sort</span><span class="p">(</span><span class="n">g</span><span class="o">.</span><span class="n">uniform</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">60</span><span class="p">,</span> <span class="mi">9</span><span class="p">));</span> <span class="n">hata</span> <span class="o">=</span> <span class="mf">9.0</span>
+<span class="n">hiz</span> <span class="o">=</span> <span class="mi">25</span><span class="o">*</span><span class="n">np</span><span class="o">.</span><span class="n">sin</span><span class="p">(</span><span class="mi">2</span><span class="o">*</span><span class="n">np</span><span class="o">.</span><span class="n">pi</span><span class="o">*</span><span class="n">zaman</span><span class="o">/</span><span class="mf">11.3</span> <span class="o">+</span> <span class="mf">0.7</span><span class="p">)</span> <span class="o">+</span> <span class="n">g</span><span class="o">.</span><span class="n">normal</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">hata</span><span class="p">,</span> <span class="mi">9</span><span class="p">)</span>          <span class="c1"># gerçek dönem 11.3 gün</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">log_donem</span><span class="p">(</span><span class="n">p</span><span class="p">):</span>
+    <span class="n">P</span> <span class="o">=</span> <span class="n">p</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="mi">5</span> <span class="o">&lt;</span> <span class="n">P</span> <span class="o">&lt;</span> <span class="mi">30</span><span class="p">:</span> <span class="k">return</span> <span class="o">-</span><span class="n">np</span><span class="o">.</span><span class="n">inf</span>
+    <span class="n">A</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">c_</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ones_like</span><span class="p">(</span><span class="n">zaman</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">sin</span><span class="p">(</span><span class="mi">2</span><span class="o">*</span><span class="n">np</span><span class="o">.</span><span class="n">pi</span><span class="o">*</span><span class="n">zaman</span><span class="o">/</span><span class="n">P</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">cos</span><span class="p">(</span><span class="mi">2</span><span class="o">*</span><span class="n">np</span><span class="o">.</span><span class="n">pi</span><span class="o">*</span><span class="n">zaman</span><span class="o">/</span><span class="n">P</span><span class="p">)]</span>
+    <span class="n">artik</span> <span class="o">=</span> <span class="n">hiz</span> <span class="o">-</span> <span class="n">A</span> <span class="o">@</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">lstsq</span><span class="p">(</span><span class="n">A</span><span class="p">,</span> <span class="n">hiz</span><span class="p">,</span> <span class="n">rcond</span><span class="o">=</span><span class="kc">None</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span>           <span class="c1"># her dönem için en iyi genlik ve evre</span>
+    <span class="k">return</span> <span class="o">-</span><span class="mf">0.5</span><span class="o">*</span><span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">((</span><span class="n">artik</span><span class="o">/</span><span class="n">hata</span><span class="p">)</span><span class="o">**</span><span class="mi">2</span><span class="p">)</span>
+
+<span class="n">izgara</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">linspace</span><span class="p">(</span><span class="mi">5</span><span class="p">,</span> <span class="mi">30</span><span class="p">,</span> <span class="mi">5000</span><span class="p">);</span> <span class="n">p</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">exp</span><span class="p">([</span><span class="n">log_donem</span><span class="p">([</span><span class="n">P</span><span class="p">])</span> <span class="k">for</span> <span class="n">P</span> <span class="ow">in</span> <span class="n">izgara</span><span class="p">]);</span> <span class="n">p</span> <span class="o">/=</span> <span class="n">p</span><span class="o">.</span><span class="n">max</span><span class="p">()</span>
+<span class="n">fig</span><span class="p">,</span> <span class="n">axes</span> <span class="o">=</span> <span class="n">plt</span><span class="o">.</span><span class="n">subplots</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mi">13</span><span class="p">,</span> <span class="mf">4.4</span><span class="p">))</span>
+<span class="n">axes</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">errorbar</span><span class="p">(</span><span class="n">zaman</span><span class="p">,</span> <span class="n">hiz</span><span class="p">,</span> <span class="n">hata</span><span class="p">,</span> <span class="n">fmt</span><span class="o">=</span><span class="s1">'o'</span><span class="p">);</span> <span class="n">axes</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="n">xlabel</span><span class="o">=</span><span class="s1">'zaman (gün)'</span><span class="p">,</span> <span class="n">ylabel</span><span class="o">=</span><span class="s1">'hız (m/s)'</span><span class="p">)</span>
+<span class="n">axes</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">izgara</span><span class="p">,</span> <span class="n">p</span><span class="p">,</span> <span class="s1">'k'</span><span class="p">,</span> <span class="n">lw</span><span class="o">=</span><span class="mi">1</span><span class="p">);</span> <span class="n">axes</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="n">xlabel</span><span class="o">=</span><span class="s1">'dönem (gün)'</span><span class="p">,</span> <span class="n">ylabel</span><span class="o">=</span><span class="s1">'göreli sonsal'</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">baslangic</span><span class="p">,</span> <span class="n">renk</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">([</span><span class="mi">8</span><span class="p">,</span> <span class="mi">12</span><span class="p">,</span> <span class="mi">25</span><span class="p">],</span> <span class="p">[</span><span class="s1">'C0'</span><span class="p">,</span> <span class="s1">'C1'</span><span class="p">,</span> <span class="s1">'C2'</span><span class="p">]):</span>
+    <span class="n">z</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">metropolis</span><span class="p">(</span><span class="n">log_donem</span><span class="p">,</span> <span class="n">baslangic</span><span class="p">,</span> <span class="mf">0.15</span><span class="p">,</span> <span class="mi">6000</span><span class="p">);</span> <span class="n">z</span> <span class="o">=</span> <span class="n">z</span><span class="p">[</span><span class="mi">1000</span><span class="p">:,</span> <span class="mi">0</span><span class="p">]</span>
+    <span class="n">axes</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">hist</span><span class="p">(</span><span class="n">z</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">linspace</span><span class="p">(</span><span class="mi">5</span><span class="p">,</span> <span class="mi">30</span><span class="p">,</span> <span class="mi">200</span><span class="p">),</span> <span class="n">weights</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">full</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">z</span><span class="p">),</span> <span class="mi">4</span><span class="o">/</span><span class="nb">len</span><span class="p">(</span><span class="n">z</span><span class="p">)),</span> <span class="n">color</span><span class="o">=</span><span class="n">renk</span><span class="p">,</span> <span class="n">alpha</span><span class="o">=</span><span class="mf">0.6</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="sa">f</span><span class="s1">'başlangıç </span><span class="si">{</span><span class="n">baslangic</span><span class="si">}</span><span class="s1">'</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"başlangıç </span><span class="si">{</span><span class="n">baslangic</span><span class="si">:</span><span class="s2">2d</span><span class="si">}</span><span class="s2">: P = </span><span class="si">{</span><span class="n">np</span><span class="o">.</span><span class="n">median</span><span class="p">(</span><span class="n">z</span><span class="p">)</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">  (</span><span class="si">{</span><span class="n">np</span><span class="o">.</span><span class="n">percentile</span><span class="p">(</span><span class="n">z</span><span class="p">,</span><span class="w"> </span><span class="mi">16</span><span class="p">)</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2"> – </span><span class="si">{</span><span class="n">np</span><span class="o">.</span><span class="n">percentile</span><span class="p">(</span><span class="n">z</span><span class="p">,</span><span class="w"> </span><span class="mi">84</span><span class="p">)</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">)"</span><span class="p">)</span>
+<span class="n">axes</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">legend</span><span class="p">();</span> <span class="n">plt</span><span class="o">.</span><span class="n">tight_layout</span><span class="p">();</span> <span class="n">plt</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
+<span class="n">q</span> <span class="o">=</span> <span class="n">p</span><span class="o">/</span><span class="n">p</span><span class="o">.</span><span class="n">sum</span><span class="p">();</span> <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"ızgara: olasılığın dağılımı   P &lt; 9.5: </span><span class="si">{</span><span class="n">q</span><span class="p">[</span><span class="n">izgara</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mf">9.5</span><span class="p">]</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">,   9.5–14: </span><span class="si">{</span><span class="n">q</span><span class="p">[(</span><span class="n">izgara</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mf">9.5</span><span class="p">)</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="p">(</span><span class="n">izgara</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">14</span><span class="p">)]</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">,   P &gt; 14: </span><span class="si">{</span><span class="n">q</span><span class="p">[</span><span class="n">izgara</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mi">14</span><span class="p">]</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="output_wrapper">
+<div class="output">
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_subarea output_stream output_stdout output_text">
+<pre>başlangıç  8: P = 7.95  (7.71 – 8.15)
+</pre>
+</div>
+</div>
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_subarea output_stream output_stdout output_text">
+<pre>başlangıç 12: P = 11.68  (11.27 – 12.31)
+</pre>
+</div>
+</div>
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_subarea output_stream output_stdout output_text">
+<pre>başlangıç 25: P = 26.66  (24.84 – 28.57)
+</pre>
+</div>
+</div>
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_png output_subarea">
+<img alt="Şekil 3" src="../../../../assets/lessons/bayesian-inference/tr-metropolis-03.png" loading="lazy" data-fig="3"/>
+</div>
+</div>
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_subarea output_stream output_stdout output_text">
+<pre>ızgara: olasılığın dağılımı   P &lt; 9.5: 0.46,   9.5–14: 0.53,   P &gt; 14: 0.00
+</pre>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c010"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<p>Üç zincir üç ayrı yanıt verdi ve her biri kendi sonucundan emin görünüyor. Izgara gerçeği gösteriyor: olasılığın %46'sı 9,5 günden kısa dönemlerde, %53'ü ise 9,5 ile 14 gün arasında. 25 günden başlayan zincir, olasılığın neredeyse sıfır olduğu bir bölgede dolaşıp durmuş. En yüksek tepe de doğru dönem değil: veriyi 11,3 günle ürettik, ama eğri 8 günde daha yüksek.</p>
+<p>Tek bir zincire bakarak bunların hiçbirini anlayamazdık. Bu yüzden:</p>
+<ul>
+<li><strong>Birden çok zincir</strong> çalıştırın ve onları farklı yerlerden başlatın. Aynı sonuca ulaşmıyorlarsa hiçbirine güvenmeyin.</li>
+<li>Dönem gibi çok tepeli parametrelerde önce geniş bir tarama yapın, MCMC'yi sonra kullanın.</li>
+<li>Sonsalın gerçekten birden çok tepesi varsa, sonucu tek bir sayıyla özetlemeyin. Burada dürüst yanıt "8 gün ya da 11–12 gün; daha çok ölçüm gerekli" olur.</li>
+</ul>
+<h2 id="4.-%C3%9C%C3%A7-parametre:-M31-ne-kadar-uzakta?">4. Üç parametre: M31 ne kadar uzakta?</h2><p>Küresel kümelerin parlaklıkları normal dağılıma benzer ve tepe noktası gökadadan gökadaya pek değişmez. Bu özellik uzaklık ölçmek için kullanılır. Samanyolu'ndaki kümelerin salt parlaklıkları $\mu$ çevresinde, M31'dekilerin görünen parlaklıkları ise $\mu + DM$ çevresinde toplanır. $DM$ uzaklık modülüdür:</p>
+<p>$$ K_i^{MW} \sim \mathcal{N}(\mu, s), \qquad K_j^{M31} \sim \mathcal{N}(\mu + DM, s), \qquad DM = 5\log_{10}(r/10\,\text{pc}) $$</p>
+<p>Üç bilinmeyenimiz var: $\mu$, $s$ ve $DM$. Dört zinciri birbirinden uzak noktalardan başlatıyoruz.</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c011">
+<div class="input">
+<div class="prompt input_prompt">In [5]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="n">mw</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">read_csv</span><span class="p">(</span><span class="n">veri</span><span class="p">(</span><span class="s1">'MW_GC.txt'</span><span class="p">),</span> <span class="n">sep</span><span class="o">=</span><span class="sa">r</span><span class="s1">'\s+'</span><span class="p">,</span> <span class="n">comment</span><span class="o">=</span><span class="s1">'#'</span><span class="p">,</span> <span class="n">names</span><span class="o">=</span><span class="p">[</span><span class="s1">'ad'</span><span class="p">,</span> <span class="s1">'K'</span><span class="p">])</span><span class="o">.</span><span class="n">K</span><span class="o">.</span><span class="n">values</span>
+<span class="n">m31</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">read_csv</span><span class="p">(</span><span class="n">veri</span><span class="p">(</span><span class="s1">'AND_GC.txt'</span><span class="p">),</span> <span class="n">sep</span><span class="o">=</span><span class="sa">r</span><span class="s1">'\s+'</span><span class="p">,</span> <span class="n">comment</span><span class="o">=</span><span class="s1">'#'</span><span class="p">,</span> <span class="n">names</span><span class="o">=</span><span class="p">[</span><span class="s1">'ad'</span><span class="p">,</span> <span class="s1">'K'</span><span class="p">])</span><span class="o">.</span><span class="n">K</span><span class="o">.</span><span class="n">values</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">log_kume</span><span class="p">(</span><span class="n">p</span><span class="p">):</span>
+    <span class="n">mu</span><span class="p">,</span> <span class="n">s</span><span class="p">,</span> <span class="n">DM</span> <span class="o">=</span> <span class="n">p</span>
+    <span class="k">if</span> <span class="n">s</span> <span class="o">&lt;=</span> <span class="mi">0</span> <span class="ow">or</span> <span class="ow">not</span> <span class="mi">20</span> <span class="o">&lt;</span> <span class="n">DM</span> <span class="o">&lt;</span> <span class="mi">30</span><span class="p">:</span> <span class="k">return</span> <span class="o">-</span><span class="n">np</span><span class="o">.</span><span class="n">inf</span>
+    <span class="k">return</span> <span class="o">-</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">mw</span><span class="p">)</span> <span class="o">+</span> <span class="nb">len</span><span class="p">(</span><span class="n">m31</span><span class="p">))</span><span class="o">*</span><span class="n">np</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="n">s</span><span class="p">)</span> <span class="o">-</span> <span class="mf">0.5</span><span class="o">*</span><span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(((</span><span class="n">mw</span> <span class="o">-</span> <span class="n">mu</span><span class="p">)</span><span class="o">/</span><span class="n">s</span><span class="p">)</span><span class="o">**</span><span class="mi">2</span><span class="p">)</span> <span class="o">-</span> <span class="mf">0.5</span><span class="o">*</span><span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(((</span><span class="n">m31</span> <span class="o">-</span> <span class="n">mu</span> <span class="o">-</span> <span class="n">DM</span><span class="p">)</span><span class="o">/</span><span class="n">s</span><span class="p">)</span><span class="o">**</span><span class="mi">2</span><span class="p">)</span> <span class="o">-</span> <span class="n">np</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="n">s</span><span class="p">)</span>      <span class="c1"># son terim: 1/s önseli</span>
+
+<span class="n">adim</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mf">0.12</span><span class="p">,</span> <span class="mf">0.05</span><span class="p">,</span> <span class="mf">0.12</span><span class="p">])</span>
+<span class="n">zincirler</span> <span class="o">=</span> <span class="p">[</span><span class="n">metropolis</span><span class="p">(</span><span class="n">log_kume</span><span class="p">,</span> <span class="n">b</span><span class="p">,</span> <span class="n">adim</span><span class="p">,</span> <span class="mi">15000</span><span class="p">)</span> <span class="k">for</span> <span class="n">b</span> <span class="ow">in</span> <span class="p">([</span><span class="o">-</span><span class="mi">8</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">22</span><span class="p">],</span> <span class="p">[</span><span class="o">-</span><span class="mi">12</span><span class="p">,</span> <span class="mf">0.8</span><span class="p">,</span> <span class="mi">26</span><span class="p">],</span> <span class="p">[</span><span class="o">-</span><span class="mi">10</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="mi">28</span><span class="p">],</span> <span class="p">[</span><span class="o">-</span><span class="mi">9</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">24</span><span class="p">])]</span>
+<span class="n">fig</span><span class="p">,</span> <span class="n">axes</span> <span class="o">=</span> <span class="n">plt</span><span class="o">.</span><span class="n">subplots</span><span class="p">(</span><span class="mi">3</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mi">10</span><span class="p">,</span> <span class="mi">6</span><span class="p">),</span> <span class="n">sharex</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">z</span><span class="p">,</span> <span class="n">kabul</span> <span class="ow">in</span> <span class="n">zincirler</span><span class="p">:</span>
+    <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">ax</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">axes</span><span class="p">):</span> <span class="n">ax</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">z</span><span class="p">[:</span><span class="mi">1500</span><span class="p">,</span> <span class="n">i</span><span class="p">],</span> <span class="n">lw</span><span class="o">=</span><span class="mf">0.8</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">ax</span><span class="p">,</span> <span class="n">e</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">axes</span><span class="p">,</span> <span class="p">[</span><span class="sa">r</span><span class="s1">'$\mu$'</span><span class="p">,</span> <span class="s1">'$s$'</span><span class="p">,</span> <span class="s1">'DM'</span><span class="p">]):</span> <span class="n">ax</span><span class="o">.</span><span class="n">set_ylabel</span><span class="p">(</span><span class="n">e</span><span class="p">)</span>
+<span class="n">axes</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">set_xlabel</span><span class="p">(</span><span class="s1">'adım'</span><span class="p">);</span> <span class="n">plt</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
+<span class="n">ornek</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">concatenate</span><span class="p">([</span><span class="n">z</span><span class="p">[</span><span class="mi">1000</span><span class="p">:]</span> <span class="k">for</span> <span class="n">z</span><span class="p">,</span> <span class="n">_</span> <span class="ow">in</span> <span class="n">zincirler</span><span class="p">])</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"kabul oranları:"</span><span class="p">,</span> <span class="p">[</span><span class="nb">round</span><span class="p">(</span><span class="n">k</span><span class="p">,</span> <span class="mi">2</span><span class="p">)</span> <span class="k">for</span> <span class="n">_</span><span class="p">,</span> <span class="n">k</span> <span class="ow">in</span> <span class="n">zincirler</span><span class="p">])</span>
+<span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">e</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">([</span><span class="s1">'mu'</span><span class="p">,</span> <span class="s1">'s'</span><span class="p">,</span> <span class="s1">'DM'</span><span class="p">]):</span> <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">e</span><span class="si">:</span><span class="s2">3s</span><span class="si">}</span><span class="s2"> = </span><span class="si">{</span><span class="n">ornek</span><span class="p">[:,</span><span class="w"> </span><span class="n">i</span><span class="p">]</span><span class="o">.</span><span class="n">mean</span><span class="p">()</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2"> ± </span><span class="si">{</span><span class="n">ornek</span><span class="p">[:,</span><span class="w"> </span><span class="n">i</span><span class="p">]</span><span class="o">.</span><span class="n">std</span><span class="p">()</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">   zincir ortalamaları: </span><span class="si">{</span><span class="p">[</span><span class="nb">float</span><span class="p">(</span><span class="nb">round</span><span class="p">(</span><span class="n">z</span><span class="p">[</span><span class="mi">1000</span><span class="p">:,</span><span class="w"> </span><span class="n">i</span><span class="p">]</span><span class="o">.</span><span class="n">mean</span><span class="p">(),</span><span class="w"> </span><span class="mi">2</span><span class="p">))</span><span class="w"> </span><span class="k">for</span><span class="w"> </span><span class="n">z</span><span class="p">,</span><span class="w"> </span><span class="n">_</span><span class="w"> </span><span class="ow">in</span><span class="w"> </span><span class="n">zincirler</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="output_wrapper">
+<div class="output">
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_png output_subarea">
+<img alt="Şekil 4" src="../../../../assets/lessons/bayesian-inference/tr-metropolis-04.png" loading="lazy" data-fig="4"/>
+</div>
+</div>
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_subarea output_stream output_stdout output_text">
+<pre>kabul oranları: [0.31, 0.31, 0.32, 0.31]
+mu  = -10.32 ± 0.15   zincir ortalamaları: [-10.33, -10.3, -10.33, -10.33]
+s   = 1.33 ± 0.04   zincir ortalamaları: [1.33, 1.33, 1.33, 1.33]
+DM  = 24.78 ± 0.16   zincir ortalamaları: [24.79, 24.76, 24.79, 24.79]
+</pre>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c012"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<p>Dört zincir de ilk iki yüz adımda aynı bölgeye geldi ve orada kaldı. Ortalamaları da birbirine çok yakın.</p>
+<p>Sonuçları <strong>köşe grafiğiyle</strong> gösteririz. Köşegende her parametrenin tek başına dağılımı, öteki karelerde parametre çiftlerinin birlikte dağılımı bulunur.</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c013">
+<div class="input">
+<div class="prompt input_prompt">In [6]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="n">corner</span><span class="o">.</span><span class="n">corner</span><span class="p">(</span><span class="n">ornek</span><span class="p">[::</span><span class="mi">20</span><span class="p">],</span> <span class="n">labels</span><span class="o">=</span><span class="p">[</span><span class="sa">r</span><span class="s1">'$\mu$ (K)'</span><span class="p">,</span> <span class="s1">'$s$'</span><span class="p">,</span> <span class="s1">'DM'</span><span class="p">],</span> <span class="n">quantiles</span><span class="o">=</span><span class="p">[</span><span class="mf">0.16</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">,</span> <span class="mf">0.84</span><span class="p">],</span> <span class="n">show_titles</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">title_fmt</span><span class="o">=</span><span class="s1">'.2f'</span><span class="p">);</span> <span class="n">plt</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
+<span class="n">uzaklik</span> <span class="o">=</span> <span class="mi">10</span><span class="o">**</span><span class="p">(</span><span class="n">ornek</span><span class="p">[:,</span> <span class="mi">2</span><span class="p">]</span><span class="o">/</span><span class="mi">5</span> <span class="o">+</span> <span class="mi">1</span><span class="p">)</span><span class="o">/</span><span class="mi">1000</span>
+<span class="n">o</span><span class="p">,</span> <span class="n">a</span><span class="p">,</span> <span class="n">u</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">percentile</span><span class="p">(</span><span class="n">uzaklik</span><span class="p">,</span> <span class="p">[</span><span class="mi">50</span><span class="p">,</span> <span class="mi">16</span><span class="p">,</span> <span class="mi">84</span><span class="p">])</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"M31'in uzaklığı: </span><span class="si">{</span><span class="n">o</span><span class="si">:</span><span class="s2">.0f</span><span class="si">}</span><span class="s2"> (+</span><span class="si">{</span><span class="n">u</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">o</span><span class="si">:</span><span class="s2">.0f</span><span class="si">}</span><span class="s2"> −</span><span class="si">{</span><span class="n">o</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">a</span><span class="si">:</span><span class="s2">.0f</span><span class="si">}</span><span class="s2">) kpc"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"mu ile DM'nin korelasyonu: </span><span class="si">{</span><span class="n">np</span><span class="o">.</span><span class="n">corrcoef</span><span class="p">(</span><span class="n">ornek</span><span class="o">.</span><span class="n">T</span><span class="p">)[</span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">]</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"gözlenen saçılma: Samanyolu </span><span class="si">{</span><span class="n">mw</span><span class="o">.</span><span class="n">std</span><span class="p">(</span><span class="n">ddof</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">,  M31 </span><span class="si">{</span><span class="n">m31</span><span class="o">.</span><span class="n">std</span><span class="p">(</span><span class="n">ddof</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2"> kadir"</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="output_wrapper">
+<div class="output">
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_png output_subarea">
+<img alt="Şekil 5" src="../../../../assets/lessons/bayesian-inference/tr-metropolis-05.png" loading="lazy" data-fig="5"/>
+</div>
+</div>
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_subarea output_stream output_stdout output_text">
+<pre>M31'in uzaklığı: 905 (+71 −68) kpc
+mu ile DM'nin korelasyonu: -0.90
+gözlenen saçılma: Samanyolu 1.80,  M31 1.19 kadir
+</pre>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c014"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<p>$\mu$ ile $DM$ arasındaki eğik elips, iki parametrenin birbirine bağlı olduğunu gösteriyor (korelasyon $-0{,}90$). Samanyolu kümelerini biraz daha parlak sayarsak M31 daha uzak çıkar. Uzaklığın belirsizliği büyük ölçüde Samanyolu'nda yalnızca 81 küme bulunmasından gelir.</p>
+<p>Uzaklığı hesaplamak için hata yayılımı formülü yazmadık. Her örneği $r = 10^{DM/5+1}$ ile çevirdik ve yeni dağılımın yüzdeliklerini aldık. Bir niceliğin sonsalından örnekler elinizdeyse, ondan türetilen her niceliğin sonsalı da elinizdedir.</p>
+<h3 id="Sonu%C3%A7-do%C4%9Fru-mu?">Sonuç doğru mu?</h3><p>M31'in uzaklığı, başka yöntemlerle $785 \pm 25$ kpc bulunmuştur (McConnachie ve ark. 2005). Bizimki $905^{+71}_{-68}$ kpc. Aradaki fark uzaklık modülünde yaklaşık $1{,}8\sigma$; tek başına bir çelişki sayılmaz, ama modelimizi sorgulamak için bir neden.</p>
+<p>Son satırda bir uyarı var: iki gökadada kümelerin saçılması farklı, 1,80 ve 1,19 kadir. Oysa model ikisi için de aynı $s$'yi varsayıyor. MCMC bu varsayımın yanlış olduğunu söylemez. <strong>MCMC, yazdığınız modelin parametrelerini bulur; modelin doğru olup olmadığını ayrıca sınamanız gerekir.</strong></p>
+<h2 id="5.-%C3%96zet">5. Özet</h2><ol>
+<li>Metropolis algoritması yalnızca sonsalın oranını kullanır; paydadaki $p(D)$'ye gerek yoktur.</li>
+<li>Reddedilen her öneride bulunduğunuz nokta listeye yeniden yazılır.</li>
+<li>Isınma bölümünü atın. Adımı, kabul oranı %20–50 olacak biçimde ayarlayın.</li>
+<li>Birden çok zinciri farklı yerlerden başlatın.</li>
+<li>Türetilmiş niceliklerin dağılımını doğrudan örneklerden hesaplayın.</li>
+</ol>
+<h2 id="6.-Al%C4%B1%C5%9Ft%C4%B1rmalar">6. Alıştırmalar</h2><ol>
+<li><code>metropolis</code> fonksiyonunda reddedilen adımları listeye yazmayan bir sürüm hazırlayın. İlk örnekte histogram ızgaradan nasıl sapıyor? Neden?</li>
+<li>İkinci bölümde kabul oranını adımın büyüklüğüne göre çizin. Ortancanın hatası hangi adımda en küçük? (Her adım için 20 zincir çalıştırıp ortancaların saçılmasına bakın.)</li>
+<li>Üçüncü bölümde adımı 0,15'ten 4'e çıkarın. Zincirler artık tepeler arasında geçebiliyor mu? Kabul oranı ne oldu?</li>
+<li>Üçüncü bölümde ölçüm sayısını 9'dan 25'e çıkarın. Sonsalın kaç tepesi kalıyor?</li>
+<li>M31 modelinde her gökada için ayrı bir saçılma kullanın ($s_1$, $s_2$). Uzaklık ve belirsizliği nasıl değişiyor?</li>
+<li>$DM$ için McConnachie ve ark. (2005) sonucunu önsel olarak kullanın: $24{,}47 \pm 0{,}07$. $\mu$ hakkındaki bilgimiz ne kadar iyileşiyor?</li>
+</ol>
+<h2 id="Veri-kaynaklar%C4%B1-ve-kaynak%C3%A7a">Veri kaynakları ve kaynakça</h2><ul>
+<li><strong>Küresel kümeler</strong> (<code>MW_GC.txt</code>, <code>AND_GC.txt</code>): Nantais, J. B. ve ark. 2006, <em>AJ</em>, 131, 1416, <a href="https://doi.org/10.1086/500011">doi:10.1086/500011</a> (2MASS); derleme: <a href="https://sites.psu.edu/astrostatistics/datasets-glob-cluster/">Penn State Center for Astrostatistics</a>.</li>
+<li>Üçüncü bölümdeki radyal hızlar bu ders için üretilmiştir.</li>
+<li>Metropolis, N. ve ark. 1953, <em>J. Chem. Phys.</em>, 21, 1087, <a href="https://doi.org/10.1063/1.1699114">doi:10.1063/1.1699114</a>.</li>
+<li>McConnachie, A. W. ve ark. 2005, <em>MNRAS</em>, 356, 979, <a href="https://doi.org/10.1111/j.1365-2966.2004.08514.x">doi:10.1111/j.1365-2966.2004.08514.x</a> (M31'in uzaklığı).</li>
+<li>Sharma, S. 2017, <em>ARA&amp;A</em>, 55, 213, <a href="https://doi.org/10.1146/annurev-astro-082214-122339">doi:10.1146/annurev-astro-082214-122339</a> (astronomide MCMC).</li>
+<li>Foreman-Mackey, D. 2016, <em>JOSS</em>, 1(2), 24, <a href="https://doi.org/10.21105/joss.00024">doi:10.21105/joss.00024</a> (<code>corner</code>).</li>
+</ul>
+</div>
+</div>
+</div>
+
+</article><div id="article-nav" class="article-nav"></div></main><div id="site-footer"></div>
+<script src="../../../../assets/catalog.js"></script><script src="../../../../assets/site.js"></script>
+<script>window.MathJax={tex:{inlineMath:[["$","$"]],displayMath:[["$$","$$"]]}};</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js" async></script></body></html>

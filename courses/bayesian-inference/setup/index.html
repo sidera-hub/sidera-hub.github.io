@@ -1,0 +1,335 @@
+<!doctype html>
+<!-- Bu sayfayı tools/build_bayesian_inference.py üretir; elle değiştirmeyin. / Generated file; do not edit by hand. -->
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#101c30">
+<meta name="description" content="Install the Python environment of the Bayesian Inference and MCMC lessons and check that your computer is ready."><title>Setup | SIDERA</title>
+<link rel="canonical" href="https://sidera-hub.github.io/courses/bayesian-inference/setup/"><link rel="alternate" hreflang="tr" href="https://sidera-hub.github.io/tr/courses/bayesian-inference/setup/">
+<link rel="icon" href="../../../assets/favicon.png" type="image/png"><link rel="stylesheet" href="../../../assets/style.css"><link rel="stylesheet" href="../../../assets/notebook.css"></head>
+<body data-lang="en" data-root="../../../" data-page="article" data-course="bayesian-inference" data-lesson="setup" data-path="courses/bayesian-inference/setup/">
+<a class="skip" href="#main">Skip to content</a><div id="site-header"></div>
+<main id="main" class="wrap article-page" tabindex="-1">
+<article class="article notebook">
+<p class="eyebrow">Bayesian Inference and MCMC</p>
+<div class="buttons lesson-actions"><a class="btn primary" href="https://colab.research.google.com/github/sidera-hub/sidera-hub.github.io/blob/main/materials/bayesian-inference/en/00_Setup_Check.ipynb" target="_blank" rel="noopener">Open in Colab</a><a class="btn" href="../../../materials/bayesian-inference/en/00_Setup_Check.ipynb" download>Download notebook (.ipynb)</a><a class="btn" href="../../../materials/bayesian-inference/environment.yml" download>environment.yml</a><a class="btn" href="../../../materials/bayesian-inference/requirements.txt" download>requirements.txt</a><a class="btn" href="https://github.com/sidera-hub/sidera-hub.github.io/blob/main/materials/bayesian-inference/en/00_Setup_Check.ipynb" target="_blank" rel="noopener">View on GitHub</a></div>
+<nav class="on-page"><strong>On this page:</strong> <a href="#guide">Installation guide</a> · <a href="#check">Setup check notebook</a></nav><section id="guide" class="text_cell_render"><h1 id="Setup-Guide:-the-sidera-environment">Setup Guide: the <code>sidera</code> environment</h1><p><strong>Bayesian Inference and MCMC</strong> · Dr. N. Filiz Ak, Erciyes University</p>
+<p>You can run the lessons in one of two ways:</p>
+<ul>
+<li><strong>In the browser, without installing anything:</strong> use the <strong>Open in Colab</strong> button on the lesson page. You need a Google account.</li>
+<li><strong>On your own computer:</strong> follow the steps below once. The environment takes up about 1.5 GB.</li>
+</ul>
+<h2 id="If-the-sidera-environment-is-already-installed">If the <code>sidera</code> environment is already installed</h2><p>If you installed it for the Astrostatistics course, you do not need to delete it; this course only needs two more packages. In the terminal activate the environment and add them:</p>
+<div class="highlight"><pre><span></span>conda<span class="w"> </span>activate<span class="w"> </span>sidera
+</pre></div>
+<div class="highlight"><pre><span></span>conda<span class="w"> </span>install<span class="w"> </span>-c<span class="w"> </span>conda-forge<span class="w"> </span><span class="nv">emcee</span><span class="o">=</span><span class="m">3</span>.1.6<span class="w"> </span><span class="nv">corner</span><span class="o">=</span><span class="m">2</span>.3.0
+</pre></div>
+<p>If you installed <code>sidera</code> with pip, type this instead of the second command:</p>
+<div class="highlight"><pre><span></span>python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span><span class="nv">emcee</span><span class="o">==</span><span class="m">3</span>.1.6<span class="w"> </span><span class="nv">corner</span><span class="o">==</span><span class="m">2</span>.3.0
+</pre></div>
+<p>Then continue from step 5 of Route A.</p>
+<h2 id="Why-a-separate-environment?">Why a separate environment?</h2><p>Python packages depend on particular versions of one another. If your computer has packages installed for other work, the lesson notebooks may give errors; and what you install for the lessons may break your other work. An <strong>environment</strong> is a separate installation with its own Python and its own packages. The <code>sidera</code> environment contains the same versions for everyone, and you can delete it at any time without affecting your other work.</p>
+<h2 id="The-course-folder">The course folder</h2><p>In your Downloads folder create a folder called <code>BayesMCMC</code> and download these two files into it:</p>
+<ul>
+<li><a href="https://sidera-hub.github.io/materials/bayesian-inference/environment.yml">environment.yml</a>: the package list (if you will not use conda, <a href="https://sidera-hub.github.io/materials/bayesian-inference/requirements.txt">requirements.txt</a>)</li>
+<li><a href="https://sidera-hub.github.io/materials/bayesian-inference/en/00_Setup_Check.ipynb">00_Setup_Check.ipynb</a>: the notebook that tests the setup</li>
+</ul>
+<p>If a link opens the file in the browser instead of downloading it, right-click it and choose <strong>Save Link As</strong>. You will also download the lesson notebooks from the lesson pages into this folder. You do not need to download the data separately; each notebook downloads its own data the first time it runs and saves them in the folder <code>veri</code> (Turkish for &quot;data&quot;) here.</p>
+<h2 id="Route-A:-installing-with-conda-(recommended)">Route A: installing with conda (recommended)</h2><h3 id="1.-Is-conda-installed?">1. Is conda installed?</h3><p>On Mac and Linux open the Terminal; on Windows open <strong>Miniforge Prompt</strong> or <strong>Anaconda Prompt</strong> from the Start menu. Type:</p>
+<div class="highlight"><pre><span></span>conda<span class="w"> </span>--version
+</pre></div>
+<p>If you see a version number, go to step 2. If not, install the <strong>Miniforge</strong> for your operating system: <a href="https://conda-forge.org/download/">https://conda-forge.org/download/</a>. After the installation, close the terminal and open it again.</p>
+<h3 id="2.-Go-to-the-course-folder">2. Go to the course folder</h3><p>Change the path to match your own computer:</p>
+<div class="highlight"><pre><span></span><span class="nb">cd</span><span class="w"> </span>~/Downloads/BayesMCMC
+</pre></div>
+<p>On Windows:</p>
+<div class="highlight"><pre><span></span><span class="k">cd</span> <span class="nv">%USERPROFILE%</span>\Downloads\BayesMCMC
+</pre></div>
+<h3 id="3.-Create-the-environment">3. Create the environment</h3><div class="highlight"><pre><span></span>conda<span class="w"> </span>env<span class="w"> </span>create<span class="w"> </span>-f<span class="w"> </span>environment.yml
+</pre></div>
+<p>This takes a few minutes.</p>
+<h3 id="4.-Activate-the-environment">4. Activate the environment</h3><div class="highlight"><pre><span></span>conda<span class="w"> </span>activate<span class="w"> </span>sidera
+</pre></div>
+<p>You should see <code>(sidera)</code> at the start of the line. Repeat this step <strong>in every new terminal</strong>; the others are done only once.</p>
+<h3 id="5.-Open-JupyterLab">5. Open JupyterLab</h3><div class="highlight"><pre><span></span>jupyter<span class="w"> </span>lab
+</pre></div>
+<h3 id="6.-Test-the-setup">6. Test the setup</h3><p>On the page that opens in your browser, open the notebook <code>00_Setup_Check.ipynb</code> and choose <strong>Run → Run All Cells</strong>. At the end you should see a plot and the words <strong>&quot;YOU ARE READY&quot;</strong>.</p>
+<h2 id="Route-B:-without-conda-(pip-and-venv)">Route B: without conda (pip and venv)</h2><p><strong>Python 3.12</strong> must be installed on your computer. First go to the course folder (Route A, step 2).</p>
+<p>Mac and Linux:</p>
+<div class="highlight"><pre><span></span>python3.12<span class="w"> </span>-m<span class="w"> </span>venv<span class="w"> </span>sidera
+</pre></div>
+<div class="highlight"><pre><span></span><span class="nb">source</span><span class="w"> </span>sidera/bin/activate
+</pre></div>
+<p>Windows (PowerShell):</p>
+<div class="highlight"><pre><span></span><span class="n">py</span> <span class="p">-</span><span class="n">3</span><span class="p">.</span><span class="n">12</span> <span class="n">-m</span> <span class="n">venv</span> <span class="n">sidera</span>
+<span class="n">sidera</span><span class="p">\</span><span class="n">Scripts</span><span class="p">\</span><span class="n">Activate</span><span class="p">.</span><span class="n">ps1</span>
+</pre></div>
+<p>Then, on all systems:</p>
+<div class="highlight"><pre><span></span>python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span>-r<span class="w"> </span>requirements.txt
+</pre></div>
+<div class="highlight"><pre><span></span>jupyter<span class="w"> </span>lab
+</pre></div>
+<p>Finally follow step 6 of Route A.</p>
+<h2 id="If-you-use-VS-Code">If you use VS Code</h2><p>Open the notebook and choose the <code>sidera</code> environment from the menu <strong>Select Kernel → Python Environments</strong> at the top right.</p>
+<h2 id="If-sidera-does-not-appear-in-the-kernel-list">If sidera does not appear in the kernel list</h2><p>If you opened JupyterLab while <code>sidera</code> was active, the default <strong>Python 3 (ipykernel)</strong> is already <code>sidera</code>; you need nothing more. If you open Jupyter from another environment (for example from Anaconda Navigator), add <code>sidera</code> as a kernel once. First activate the environment, then:</p>
+<div class="highlight"><pre><span></span>python<span class="w"> </span>-m<span class="w"> </span>ipykernel<span class="w"> </span>install<span class="w"> </span>--user<span class="w"> </span>--name<span class="w"> </span>sidera<span class="w"> </span>--display-name<span class="w"> </span><span class="s2">"Python (sidera)"</span>
+</pre></div>
+<p>Refresh the Jupyter page and choose <strong>Python (sidera)</strong> from the menu <strong>Kernel → Change Kernel</strong>.</p>
+<h2 id="Troubleshooting">Troubleshooting</h2><div class="table-scroll"><table>
+<thead>
+<tr>
+  <th>Symptom</th>
+  <th>Likely cause</th>
+  <th>Solution</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td><code>conda: command not found</code></td>
+  <td>conda is not installed, or the terminal is old</td>
+  <td>Install Miniforge, close and reopen the terminal. On Windows use Miniforge Prompt.</td>
+</tr>
+<tr>
+  <td><code>prefix already exists</code></td>
+  <td><code>sidera</code> was created before</td>
+  <td>Continue from step 4. If it is broken, delete it as shown below and install again.</td>
+</tr>
+<tr>
+  <td><code>No module named 'emcee'</code> or <code>'corner'</code></td>
+  <td>The environment was installed for another course and two packages are missing</td>
+  <td>Follow the section &quot;If the <code>sidera</code> environment is already installed&quot; above.</td>
+</tr>
+<tr>
+  <td>Another <code>ModuleNotFoundError</code></td>
+  <td>The notebook is open in another environment</td>
+  <td>Close JupyterLab, type <code>conda activate sidera</code> and open it again.</td>
+</tr>
+<tr>
+  <td><code>numpy.dtype size changed</code></td>
+  <td>numpy was changed later and no longer matches the other packages</td>
+  <td>Delete the environment and install again. Do not run extra <code>pip install</code> commands inside a <code>sidera</code> that you installed with conda.</td>
+</tr>
+<tr>
+  <td><code>EnvironmentFileNotFound</code></td>
+  <td>The terminal is in another folder, or the file was saved as <code>environment.yml.txt</code></td>
+  <td>Repeat step 2; rename the file to <code>environment.yml</code>.</td>
+</tr>
+<tr>
+  <td><code>URLError</code> or <code>HTTPError</code></td>
+  <td>The connection was lost while downloading data</td>
+  <td>Check your internet connection and run the cell again.</td>
+</tr>
+<tr>
+  <td>PowerShell blocks running the script</td>
+  <td>A Windows security setting</td>
+  <td>Do not change the setting; follow Route B in the <strong>Command Prompt</strong> (cmd) with <code>sidera\Scripts\activate.bat</code>, or use Route A.</td>
+</tr>
+</tbody>
+</table></div>
+<p>To delete the environment:</p>
+<div class="highlight"><pre><span></span>conda<span class="w"> </span>env<span class="w"> </span>remove<span class="w"> </span>-n<span class="w"> </span>sidera
+</pre></div>
+<p>If the problem persists, give these three pieces of information when you ask for help: your operating system, the command you ran, and the <strong>full</strong> error message.</p>
+</section><section id="check"><div class="callout"><strong>Setup check notebook.</strong> Once the installation is finished, run this notebook on your own computer. Below you can see what it should look like.</div><div class="cell border-box-sizing text_cell rendered" id="cell-id=c001"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h1 id="Setup-Check">Setup Check</h1><p><strong>Bayesian Inference and MCMC</strong> · Dr. N. Filiz Ak, Erciyes University</p>
+<p>This notebook does not teach a topic; it tests whether your computer is ready for the lessons. From the menu choose <strong>Run → Run All Cells</strong>. If you see a plot at the end and the words <strong>"YOU ARE READY"</strong>, the setup is complete. If not, look at the troubleshooting table on the setup page.</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c002"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h2 id="1.-Which-Python-is-running?">1. Which Python is running?</h2><p>The most common problem is not a missing package but a notebook opened with the Python of <strong>another environment</strong>. The path below should contain <code>sidera</code>.</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c003">
+<div class="input">
+<div class="prompt input_prompt">In [1]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">sys</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"Python version :"</span><span class="p">,</span> <span class="n">sys</span><span class="o">.</span><span class="n">version</span><span class="o">.</span><span class="n">split</span><span class="p">()[</span><span class="mi">0</span><span class="p">])</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"Python location:"</span><span class="p">,</span> <span class="n">sys</span><span class="o">.</span><span class="n">executable</span><span class="p">)</span>
+<span class="k">if</span> <span class="s2">"sidera"</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">sys</span><span class="o">.</span><span class="n">executable</span> <span class="ow">and</span> <span class="s2">"google.colab"</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">sys</span><span class="o">.</span><span class="n">modules</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">WARNING: This notebook may not be running in the sidera environment."</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="output_wrapper">
+<div class="output">
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_subarea output_stream output_stdout output_text">
+<pre>Python version : 3.12.16
+Python location: /opt/anaconda3/envs/sidera/bin/python
+</pre>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c004"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h2 id="2.-Packages-and-their-versions">2. Packages and their versions</h2><p>Packages depend on one another: scikit-learn, for example, is compiled for particular numpy versions. Upgrading packages one by one can break this compatibility. That is why the versions are fixed in the installation file.</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c005">
+<div class="input">
+<div class="prompt input_prompt">In [2]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">importlib.metadata</span><span class="w"> </span><span class="kn">import</span> <span class="n">version</span><span class="p">,</span> <span class="n">PackageNotFoundError</span>
+
+<span class="n">expected</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"numpy"</span><span class="p">:</span> <span class="s2">"2.5.5"</span><span class="p">,</span> <span class="s2">"pandas"</span><span class="p">:</span> <span class="s2">"3.1.2"</span><span class="p">,</span> <span class="s2">"scipy"</span><span class="p">:</span> <span class="s2">"1.18.1"</span><span class="p">,</span> <span class="s2">"matplotlib"</span><span class="p">:</span> <span class="s2">"3.11.2"</span><span class="p">,</span> <span class="s2">"seaborn"</span><span class="p">:</span> <span class="s2">"0.13.2"</span><span class="p">,</span>
+            <span class="s2">"scikit-learn"</span><span class="p">:</span> <span class="s2">"1.10.0"</span><span class="p">,</span> <span class="s2">"lmfit"</span><span class="p">:</span> <span class="s2">"1.3.4"</span><span class="p">,</span> <span class="s2">"emcee"</span><span class="p">:</span> <span class="s2">"3.1.6"</span><span class="p">,</span> <span class="s2">"corner"</span><span class="p">:</span> <span class="s2">"2.3.0"</span><span class="p">,</span> <span class="s2">"astropy"</span><span class="p">:</span> <span class="s2">"8.0.3"</span><span class="p">,</span>
+            <span class="s2">"astroquery"</span><span class="p">:</span> <span class="s2">"0.4.12"</span><span class="p">}</span>
+<span class="n">missing</span> <span class="o">=</span> <span class="p">[]</span>
+<span class="k">for</span> <span class="n">package</span><span class="p">,</span> <span class="n">wanted</span> <span class="ow">in</span> <span class="n">expected</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="n">v</span> <span class="o">=</span> <span class="n">version</span><span class="p">(</span><span class="n">package</span><span class="p">)</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">package</span><span class="si">:</span><span class="s2">14s</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">v</span><span class="si">:</span><span class="s2">10s</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span> <span class="s2">"ok"</span> <span class="k">if</span> <span class="n">v</span> <span class="o">==</span> <span class="n">wanted</span> <span class="k">else</span> <span class="sa">f</span><span class="s2">"different (we use </span><span class="si">{</span><span class="n">wanted</span><span class="si">}</span><span class="s2">); usually not a problem"</span><span class="p">)</span>
+    <span class="k">except</span> <span class="n">PackageNotFoundError</span><span class="p">:</span>
+        <span class="n">missing</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">package</span><span class="p">)</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">package</span><span class="si">:</span><span class="s2">14s</span><span class="si">}</span><span class="s2"> NOT INSTALLED"</span><span class="p">)</span>
+<span class="k">if</span> <span class="s2">"google.colab"</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">sys</span><span class="o">.</span><span class="n">modules</span><span class="p">:</span>                            <span class="c1"># on Colab the lessons install missing packages themselves</span>
+    <span class="k">assert</span> <span class="ow">not</span> <span class="n">missing</span><span class="p">,</span> <span class="sa">f</span><span class="s2">"Missing packages: </span><span class="si">{</span><span class="n">missing</span><span class="si">}</span><span class="s2">"</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="output_wrapper">
+<div class="output">
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_subarea output_stream output_stdout output_text">
+<pre>numpy          2.5.5      ok
+pandas         3.1.2      ok
+scipy          1.18.1     ok
+matplotlib     3.11.2     ok
+seaborn        0.13.2     ok
+scikit-learn   1.10.0     ok
+lmfit          1.3.4      ok
+emcee          3.1.6      ok
+corner         2.3.0      ok
+astropy        8.0.3      ok
+astroquery     0.4.12     ok
+</pre>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c006"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h2 id="3.-Course-data">3. Course data</h2><p>The notebooks first look for the data files on your computer; if they are not there, they download them from the SIDERA site and save them in the folder <code>veri</code> (Turkish for "data") next to the notebook. You need internet when you run a lesson for the first time, but not afterwards. The cell below tests this with three small files.</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c007">
+<div class="input">
+<div class="prompt input_prompt">In [3]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="c1"># Course data: if a file is not on your computer, it is downloaded once from the SIDERA site</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">urllib.request</span><span class="w"> </span><span class="kn">import</span> <span class="n">urlretrieve</span>
+
+<span class="n">DATA</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="s1">'../veri'</span><span class="p">)</span> <span class="k">if</span> <span class="n">Path</span><span class="p">(</span><span class="s1">'../veri'</span><span class="p">)</span><span class="o">.</span><span class="n">exists</span><span class="p">()</span> <span class="k">else</span> <span class="n">Path</span><span class="p">(</span><span class="s1">'veri'</span><span class="p">)</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">data_file</span><span class="p">(</span><span class="n">name</span><span class="p">):</span>
+    <span class="n">path</span> <span class="o">=</span> <span class="n">DATA</span> <span class="o">/</span> <span class="n">name</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">path</span><span class="o">.</span><span class="n">exists</span><span class="p">():</span>
+        <span class="n">path</span><span class="o">.</span><span class="n">parent</span><span class="o">.</span><span class="n">mkdir</span><span class="p">(</span><span class="n">parents</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">exist_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+        <span class="n">urlretrieve</span><span class="p">(</span><span class="s1">'https://sidera-hub.github.io/materials/bayesian-inference/veri/'</span> <span class="o">+</span> <span class="n">name</span><span class="p">,</span> <span class="n">path</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">path</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
+</pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c008">
+<div class="input">
+<div class="prompt input_prompt">In [4]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="n">rows</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"gaia_m67.csv"</span><span class="p">:</span> <span class="mi">1417</span><span class="p">,</span> <span class="s2">"hd164922_rv.csv"</span><span class="p">:</span> <span class="mi">401</span><span class="p">,</span> <span class="s2">"otegezegenler.csv"</span><span class="p">:</span> <span class="mi">1584</span><span class="p">}</span>
+<span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">n</span> <span class="ow">in</span> <span class="n">rows</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+    <span class="k">assert</span> <span class="nb">len</span><span class="p">(</span><span class="n">pd</span><span class="o">.</span><span class="n">read_csv</span><span class="p">(</span><span class="n">data_file</span><span class="p">(</span><span class="n">name</span><span class="p">)))</span> <span class="o">==</span> <span class="n">n</span><span class="p">,</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2"> may be incomplete; delete the file and run the cell again"</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">:</span><span class="s2">22s</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">n</span><span class="si">:</span><span class="s2">5d</span><span class="si">}</span><span class="s2"> rows, ok"</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="output_wrapper">
+<div class="output">
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_subarea output_stream output_stdout output_text">
+<pre>gaia_m67.csv            1417 rows, ok
+hd164922_rv.csv          401 rows, ok
+otegezegenler.csv       1584 rows, ok
+</pre>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c009"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h2 id="4.-First-chain:-emcee-and-corner">4. First chain: <code>emcee</code> and <code>corner</code></h2><p>Let us test the two packages we will use most in this course. The cell below draws samples from a normal distribution of two correlated variables and shows the result with a corner plot. You should see a tilted ellipse and two bell curves. You do not need to understand the code yet.</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c010">
+<div class="input">
+<div class="prompt input_prompt">In [5]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">sys</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">matplotlib.pyplot</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">plt</span>
+<span class="k">if</span> <span class="s2">"google.colab"</span> <span class="ow">in</span> <span class="n">sys</span><span class="o">.</span><span class="n">modules</span><span class="p">:</span>
+    <span class="o">%</span><span class="k">pip</span> install -q emcee corner
+<span class="kn">import</span><span class="w"> </span><span class="nn">emcee</span><span class="o">,</span><span class="w"> </span><span class="nn">corner</span>
+
+<span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">seed</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span>
+<span class="n">C</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">inv</span><span class="p">([[</span><span class="mf">1.0</span><span class="p">,</span> <span class="mf">0.8</span><span class="p">],</span> <span class="p">[</span><span class="mf">0.8</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">]])</span>
+<span class="n">S</span> <span class="o">=</span> <span class="n">emcee</span><span class="o">.</span><span class="n">EnsembleSampler</span><span class="p">(</span><span class="mi">20</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="k">lambda</span> <span class="n">p</span><span class="p">:</span> <span class="o">-</span><span class="mf">0.5</span> <span class="o">*</span> <span class="n">p</span> <span class="o">@</span> <span class="n">C</span> <span class="o">@</span> <span class="n">p</span><span class="p">)</span>
+<span class="n">S</span><span class="o">.</span><span class="n">run_mcmc</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">normal</span><span class="p">(</span><span class="n">size</span><span class="o">=</span><span class="p">(</span><span class="mi">20</span><span class="p">,</span> <span class="mi">2</span><span class="p">)),</span> <span class="mi">2000</span><span class="p">)</span>
+<span class="n">samples</span> <span class="o">=</span> <span class="n">S</span><span class="o">.</span><span class="n">get_chain</span><span class="p">(</span><span class="n">discard</span><span class="o">=</span><span class="mi">200</span><span class="p">,</span> <span class="n">flat</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="n">corner</span><span class="o">.</span><span class="n">corner</span><span class="p">(</span><span class="n">samples</span><span class="p">,</span> <span class="n">labels</span><span class="o">=</span><span class="p">[</span><span class="s2">"x"</span><span class="p">,</span> <span class="s2">"y"</span><span class="p">],</span> <span class="n">show_titles</span><span class="o">=</span><span class="kc">True</span><span class="p">);</span> <span class="n">plt</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"correlation: </span><span class="si">{</span><span class="n">np</span><span class="o">.</span><span class="n">corrcoef</span><span class="p">(</span><span class="n">samples</span><span class="o">.</span><span class="n">T</span><span class="p">)[</span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">]</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">  (should be about 0.8)"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"YOU ARE READY. Enjoy the lessons!"</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="output_wrapper">
+<div class="output">
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_png output_subarea">
+<img alt="Figure 1" src="../../../assets/lessons/bayesian-inference/en-setup-01.png" loading="lazy" data-fig="1"/>
+</div>
+</div>
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_subarea output_stream output_stdout output_text">
+<pre>correlation: 0.79  (should be about 0.8)
+YOU ARE READY. Enjoy the lessons!
+</pre>
+</div>
+</div>
+</div>
+</div>
+</div>
+</section>
+</article><div id="article-nav" class="article-nav"></div></main><div id="site-footer"></div>
+<script src="../../../assets/catalog.js"></script><script src="../../../assets/site.js"></script></body></html>

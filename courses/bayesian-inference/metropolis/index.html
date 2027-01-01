@@ -1,0 +1,475 @@
+<!doctype html>
+<!-- Bu sayfayı tools/build_bayesian_inference.py üretir; elle değiştirmeyin. / Generated file; do not edit by hand. -->
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#101c30">
+<meta name="description" content="Write the Metropolis algorithm yourself and find the distance of M31 from its globular clusters."><title>MCMC: The Metropolis Algorithm | SIDERA</title>
+<link rel="canonical" href="https://sidera-hub.github.io/courses/bayesian-inference/metropolis/"><link rel="alternate" hreflang="tr" href="https://sidera-hub.github.io/tr/courses/bayesian-inference/metropolis/">
+<link rel="icon" href="../../../assets/favicon.png" type="image/png"><link rel="stylesheet" href="../../../assets/style.css"><link rel="stylesheet" href="../../../assets/notebook.css"></head>
+<body data-lang="en" data-root="../../../" data-page="article" data-course="bayesian-inference" data-lesson="metropolis" data-path="courses/bayesian-inference/metropolis/">
+<a class="skip" href="#main">Skip to content</a><div id="site-header"></div>
+<main id="main" class="wrap article-page" tabindex="-1">
+<article class="article notebook">
+<p class="eyebrow">Bayesian Inference and MCMC</p>
+<div class="buttons lesson-actions"><a class="btn primary" href="https://colab.research.google.com/github/sidera-hub/sidera-hub.github.io/blob/main/materials/bayesian-inference/en/03_MCMC_Metropolis_Algorithm.ipynb" target="_blank" rel="noopener">Open in Colab</a><a class="btn" href="../../../materials/bayesian-inference/en/03_MCMC_Metropolis_Algorithm.ipynb" download>Download notebook (.ipynb)</a><a class="btn" href="https://github.com/sidera-hub/sidera-hub.github.io/blob/main/materials/bayesian-inference/DATA_SOURCES.md" target="_blank" rel="noopener">Data sources</a><a class="btn" href="https://github.com/sidera-hub/sidera-hub.github.io/blob/main/materials/bayesian-inference/en/03_MCMC_Metropolis_Algorithm.ipynb" target="_blank" rel="noopener">View on GitHub</a></div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c001"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h1 id="MCMC:-The-Metropolis-Algorithm">MCMC: The Metropolis Algorithm</h1><p><strong>Bayesian Inference and MCMC</strong> · Dr. N. Filiz Ak, Erciyes University</p>
+<p><strong>The question of this lesson:</strong> <em>If I cannot compute the posterior everywhere, how can I draw samples from it?</em></p>
+<p>The grid method becomes too expensive beyond two parameters. MCMC takes another route: it moves through the parameter space in random steps and spends more time where the probability is high. The list of points it visits is a sample drawn from the posterior. We compute everything from this list: the mean, the median or the credible interval.</p>
+<p>Before turning to ready-made packages we will write the algorithm ourselves. It is shorter than ten lines.</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c002"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<nav class="toc" aria-label="In this lesson"><strong>In this lesson</strong><ol><li><a href="#Preparation">Preparation</a></li><li><a href="#0.-Let-us-start-with-an-example">0. Let us start with an example</a></li><li><a href="#1.-The-algorithm">1. The algorithm</a></li><li><a href="#2.-The-step-size">2. The step size</a></li><li><a href="#3.-More-than-one-peak">3. More than one peak</a></li><li><a href="#4.-Three-parameters:-how-far-away-is-M31?">4. Three parameters: how far away is M31?</a></li><li><a href="#5.-Summary">5. Summary</a></li><li><a href="#6.-Exercises">6. Exercises</a></li><li><a href="#Data-sources-and-references">Data sources and references</a></li></ol></nav><h2 id="Preparation">Preparation</h2><p>This cell finds the data of the lesson and sets the plot style. Run it once, first.</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c003">
+<div class="input">
+<div class="prompt input_prompt">In [1]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="c1"># Course data: if a file is not on your computer, it is downloaded once from the SIDERA site</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">urllib.request</span><span class="w"> </span><span class="kn">import</span> <span class="n">urlretrieve</span>
+
+<span class="n">DATA</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="s1">'../veri'</span><span class="p">)</span> <span class="k">if</span> <span class="n">Path</span><span class="p">(</span><span class="s1">'../veri'</span><span class="p">)</span><span class="o">.</span><span class="n">exists</span><span class="p">()</span> <span class="k">else</span> <span class="n">Path</span><span class="p">(</span><span class="s1">'veri'</span><span class="p">)</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">data_file</span><span class="p">(</span><span class="n">name</span><span class="p">):</span>
+    <span class="n">path</span> <span class="o">=</span> <span class="n">DATA</span> <span class="o">/</span> <span class="n">name</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">path</span><span class="o">.</span><span class="n">exists</span><span class="p">():</span>
+        <span class="n">path</span><span class="o">.</span><span class="n">parent</span><span class="o">.</span><span class="n">mkdir</span><span class="p">(</span><span class="n">parents</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">exist_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+        <span class="n">urlretrieve</span><span class="p">(</span><span class="s1">'https://sidera-hub.github.io/materials/bayesian-inference/veri/'</span> <span class="o">+</span> <span class="n">name</span><span class="p">,</span> <span class="n">path</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">path</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">matplotlib.pyplot</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">plt</span>
+<span class="k">try</span><span class="p">:</span>
+    <span class="kn">import</span><span class="w"> </span><span class="nn">corner</span>
+<span class="k">except</span> <span class="ne">ImportError</span><span class="p">:</span>                      <span class="c1"># on Colab the missing packages are installed</span>
+    <span class="o">%</span><span class="k">pip</span> install -q corner
+    <span class="kn">import</span><span class="w"> </span><span class="nn">corner</span>
+
+<span class="n">plt</span><span class="o">.</span><span class="n">rcParams</span><span class="o">.</span><span class="n">update</span><span class="p">({</span><span class="s1">'figure.figsize'</span><span class="p">:</span> <span class="p">(</span><span class="mf">8.5</span><span class="p">,</span> <span class="mf">4.6</span><span class="p">),</span> <span class="s1">'axes.grid'</span><span class="p">:</span> <span class="kc">True</span><span class="p">,</span> <span class="s1">'grid.alpha'</span><span class="p">:</span> <span class="mf">0.3</span><span class="p">,</span> <span class="s1">'font.size'</span><span class="p">:</span> <span class="mi">11</span><span class="p">,</span>
+                     <span class="s1">'axes.spines.top'</span><span class="p">:</span> <span class="kc">False</span><span class="p">,</span> <span class="s1">'axes.spines.right'</span><span class="p">:</span> <span class="kc">False</span><span class="p">})</span>
+<span class="n">rng</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">default_rng</span><span class="p">(</span><span class="mi">42</span><span class="p">)</span>          <span class="c1"># so that everyone sees the same random numbers</span>
+</pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=giris0"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h2 id="0.-Let-us-start-with-an-example">0. Let us start with an example</h2><h3 id="Four-boxes-on-a-table">Four boxes on a table</h3><p>Four boxes of cookies stand side by side on a table. They hold 10, 20, 30 and 40 cookies, but you know neither these numbers nor the total. The only thing you can do is to <strong>compare</strong> the neighbouring box with the one in front of you.</p>
+<p>Your aim is this: to spend time in front of each box in proportion to the number of cookies in it. The rule is simple:</p>
+<ol>
+<li>Toss a coin. If it is heads look at the box on the left, if it is tails look at the box on the right.</li>
+<li>If that box has more cookies, move there.</li>
+<li>If it has fewer, move with a probability equal to the <strong>ratio</strong> of the two numbers. The probability of moving from the box of 30 to the box of 20 is 20/30: roll a die; move if you get 1, 2, 3 or 4, and stay if you get 5 or 6.</li>
+<li>If there is no box in that direction, stay where you are.</li>
+<li>Write the box you are standing at in your notebook. <strong>If you stayed, write the same box once more.</strong></li>
+</ol>
+<p>We repeated this 1000 times on a computer. This is what the notebook says:</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th>Cookies in the box</th>
+<th>10</th>
+<th>20</th>
+<th>30</th>
+<th>40</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>True share of the cookies</td>
+<td>10%</td>
+<td>20%</td>
+<td>30%</td>
+<td>40%</td>
+</tr>
+<tr>
+<td>Share in the notebook (1000 steps)</td>
+<td>11%</td>
+<td>21%</td>
+<td>28%</td>
+<td>40%</td>
+</tr>
+</tbody>
+</table></div>
+<p>We found the right shares without ever learning that the total is 100. As the number of steps grows, the shares get even closer to the true values.</p>
+<p>Replace the boxes with the values of the parameter, and the number of cookies with the posterior probability: this is the Metropolis algorithm. The total that we do not know corresponds to $P(D)$, the denominator of Bayes' theorem.</p>
+<h3 id="Where-does-the-name-come-from?">Where does the name come from?</h3><ul>
+<li><strong>Monte Carlo:</strong> We do the calculation with random numbers, here with a coin and a die. The name comes from the casino in Monte Carlo.</li>
+<li><strong>Markov chain:</strong> The next step depends only on where you are now; how you got there does not matter.</li>
+</ul>
+<h3 id="Let-us-think">Let us think</h3><ul>
+<li>What if we only moved to fuller boxes? We would reach the box of 40 and stay there. We would find the fullest box, but we would not learn the shares of the others.</li>
+<li>What if there were a second table with other boxes at the far end of the room? Since we can only move to a neighbouring box, we would never reach that table, and we would not know that it exists. We will meet this problem in distributions with more than one peak.</li>
+</ul>
+<p><em>This example is inspired by the politician travelling between islands in J. K. Kruschke's book "Doing Bayesian Data Analysis".</em></p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c004"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h2 id="1.-The-algorithm">1. The algorithm</h2><p>We are at the point $\theta$. The next step is chosen as follows:</p>
+<ol>
+<li>Propose a random point $\theta'$ nearby.</li>
+<li>Compute the ratio of the posterior at the two points: $R = p(\theta')/p(\theta)$.</li>
+<li>If $R \ge 1$ move to the new point. If $R &lt; 1$ move with probability $R$; otherwise <strong>stay where you are</strong> and write this point in the list once more.</li>
+</ol>
+<p>The third step is the core of the method. If we always went uphill we would only find the peak. Going down from time to time lets us visit the surroundings of the peak in proportion to their probability.</p>
+<p>Note that only the <strong>ratio</strong> is needed. The $p(D)$ in the denominator of Bayes' theorem cancels; we never compute it. We work with logarithms, because the product of hundreds of probabilities falls below the smallest number a computer can represent.</p>
+<p>We know the answer of our first example: the distance of a star with a measured parallax of $0.97 \pm 0.30$ mas, with the prior $r^2 e^{-r/L}$.</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c005">
+<div class="input">
+<div class="prompt input_prompt">In [2]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="k">def</span><span class="w"> </span><span class="nf">metropolis</span><span class="p">(</span><span class="n">log_posterior</span><span class="p">,</span> <span class="n">start</span><span class="p">,</span> <span class="n">step</span><span class="p">,</span> <span class="n">n</span><span class="p">):</span>
+    <span class="n">x</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">atleast_1d</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">start</span><span class="p">,</span> <span class="nb">float</span><span class="p">));</span> <span class="n">lp</span> <span class="o">=</span> <span class="n">log_posterior</span><span class="p">(</span><span class="n">x</span><span class="p">)</span>
+    <span class="n">chain</span><span class="p">,</span> <span class="n">accepted</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">empty</span><span class="p">((</span><span class="n">n</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">x</span><span class="p">))),</span> <span class="mi">0</span>
+    <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">n</span><span class="p">):</span>
+        <span class="n">new_x</span> <span class="o">=</span> <span class="n">x</span> <span class="o">+</span> <span class="n">step</span><span class="o">*</span><span class="n">rng</span><span class="o">.</span><span class="n">normal</span><span class="p">(</span><span class="n">size</span><span class="o">=</span><span class="nb">len</span><span class="p">(</span><span class="n">x</span><span class="p">))</span>
+        <span class="n">lp_yeni</span> <span class="o">=</span> <span class="n">log_posterior</span><span class="p">(</span><span class="n">new_x</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">np</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="n">rng</span><span class="o">.</span><span class="n">random</span><span class="p">())</span> <span class="o">&lt;</span> <span class="n">lp_yeni</span> <span class="o">-</span> <span class="n">lp</span><span class="p">:</span>
+            <span class="n">x</span><span class="p">,</span> <span class="n">lp</span><span class="p">,</span> <span class="n">accepted</span> <span class="o">=</span> <span class="n">new_x</span><span class="p">,</span> <span class="n">lp_yeni</span><span class="p">,</span> <span class="n">accepted</span> <span class="o">+</span> <span class="mi">1</span>
+        <span class="n">chain</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">=</span> <span class="n">x</span>
+    <span class="k">return</span> <span class="n">chain</span><span class="p">,</span> <span class="n">accepted</span><span class="o">/</span><span class="n">n</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">log_uzaklik</span><span class="p">(</span><span class="n">p</span><span class="p">,</span> <span class="n">plx</span><span class="o">=</span><span class="mf">0.97</span><span class="p">,</span> <span class="n">hata</span><span class="o">=</span><span class="mf">0.30</span><span class="p">,</span> <span class="n">L</span><span class="o">=</span><span class="mf">0.5</span><span class="p">):</span>
+    <span class="n">r</span> <span class="o">=</span> <span class="n">p</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+    <span class="k">if</span> <span class="n">r</span> <span class="o">&lt;=</span> <span class="mi">0</span><span class="p">:</span> <span class="k">return</span> <span class="o">-</span><span class="n">np</span><span class="o">.</span><span class="n">inf</span>                                  <span class="c1"># prior: distance is positive</span>
+    <span class="k">return</span> <span class="mi">2</span><span class="o">*</span><span class="n">np</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="n">r</span><span class="p">)</span> <span class="o">-</span> <span class="n">r</span><span class="o">/</span><span class="n">L</span> <span class="o">-</span> <span class="mf">0.5</span><span class="o">*</span><span class="p">((</span><span class="n">plx</span> <span class="o">-</span> <span class="mi">1</span><span class="o">/</span><span class="n">r</span><span class="p">)</span><span class="o">/</span><span class="n">hata</span><span class="p">)</span><span class="o">**</span><span class="mi">2</span>
+
+<span class="n">chain</span><span class="p">,</span> <span class="n">accepted</span> <span class="o">=</span> <span class="n">metropolis</span><span class="p">(</span><span class="n">log_uzaklik</span><span class="p">,</span> <span class="mf">4.5</span><span class="p">,</span> <span class="mf">0.6</span><span class="p">,</span> <span class="mi">20000</span><span class="p">)</span>
+<span class="n">grid</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">linspace</span><span class="p">(</span><span class="mf">0.05</span><span class="p">,</span> <span class="mi">6</span><span class="p">,</span> <span class="mi">2000</span><span class="p">);</span> <span class="n">p</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">exp</span><span class="p">([</span><span class="n">log_uzaklik</span><span class="p">([</span><span class="n">r</span><span class="p">])</span> <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">grid</span><span class="p">]);</span> <span class="n">p</span> <span class="o">/=</span> <span class="n">p</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span><span class="o">*</span><span class="p">(</span><span class="n">grid</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">-</span> <span class="n">grid</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span>
+<span class="n">fig</span><span class="p">,</span> <span class="n">axes</span> <span class="o">=</span> <span class="n">plt</span><span class="o">.</span><span class="n">subplots</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mi">13</span><span class="p">,</span> <span class="mf">4.4</span><span class="p">))</span>
+<span class="n">axes</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">chain</span><span class="p">[:</span><span class="mi">400</span><span class="p">],</span> <span class="n">lw</span><span class="o">=</span><span class="mi">1</span><span class="p">);</span> <span class="n">axes</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="n">xlabel</span><span class="o">=</span><span class="s1">'step'</span><span class="p">,</span> <span class="n">ylabel</span><span class="o">=</span><span class="s1">'distance (kpc)'</span><span class="p">,</span> <span class="n">title</span><span class="o">=</span><span class="s1">'first 400 steps of the chain'</span><span class="p">)</span>
+<span class="n">axes</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">hist</span><span class="p">(</span><span class="n">chain</span><span class="p">[</span><span class="mi">200</span><span class="p">:,</span> <span class="mi">0</span><span class="p">],</span> <span class="mi">80</span><span class="p">,</span> <span class="n">density</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">alpha</span><span class="o">=</span><span class="mf">0.5</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="s1">'MCMC'</span><span class="p">);</span> <span class="n">axes</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">grid</span><span class="p">,</span> <span class="n">p</span><span class="p">,</span> <span class="s1">'C3'</span><span class="p">,</span> <span class="n">lw</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="s1">'grid'</span><span class="p">);</span> <span class="n">axes</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="n">xlabel</span><span class="o">=</span><span class="s1">'distance (kpc)'</span><span class="p">,</span> <span class="n">xlim</span><span class="o">=</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">5</span><span class="p">));</span> <span class="n">axes</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">legend</span><span class="p">();</span> <span class="n">plt</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
+<span class="n">c</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">cumsum</span><span class="p">(</span><span class="n">p</span><span class="p">)</span><span class="o">/</span><span class="n">p</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"median and 68%   MCMC:"</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">percentile</span><span class="p">(</span><span class="n">chain</span><span class="p">[</span><span class="mi">200</span><span class="p">:],</span> <span class="p">[</span><span class="mi">50</span><span class="p">,</span> <span class="mi">16</span><span class="p">,</span> <span class="mi">84</span><span class="p">])</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="mi">2</span><span class="p">),</span> <span class="s2">"  grid:"</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">interp</span><span class="p">([</span><span class="mf">0.5</span><span class="p">,</span> <span class="mf">0.16</span><span class="p">,</span> <span class="mf">0.84</span><span class="p">],</span> <span class="n">c</span><span class="p">,</span> <span class="n">grid</span><span class="p">)</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="mi">2</span><span class="p">))</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="output_wrapper">
+<div class="output">
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_png output_subarea">
+<img alt="Figure 1" src="../../../assets/lessons/bayesian-inference/en-metropolis-01.png" loading="lazy" data-fig="1"/>
+</div>
+</div>
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_subarea output_stream output_stdout output_text">
+<pre>median and 68%   MCMC: [1.21 0.91 1.75]   grid: [1.2  0.9  1.71]
+</pre>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c006"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<p>The chain started at 4.5 kpc and soon moved down to the region of high probability. This first part is called the <strong>burn-in</strong>; because we chose the starting point ourselves, it is not part of the posterior and is discarded. The histogram of the remaining samples agrees with the curve we computed on the grid. The intervals agree as well.</p>
+<p>Successive points in the chain resemble each other, because each step is a small deviation from the previous one. So 20 000 steps do not mean 20 000 independent samples.</p>
+<h2 id="2.-The-step-size">2. The step size</h2><p>The only thing we have to choose in the algorithm is the size of the step. Let us try three values.</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c007">
+<div class="input">
+<div class="prompt input_prompt">In [3]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="n">fig</span><span class="p">,</span> <span class="n">axes</span> <span class="o">=</span> <span class="n">plt</span><span class="o">.</span><span class="n">subplots</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mi">14</span><span class="p">,</span> <span class="mf">3.8</span><span class="p">),</span> <span class="n">sharey</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">ax</span><span class="p">,</span> <span class="n">step</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">axes</span><span class="p">,</span> <span class="p">[</span><span class="mf">0.02</span><span class="p">,</span> <span class="mf">0.8</span><span class="p">,</span> <span class="mi">30</span><span class="p">]):</span>
+    <span class="n">z</span><span class="p">,</span> <span class="n">accepted</span> <span class="o">=</span> <span class="n">metropolis</span><span class="p">(</span><span class="n">log_uzaklik</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">,</span> <span class="n">step</span><span class="p">,</span> <span class="mi">5000</span><span class="p">)</span>
+    <span class="n">ax</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">z</span><span class="p">,</span> <span class="n">lw</span><span class="o">=</span><span class="mf">0.8</span><span class="p">);</span> <span class="n">ax</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="n">title</span><span class="o">=</span><span class="sa">f</span><span class="s1">'step = </span><span class="si">{</span><span class="n">step</span><span class="si">}</span><span class="s1">,  accepted = </span><span class="si">{</span><span class="mi">100</span><span class="o">*</span><span class="n">accepted</span><span class="si">:</span><span class="s1">.0f</span><span class="si">}</span><span class="s1">%'</span><span class="p">,</span> <span class="n">xlabel</span><span class="o">=</span><span class="s1">'step number'</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"step </span><span class="si">{</span><span class="n">step</span><span class="si">:</span><span class="s2">5.2f</span><span class="si">}</span><span class="s2">: median = </span><span class="si">{</span><span class="n">np</span><span class="o">.</span><span class="n">median</span><span class="p">(</span><span class="n">z</span><span class="p">)</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">, 16%–84%: </span><span class="si">{</span><span class="n">np</span><span class="o">.</span><span class="n">percentile</span><span class="p">(</span><span class="n">z</span><span class="p">,</span><span class="w"> </span><span class="mi">16</span><span class="p">)</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2"> – </span><span class="si">{</span><span class="n">np</span><span class="o">.</span><span class="n">percentile</span><span class="p">(</span><span class="n">z</span><span class="p">,</span><span class="w"> </span><span class="mi">84</span><span class="p">)</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="n">axes</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">set_ylabel</span><span class="p">(</span><span class="s1">'distance (kpc)'</span><span class="p">);</span> <span class="n">plt</span><span class="o">.</span><span class="n">tight_layout</span><span class="p">();</span> <span class="n">plt</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="output_wrapper">
+<div class="output">
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_subarea output_stream output_stdout output_text">
+<pre>step  0.02: median = 0.97, 16%–84%: 0.80 – 1.22
+step  0.80: median = 1.18, 16%–84%: 0.90 – 1.64
+step 30.00: median = 1.17, 16%–84%: 0.82 – 1.99
+</pre>
+</div>
+</div>
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_png output_subarea">
+<img alt="Figure 2" src="../../../assets/lessons/bayesian-inference/en-metropolis-02.png" loading="lazy" data-fig="2"/>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c008"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th>Step</th>
+<th>Acceptance rate</th>
+<th>What happens?</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0.02 (too small)</td>
+<td>97%</td>
+<td>Almost every proposal is accepted, but the chain moves very slowly and does not see the long tail on the right</td>
+</tr>
+<tr>
+<td>0.8 (suitable)</td>
+<td>46%</td>
+<td>It moves quickly through the whole distribution</td>
+</tr>
+<tr>
+<td>30 (too large)</td>
+<td>2%</td>
+<td>Most proposals fall at meaningless distances; the chain stays in the same place for a long time</td>
+</tr>
+</tbody>
+</table></div>
+<p>The first row is an important warning: a high acceptance rate is not a good sign. Values between about 20% and 50% are considered suitable; as the number of parameters grows, the best rate approaches 23%.</p>
+<h2 id="3.-More-than-one-peak">3. More than one peak</h2><p>Let us search for the period of a planet with nine radial velocity measurements. With few measurements, different periods can explain the data similarly well, and the posterior has several peaks. We start three chains from different periods. The black curve on the right is the true posterior computed on a grid; the heights of the histograms are scaled to make the comparison easier.</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c009">
+<div class="input">
+<div class="prompt input_prompt">In [4]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="n">g</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">default_rng</span><span class="p">(</span><span class="mi">33</span><span class="p">)</span>
+<span class="n">time</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">sort</span><span class="p">(</span><span class="n">g</span><span class="o">.</span><span class="n">uniform</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">60</span><span class="p">,</span> <span class="mi">9</span><span class="p">));</span> <span class="n">hata</span> <span class="o">=</span> <span class="mf">9.0</span>
+<span class="n">velocity</span> <span class="o">=</span> <span class="mi">25</span><span class="o">*</span><span class="n">np</span><span class="o">.</span><span class="n">sin</span><span class="p">(</span><span class="mi">2</span><span class="o">*</span><span class="n">np</span><span class="o">.</span><span class="n">pi</span><span class="o">*</span><span class="n">time</span><span class="o">/</span><span class="mf">11.3</span> <span class="o">+</span> <span class="mf">0.7</span><span class="p">)</span> <span class="o">+</span> <span class="n">g</span><span class="o">.</span><span class="n">normal</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">hata</span><span class="p">,</span> <span class="mi">9</span><span class="p">)</span>          <span class="c1"># true period 11.3 days</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">log_donem</span><span class="p">(</span><span class="n">p</span><span class="p">):</span>
+    <span class="n">P</span> <span class="o">=</span> <span class="n">p</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="mi">5</span> <span class="o">&lt;</span> <span class="n">P</span> <span class="o">&lt;</span> <span class="mi">30</span><span class="p">:</span> <span class="k">return</span> <span class="o">-</span><span class="n">np</span><span class="o">.</span><span class="n">inf</span>
+    <span class="n">A</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">c_</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ones_like</span><span class="p">(</span><span class="n">time</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">sin</span><span class="p">(</span><span class="mi">2</span><span class="o">*</span><span class="n">np</span><span class="o">.</span><span class="n">pi</span><span class="o">*</span><span class="n">time</span><span class="o">/</span><span class="n">P</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">cos</span><span class="p">(</span><span class="mi">2</span><span class="o">*</span><span class="n">np</span><span class="o">.</span><span class="n">pi</span><span class="o">*</span><span class="n">time</span><span class="o">/</span><span class="n">P</span><span class="p">)]</span>
+    <span class="n">artik</span> <span class="o">=</span> <span class="n">velocity</span> <span class="o">-</span> <span class="n">A</span> <span class="o">@</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">lstsq</span><span class="p">(</span><span class="n">A</span><span class="p">,</span> <span class="n">velocity</span><span class="p">,</span> <span class="n">rcond</span><span class="o">=</span><span class="kc">None</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span>           <span class="c1"># best amplitude and phase for each period</span>
+    <span class="k">return</span> <span class="o">-</span><span class="mf">0.5</span><span class="o">*</span><span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">((</span><span class="n">artik</span><span class="o">/</span><span class="n">hata</span><span class="p">)</span><span class="o">**</span><span class="mi">2</span><span class="p">)</span>
+
+<span class="n">grid</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">linspace</span><span class="p">(</span><span class="mi">5</span><span class="p">,</span> <span class="mi">30</span><span class="p">,</span> <span class="mi">5000</span><span class="p">);</span> <span class="n">p</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">exp</span><span class="p">([</span><span class="n">log_donem</span><span class="p">([</span><span class="n">P</span><span class="p">])</span> <span class="k">for</span> <span class="n">P</span> <span class="ow">in</span> <span class="n">grid</span><span class="p">]);</span> <span class="n">p</span> <span class="o">/=</span> <span class="n">p</span><span class="o">.</span><span class="n">max</span><span class="p">()</span>
+<span class="n">fig</span><span class="p">,</span> <span class="n">axes</span> <span class="o">=</span> <span class="n">plt</span><span class="o">.</span><span class="n">subplots</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mi">13</span><span class="p">,</span> <span class="mf">4.4</span><span class="p">))</span>
+<span class="n">axes</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">errorbar</span><span class="p">(</span><span class="n">time</span><span class="p">,</span> <span class="n">velocity</span><span class="p">,</span> <span class="n">hata</span><span class="p">,</span> <span class="n">fmt</span><span class="o">=</span><span class="s1">'o'</span><span class="p">);</span> <span class="n">axes</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="n">xlabel</span><span class="o">=</span><span class="s1">'time (days)'</span><span class="p">,</span> <span class="n">ylabel</span><span class="o">=</span><span class="s1">'velocity (m/s)'</span><span class="p">)</span>
+<span class="n">axes</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">grid</span><span class="p">,</span> <span class="n">p</span><span class="p">,</span> <span class="s1">'k'</span><span class="p">,</span> <span class="n">lw</span><span class="o">=</span><span class="mi">1</span><span class="p">);</span> <span class="n">axes</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="n">xlabel</span><span class="o">=</span><span class="s1">'period (days)'</span><span class="p">,</span> <span class="n">ylabel</span><span class="o">=</span><span class="s1">'relative posterior'</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">start</span><span class="p">,</span> <span class="n">color</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">([</span><span class="mi">8</span><span class="p">,</span> <span class="mi">12</span><span class="p">,</span> <span class="mi">25</span><span class="p">],</span> <span class="p">[</span><span class="s1">'C0'</span><span class="p">,</span> <span class="s1">'C1'</span><span class="p">,</span> <span class="s1">'C2'</span><span class="p">]):</span>
+    <span class="n">z</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">metropolis</span><span class="p">(</span><span class="n">log_donem</span><span class="p">,</span> <span class="n">start</span><span class="p">,</span> <span class="mf">0.15</span><span class="p">,</span> <span class="mi">6000</span><span class="p">);</span> <span class="n">z</span> <span class="o">=</span> <span class="n">z</span><span class="p">[</span><span class="mi">1000</span><span class="p">:,</span> <span class="mi">0</span><span class="p">]</span>
+    <span class="n">axes</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">hist</span><span class="p">(</span><span class="n">z</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">linspace</span><span class="p">(</span><span class="mi">5</span><span class="p">,</span> <span class="mi">30</span><span class="p">,</span> <span class="mi">200</span><span class="p">),</span> <span class="n">weights</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">full</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">z</span><span class="p">),</span> <span class="mi">4</span><span class="o">/</span><span class="nb">len</span><span class="p">(</span><span class="n">z</span><span class="p">)),</span> <span class="n">color</span><span class="o">=</span><span class="n">color</span><span class="p">,</span> <span class="n">alpha</span><span class="o">=</span><span class="mf">0.6</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="sa">f</span><span class="s1">'start </span><span class="si">{</span><span class="n">start</span><span class="si">}</span><span class="s1">'</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"start </span><span class="si">{</span><span class="n">start</span><span class="si">:</span><span class="s2">2d</span><span class="si">}</span><span class="s2">: P = </span><span class="si">{</span><span class="n">np</span><span class="o">.</span><span class="n">median</span><span class="p">(</span><span class="n">z</span><span class="p">)</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">  (</span><span class="si">{</span><span class="n">np</span><span class="o">.</span><span class="n">percentile</span><span class="p">(</span><span class="n">z</span><span class="p">,</span><span class="w"> </span><span class="mi">16</span><span class="p">)</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2"> – </span><span class="si">{</span><span class="n">np</span><span class="o">.</span><span class="n">percentile</span><span class="p">(</span><span class="n">z</span><span class="p">,</span><span class="w"> </span><span class="mi">84</span><span class="p">)</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">)"</span><span class="p">)</span>
+<span class="n">axes</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">legend</span><span class="p">();</span> <span class="n">plt</span><span class="o">.</span><span class="n">tight_layout</span><span class="p">();</span> <span class="n">plt</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
+<span class="n">q</span> <span class="o">=</span> <span class="n">p</span><span class="o">/</span><span class="n">p</span><span class="o">.</span><span class="n">sum</span><span class="p">();</span> <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"grid: where the probability is   P &lt; 9.5: </span><span class="si">{</span><span class="n">q</span><span class="p">[</span><span class="n">grid</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mf">9.5</span><span class="p">]</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">,   9.5–14: </span><span class="si">{</span><span class="n">q</span><span class="p">[(</span><span class="n">grid</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mf">9.5</span><span class="p">)</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="p">(</span><span class="n">grid</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">14</span><span class="p">)]</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">,   P &gt; 14: </span><span class="si">{</span><span class="n">q</span><span class="p">[</span><span class="n">grid</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mi">14</span><span class="p">]</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="output_wrapper">
+<div class="output">
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_subarea output_stream output_stdout output_text">
+<pre>start  8: P = 7.95  (7.71 – 8.15)
+</pre>
+</div>
+</div>
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_subarea output_stream output_stdout output_text">
+<pre>start 12: P = 11.68  (11.27 – 12.31)
+</pre>
+</div>
+</div>
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_subarea output_stream output_stdout output_text">
+<pre>start 25: P = 26.66  (24.84 – 28.57)
+</pre>
+</div>
+</div>
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_png output_subarea">
+<img alt="Figure 3" src="../../../assets/lessons/bayesian-inference/en-metropolis-03.png" loading="lazy" data-fig="3"/>
+</div>
+</div>
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_subarea output_stream output_stdout output_text">
+<pre>grid: where the probability is   P &lt; 9.5: 0.46,   9.5–14: 0.53,   P &gt; 14: 0.00
+</pre>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c010"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<p>The three chains gave three different answers, and each one looks certain of its result. The grid shows the truth: 46% of the probability is at periods shorter than 9.5 days, and 53% between 9.5 and 14 days. The chain that started at 25 days has wandered in a region where the probability is almost zero. The highest peak is not the correct period either: we generated the data with 11.3 days, but the curve is higher at 8 days.</p>
+<p>By looking at a single chain we could not have noticed any of this. Therefore:</p>
+<ul>
+<li>Run <strong>several chains</strong> and start them from different places. If they do not reach the same result, trust none of them.</li>
+<li>For parameters with many peaks, such as the period, first do a wide scan and use MCMC afterwards.</li>
+<li>If the posterior really has several peaks, do not summarise the result with a single number. The honest answer here is "8 days or 11–12 days; more measurements are needed".</li>
+</ul>
+<h2 id="4.-Three-parameters:-how-far-away-is-M31?">4. Three parameters: how far away is M31?</h2><p>The magnitudes of globular clusters follow a distribution close to normal, and its peak changes little from galaxy to galaxy. This property is used to measure distances. The absolute magnitudes of the clusters in the Milky Way are concentrated around $\mu$, and the apparent magnitudes of those in M31 around $\mu + DM$. $DM$ is the distance modulus:</p>
+<p>$$ K_i^{MW} \sim \mathcal{N}(\mu, s), \qquad K_j^{M31} \sim \mathcal{N}(\mu + DM, s), \qquad DM = 5\log_{10}(r/10\,\text{pc}) $$</p>
+<p>We have three unknowns: $\mu$, $s$ and $DM$. We start four chains from points far from each other.</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c011">
+<div class="input">
+<div class="prompt input_prompt">In [5]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="n">mw</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">read_csv</span><span class="p">(</span><span class="n">data_file</span><span class="p">(</span><span class="s1">'MW_GC.txt'</span><span class="p">),</span> <span class="n">sep</span><span class="o">=</span><span class="sa">r</span><span class="s1">'\s+'</span><span class="p">,</span> <span class="n">comment</span><span class="o">=</span><span class="s1">'#'</span><span class="p">,</span> <span class="n">names</span><span class="o">=</span><span class="p">[</span><span class="s1">'name'</span><span class="p">,</span> <span class="s1">'K'</span><span class="p">])</span><span class="o">.</span><span class="n">K</span><span class="o">.</span><span class="n">values</span>
+<span class="n">m31</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">read_csv</span><span class="p">(</span><span class="n">data_file</span><span class="p">(</span><span class="s1">'AND_GC.txt'</span><span class="p">),</span> <span class="n">sep</span><span class="o">=</span><span class="sa">r</span><span class="s1">'\s+'</span><span class="p">,</span> <span class="n">comment</span><span class="o">=</span><span class="s1">'#'</span><span class="p">,</span> <span class="n">names</span><span class="o">=</span><span class="p">[</span><span class="s1">'name'</span><span class="p">,</span> <span class="s1">'K'</span><span class="p">])</span><span class="o">.</span><span class="n">K</span><span class="o">.</span><span class="n">values</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">log_kume</span><span class="p">(</span><span class="n">p</span><span class="p">):</span>
+    <span class="n">mu</span><span class="p">,</span> <span class="n">s</span><span class="p">,</span> <span class="n">DM</span> <span class="o">=</span> <span class="n">p</span>
+    <span class="k">if</span> <span class="n">s</span> <span class="o">&lt;=</span> <span class="mi">0</span> <span class="ow">or</span> <span class="ow">not</span> <span class="mi">20</span> <span class="o">&lt;</span> <span class="n">DM</span> <span class="o">&lt;</span> <span class="mi">30</span><span class="p">:</span> <span class="k">return</span> <span class="o">-</span><span class="n">np</span><span class="o">.</span><span class="n">inf</span>
+    <span class="k">return</span> <span class="o">-</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">mw</span><span class="p">)</span> <span class="o">+</span> <span class="nb">len</span><span class="p">(</span><span class="n">m31</span><span class="p">))</span><span class="o">*</span><span class="n">np</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="n">s</span><span class="p">)</span> <span class="o">-</span> <span class="mf">0.5</span><span class="o">*</span><span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(((</span><span class="n">mw</span> <span class="o">-</span> <span class="n">mu</span><span class="p">)</span><span class="o">/</span><span class="n">s</span><span class="p">)</span><span class="o">**</span><span class="mi">2</span><span class="p">)</span> <span class="o">-</span> <span class="mf">0.5</span><span class="o">*</span><span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(((</span><span class="n">m31</span> <span class="o">-</span> <span class="n">mu</span> <span class="o">-</span> <span class="n">DM</span><span class="p">)</span><span class="o">/</span><span class="n">s</span><span class="p">)</span><span class="o">**</span><span class="mi">2</span><span class="p">)</span> <span class="o">-</span> <span class="n">np</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="n">s</span><span class="p">)</span>      <span class="c1"># last term: 1/s prior</span>
+
+<span class="n">step</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mf">0.12</span><span class="p">,</span> <span class="mf">0.05</span><span class="p">,</span> <span class="mf">0.12</span><span class="p">])</span>
+<span class="n">zincirler</span> <span class="o">=</span> <span class="p">[</span><span class="n">metropolis</span><span class="p">(</span><span class="n">log_kume</span><span class="p">,</span> <span class="n">b</span><span class="p">,</span> <span class="n">step</span><span class="p">,</span> <span class="mi">15000</span><span class="p">)</span> <span class="k">for</span> <span class="n">b</span> <span class="ow">in</span> <span class="p">([</span><span class="o">-</span><span class="mi">8</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">22</span><span class="p">],</span> <span class="p">[</span><span class="o">-</span><span class="mi">12</span><span class="p">,</span> <span class="mf">0.8</span><span class="p">,</span> <span class="mi">26</span><span class="p">],</span> <span class="p">[</span><span class="o">-</span><span class="mi">10</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="mi">28</span><span class="p">],</span> <span class="p">[</span><span class="o">-</span><span class="mi">9</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">24</span><span class="p">])]</span>
+<span class="n">fig</span><span class="p">,</span> <span class="n">axes</span> <span class="o">=</span> <span class="n">plt</span><span class="o">.</span><span class="n">subplots</span><span class="p">(</span><span class="mi">3</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mi">10</span><span class="p">,</span> <span class="mi">6</span><span class="p">),</span> <span class="n">sharex</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">z</span><span class="p">,</span> <span class="n">accepted</span> <span class="ow">in</span> <span class="n">zincirler</span><span class="p">:</span>
+    <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">ax</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">axes</span><span class="p">):</span> <span class="n">ax</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">z</span><span class="p">[:</span><span class="mi">1500</span><span class="p">,</span> <span class="n">i</span><span class="p">],</span> <span class="n">lw</span><span class="o">=</span><span class="mf">0.8</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">ax</span><span class="p">,</span> <span class="n">e</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">axes</span><span class="p">,</span> <span class="p">[</span><span class="sa">r</span><span class="s1">'$\mu$'</span><span class="p">,</span> <span class="s1">'$s$'</span><span class="p">,</span> <span class="s1">'DM'</span><span class="p">]):</span> <span class="n">ax</span><span class="o">.</span><span class="n">set_ylabel</span><span class="p">(</span><span class="n">e</span><span class="p">)</span>
+<span class="n">axes</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">set_xlabel</span><span class="p">(</span><span class="s1">'step'</span><span class="p">);</span> <span class="n">plt</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
+<span class="n">samples</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">concatenate</span><span class="p">([</span><span class="n">z</span><span class="p">[</span><span class="mi">1000</span><span class="p">:]</span> <span class="k">for</span> <span class="n">z</span><span class="p">,</span> <span class="n">_</span> <span class="ow">in</span> <span class="n">zincirler</span><span class="p">])</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"acceptance rates:"</span><span class="p">,</span> <span class="p">[</span><span class="nb">round</span><span class="p">(</span><span class="n">k</span><span class="p">,</span> <span class="mi">2</span><span class="p">)</span> <span class="k">for</span> <span class="n">_</span><span class="p">,</span> <span class="n">k</span> <span class="ow">in</span> <span class="n">zincirler</span><span class="p">])</span>
+<span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">e</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">([</span><span class="s1">'mu'</span><span class="p">,</span> <span class="s1">'s'</span><span class="p">,</span> <span class="s1">'DM'</span><span class="p">]):</span> <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">e</span><span class="si">:</span><span class="s2">3s</span><span class="si">}</span><span class="s2"> = </span><span class="si">{</span><span class="n">samples</span><span class="p">[:,</span><span class="w"> </span><span class="n">i</span><span class="p">]</span><span class="o">.</span><span class="n">mean</span><span class="p">()</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2"> ± </span><span class="si">{</span><span class="n">samples</span><span class="p">[:,</span><span class="w"> </span><span class="n">i</span><span class="p">]</span><span class="o">.</span><span class="n">std</span><span class="p">()</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">   chain means: </span><span class="si">{</span><span class="p">[</span><span class="nb">float</span><span class="p">(</span><span class="nb">round</span><span class="p">(</span><span class="n">z</span><span class="p">[</span><span class="mi">1000</span><span class="p">:,</span><span class="w"> </span><span class="n">i</span><span class="p">]</span><span class="o">.</span><span class="n">mean</span><span class="p">(),</span><span class="w"> </span><span class="mi">2</span><span class="p">))</span><span class="w"> </span><span class="k">for</span><span class="w"> </span><span class="n">z</span><span class="p">,</span><span class="w"> </span><span class="n">_</span><span class="w"> </span><span class="ow">in</span><span class="w"> </span><span class="n">zincirler</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="output_wrapper">
+<div class="output">
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_png output_subarea">
+<img alt="Figure 4" src="../../../assets/lessons/bayesian-inference/en-metropolis-04.png" loading="lazy" data-fig="4"/>
+</div>
+</div>
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_subarea output_stream output_stdout output_text">
+<pre>acceptance rates: [0.31, 0.31, 0.32, 0.31]
+mu  = -10.32 ± 0.15   chain means: [-10.33, -10.3, -10.33, -10.33]
+s   = 1.33 ± 0.04   chain means: [1.33, 1.33, 1.33, 1.33]
+DM  = 24.78 ± 0.16   chain means: [24.79, 24.76, 24.79, 24.79]
+</pre>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c012"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<p>All four chains reached the same region within the first two hundred steps and stayed there. Their means are also very close to each other.</p>
+<p>We show the results with a <strong>corner plot</strong>. On the diagonal is the distribution of each parameter on its own; the other panels show the joint distributions of pairs of parameters.</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c013">
+<div class="input">
+<div class="prompt input_prompt">In [6]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="n">corner</span><span class="o">.</span><span class="n">corner</span><span class="p">(</span><span class="n">samples</span><span class="p">[::</span><span class="mi">20</span><span class="p">],</span> <span class="n">labels</span><span class="o">=</span><span class="p">[</span><span class="sa">r</span><span class="s1">'$\mu$ (K)'</span><span class="p">,</span> <span class="s1">'$s$'</span><span class="p">,</span> <span class="s1">'DM'</span><span class="p">],</span> <span class="n">quantiles</span><span class="o">=</span><span class="p">[</span><span class="mf">0.16</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">,</span> <span class="mf">0.84</span><span class="p">],</span> <span class="n">show_titles</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">title_fmt</span><span class="o">=</span><span class="s1">'.2f'</span><span class="p">);</span> <span class="n">plt</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
+<span class="n">distance</span> <span class="o">=</span> <span class="mi">10</span><span class="o">**</span><span class="p">(</span><span class="n">samples</span><span class="p">[:,</span> <span class="mi">2</span><span class="p">]</span><span class="o">/</span><span class="mi">5</span> <span class="o">+</span> <span class="mi">1</span><span class="p">)</span><span class="o">/</span><span class="mi">1000</span>
+<span class="n">o</span><span class="p">,</span> <span class="n">a</span><span class="p">,</span> <span class="n">u</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">percentile</span><span class="p">(</span><span class="n">distance</span><span class="p">,</span> <span class="p">[</span><span class="mi">50</span><span class="p">,</span> <span class="mi">16</span><span class="p">,</span> <span class="mi">84</span><span class="p">])</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"distance of M31: </span><span class="si">{</span><span class="n">o</span><span class="si">:</span><span class="s2">.0f</span><span class="si">}</span><span class="s2"> (+</span><span class="si">{</span><span class="n">u</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">o</span><span class="si">:</span><span class="s2">.0f</span><span class="si">}</span><span class="s2"> −</span><span class="si">{</span><span class="n">o</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">a</span><span class="si">:</span><span class="s2">.0f</span><span class="si">}</span><span class="s2">) kpc"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"correlation of mu and DM: </span><span class="si">{</span><span class="n">np</span><span class="o">.</span><span class="n">corrcoef</span><span class="p">(</span><span class="n">samples</span><span class="o">.</span><span class="n">T</span><span class="p">)[</span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">]</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"observed scatter: Milky Way </span><span class="si">{</span><span class="n">mw</span><span class="o">.</span><span class="n">std</span><span class="p">(</span><span class="n">ddof</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">,  M31 </span><span class="si">{</span><span class="n">m31</span><span class="o">.</span><span class="n">std</span><span class="p">(</span><span class="n">ddof</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2"> mag"</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="output_wrapper">
+<div class="output">
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_png output_subarea">
+<img alt="Figure 5" src="../../../assets/lessons/bayesian-inference/en-metropolis-05.png" loading="lazy" data-fig="5"/>
+</div>
+</div>
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_subarea output_stream output_stdout output_text">
+<pre>distance of M31: 905 (+71 −68) kpc
+correlation of mu and DM: -0.90
+observed scatter: Milky Way 1.80,  M31 1.19 mag
+</pre>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c014"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<p>The tilted ellipse between $\mu$ and $DM$ shows that the two parameters depend on each other (correlation $-0.90$). If we take the Milky Way clusters to be slightly brighter, M31 comes out farther away. The uncertainty of the distance comes mostly from there being only 81 clusters in the Milky Way.</p>
+<p>We did not write an error propagation formula to compute the distance. We converted each sample with $r = 10^{DM/5+1}$ and took the percentiles of the new distribution. If you have samples from the posterior of a quantity, you also have the posterior of everything derived from it.</p>
+<h3 id="Is-the-result-correct?">Is the result correct?</h3><p>The distance of M31 has been found with other methods as $785 \pm 25$ kpc (McConnachie et al. 2005). Ours is $905^{+71}_{-68}$ kpc. The difference is about $1.8\sigma$ in distance modulus; on its own it is not a contradiction, but it is a reason to question our model.</p>
+<p>There is a warning in the last line: the scatter of the clusters is different in the two galaxies, 1.80 and 1.19 magnitudes. But the model assumes the same $s$ for both. MCMC does not tell us that this assumption is wrong. <strong>MCMC finds the parameters of the model you wrote; you have to test separately whether the model is correct.</strong></p>
+<h2 id="5.-Summary">5. Summary</h2><ol>
+<li>The Metropolis algorithm uses only the ratio of the posterior; the $p(D)$ in the denominator is not needed.</li>
+<li>Whenever a proposal is rejected, the current point is written in the list again.</li>
+<li>Discard the burn-in. Adjust the step so that the acceptance rate is 20–50%.</li>
+<li>Start several chains from different places.</li>
+<li>Compute the distribution of derived quantities directly from the samples.</li>
+</ol>
+<h2 id="6.-Exercises">6. Exercises</h2><ol>
+<li>Write a version of the <code>metropolis</code> function that does not record rejected steps. How does the histogram deviate from the grid in the first example? Why?</li>
+<li>In the second section plot the acceptance rate against the step size. For which step is the error of the median smallest? (Run 20 chains for each step and look at the scatter of the medians.)</li>
+<li>In the third section increase the step from 0.15 to 4. Can the chains now move between the peaks? What happened to the acceptance rate?</li>
+<li>In the third section increase the number of measurements from 9 to 25. How many peaks remain in the posterior?</li>
+<li>In the M31 model use a separate scatter for each galaxy ($s_1$, $s_2$). How do the distance and its uncertainty change?</li>
+<li>Use the result of McConnachie et al. (2005) as a prior for $DM$: $24.47 \pm 0.07$. How much does our knowledge of $\mu$ improve?</li>
+</ol>
+<h2 id="Data-sources-and-references">Data sources and references</h2><ul>
+<li><strong>Globular clusters</strong> (<code>MW_GC.txt</code>, <code>AND_GC.txt</code>): Nantais, J. B. et al. 2006, <em>AJ</em>, 131, 1416, <a href="https://doi.org/10.1086/500011">doi:10.1086/500011</a> (2MASS); compiled by the <a href="https://sites.psu.edu/astrostatistics/datasets-glob-cluster/">Penn State Center for Astrostatistics</a>.</li>
+<li>The radial velocities in the third section were generated for this lesson.</li>
+<li>Metropolis, N. et al. 1953, <em>J. Chem. Phys.</em>, 21, 1087, <a href="https://doi.org/10.1063/1.1699114">doi:10.1063/1.1699114</a>.</li>
+<li>McConnachie, A. W. et al. 2005, <em>MNRAS</em>, 356, 979, <a href="https://doi.org/10.1111/j.1365-2966.2004.08514.x">doi:10.1111/j.1365-2966.2004.08514.x</a> (distance of M31).</li>
+<li>Sharma, S. 2017, <em>ARA&amp;A</em>, 55, 213, <a href="https://doi.org/10.1146/annurev-astro-082214-122339">doi:10.1146/annurev-astro-082214-122339</a> (MCMC in astronomy).</li>
+<li>Foreman-Mackey, D. 2016, <em>JOSS</em>, 1(2), 24, <a href="https://doi.org/10.21105/joss.00024">doi:10.21105/joss.00024</a> (<code>corner</code>).</li>
+</ul>
+</div>
+</div>
+</div>
+
+</article><div id="article-nav" class="article-nav"></div></main><div id="site-footer"></div>
+<script src="../../../assets/catalog.js"></script><script src="../../../assets/site.js"></script>
+<script>window.MathJax={tex:{inlineMath:[["$","$"]],displayMath:[["$$","$$"]]}};</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js" async></script></body></html>

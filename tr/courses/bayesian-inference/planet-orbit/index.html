@@ -1,0 +1,499 @@
+<!doctype html>
+<!-- Bu sayfayı tools/build_bayesian_inference.py üretir; elle değiştirmeyin. / Generated file; do not edit by hand. -->
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#101c30">
+<meta name="description" content="HD 164922&#x27;nin radyal hızlarından yörünge ve kütle bulun; bir mi, iki gezegen mi olduğuna karar verin."><title>Gezegen Yörüngesi ve Model Karşılaştırma | SIDERA</title>
+<link rel="canonical" href="https://sidera-hub.github.io/tr/courses/bayesian-inference/planet-orbit/"><link rel="alternate" hreflang="en" href="https://sidera-hub.github.io/courses/bayesian-inference/planet-orbit/">
+<link rel="icon" href="../../../../assets/favicon.png" type="image/png"><link rel="stylesheet" href="../../../../assets/style.css"><link rel="stylesheet" href="../../../../assets/notebook.css"></head>
+<body data-lang="tr" data-root="../../../../" data-page="article" data-course="bayesian-inference" data-lesson="planet-orbit" data-path="courses/bayesian-inference/planet-orbit/">
+<a class="skip" href="#main">İçeriğe geç</a><div id="site-header"></div>
+<main id="main" class="wrap article-page" tabindex="-1">
+<article class="article notebook">
+<p class="eyebrow">Bayesçi Çıkarım ve MCMC</p>
+<div class="buttons lesson-actions"><a class="btn primary" href="https://colab.research.google.com/github/sidera-hub/sidera-hub.github.io/blob/main/materials/bayesian-inference/tr/06_Gezegen_Yorungesi_Model_Karsilastirma.ipynb" target="_blank" rel="noopener">Colab'da aç</a><a class="btn" href="../../../../materials/bayesian-inference/tr/06_Gezegen_Yorungesi_Model_Karsilastirma.ipynb" download>Defteri indir (.ipynb)</a><a class="btn" href="https://github.com/sidera-hub/sidera-hub.github.io/blob/main/materials/bayesian-inference/DATA_SOURCES.md" target="_blank" rel="noopener">Veri kaynakları</a><a class="btn" href="https://github.com/sidera-hub/sidera-hub.github.io/blob/main/materials/bayesian-inference/tr/06_Gezegen_Yorungesi_Model_Karsilastirma.ipynb" target="_blank" rel="noopener">GitHub'da gör</a></div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c001"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h1 id="Gezegen-Y%C3%B6r%C3%BCngesi-ve-Model-Kar%C5%9F%C4%B1la%C5%9Ft%C4%B1rma">Gezegen Yörüngesi ve Model Karşılaştırma</h1><p><strong>Bayesçi Çıkarım ve MCMC</strong> · Dr. N. Filiz Ak, Erciyes Üniversitesi</p>
+<p><strong>Dersin sorusu:</strong> <em>Radyal hızlardan bir gezegenin yörüngesini ve kütlesini belirsizlikleriyle nasıl bulurum? Yıldızın çevresinde bir gezegen mi var, iki gezegen mi?</em></p>
+<p>HD 164922, 72 ışık yılı uzaklıkta, kütlesi Güneş'inkinden biraz küçük bir yıldızdır. Yaklaşık yirmi yıl boyunca iki teleskopla izlenmiştir. Bu derste önceki konuların hepsini birleştireceğiz: önsel, olabilirlik, <code>emcee</code>, yakınsama ve sonsal öngörü denetimi. En sonunda da modelleri karşılaştıracağız.</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c002"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<nav class="toc" aria-label="Bu derste"><strong>Bu derste</strong><ol><li><a href="#Haz%C4%B1rl%C4%B1k">Hazırlık</a></li><li><a href="#0.-Bir-%C3%B6rnekle-ba%C5%9Flayal%C4%B1m">0. Bir örnekle başlayalım</a></li><li><a href="#1.-Veri">1. Veri</a></li><li><a href="#2.-Model">2. Model</a></li><li><a href="#3.-%C3%96rnekleme">3. Örnekleme</a></li><li><a href="#4.-T%C3%BCretilmi%C5%9F-nicelikler:-k%C3%BCtle-ve-uzakl%C4%B1k">4. Türetilmiş nicelikler: kütle ve uzaklık</a></li><li><a href="#5.-Model-veriye-uyuyor-mu?">5. Model veriye uyuyor mu?</a></li><li><a href="#6.-Ka%C3%A7-gezegen-var?">6. Kaç gezegen var?</a></li><li><a href="#7.-%C3%96zet">7. Özet</a></li><li><a href="#8.-Al%C4%B1%C5%9Ft%C4%B1rmalar">8. Alıştırmalar</a></li><li><a href="#Veri-kaynaklar%C4%B1-ve-kaynak%C3%A7a">Veri kaynakları ve kaynakça</a></li></ol></nav><h2 id="Haz%C4%B1rl%C4%B1k">Hazırlık</h2><p>Dersin verilerini bulan ve grafik ayarlarını yapan hücre. İlk sırada bir kez çalıştırın.</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c003">
+<div class="input">
+<div class="prompt input_prompt">In [1]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="c1"># Ders verileri: dosya bilgisayarınızda yoksa SIDERA sitesinden bir kez indirilir</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">urllib.request</span><span class="w"> </span><span class="kn">import</span> <span class="n">urlretrieve</span>
+
+<span class="n">VERI</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="s1">'../veri'</span><span class="p">)</span> <span class="k">if</span> <span class="n">Path</span><span class="p">(</span><span class="s1">'../veri'</span><span class="p">)</span><span class="o">.</span><span class="n">exists</span><span class="p">()</span> <span class="k">else</span> <span class="n">Path</span><span class="p">(</span><span class="s1">'veri'</span><span class="p">)</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">veri</span><span class="p">(</span><span class="n">ad</span><span class="p">):</span>
+    <span class="n">yol</span> <span class="o">=</span> <span class="n">VERI</span> <span class="o">/</span> <span class="n">ad</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">yol</span><span class="o">.</span><span class="n">exists</span><span class="p">():</span>
+        <span class="n">yol</span><span class="o">.</span><span class="n">parent</span><span class="o">.</span><span class="n">mkdir</span><span class="p">(</span><span class="n">parents</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">exist_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+        <span class="n">urlretrieve</span><span class="p">(</span><span class="s1">'https://sidera-hub.github.io/materials/bayesian-inference/veri/'</span> <span class="o">+</span> <span class="n">ad</span><span class="p">,</span> <span class="n">yol</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">yol</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">matplotlib.pyplot</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">plt</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">scipy</span><span class="w"> </span><span class="kn">import</span> <span class="n">stats</span>
+<span class="k">try</span><span class="p">:</span>
+    <span class="kn">import</span><span class="w"> </span><span class="nn">emcee</span>
+    <span class="kn">import</span><span class="w"> </span><span class="nn">corner</span>
+<span class="k">except</span> <span class="ne">ImportError</span><span class="p">:</span>                      <span class="c1"># Colab'da eksik paketler kurulur</span>
+    <span class="o">%</span><span class="k">pip</span> install -q emcee corner
+    <span class="kn">import</span><span class="w"> </span><span class="nn">emcee</span>
+    <span class="kn">import</span><span class="w"> </span><span class="nn">corner</span>
+
+<span class="n">plt</span><span class="o">.</span><span class="n">rcParams</span><span class="o">.</span><span class="n">update</span><span class="p">({</span><span class="s1">'figure.figsize'</span><span class="p">:</span> <span class="p">(</span><span class="mf">8.5</span><span class="p">,</span> <span class="mf">4.6</span><span class="p">),</span> <span class="s1">'axes.grid'</span><span class="p">:</span> <span class="kc">True</span><span class="p">,</span> <span class="s1">'grid.alpha'</span><span class="p">:</span> <span class="mf">0.3</span><span class="p">,</span> <span class="s1">'font.size'</span><span class="p">:</span> <span class="mi">11</span><span class="p">,</span>
+                     <span class="s1">'axes.spines.top'</span><span class="p">:</span> <span class="kc">False</span><span class="p">,</span> <span class="s1">'axes.spines.right'</span><span class="p">:</span> <span class="kc">False</span><span class="p">})</span>
+<span class="n">rng</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">default_rng</span><span class="p">(</span><span class="mi">42</span><span class="p">)</span>          <span class="c1"># herkes aynı rastgele sayıları görsün</span>
+<span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">seed</span><span class="p">(</span><span class="mi">42</span><span class="p">)</span>                       <span class="c1"># emcee bu üreteci kullanır</span>
+</pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=giris0"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h2 id="0.-Bir-%C3%B6rnekle-ba%C5%9Flayal%C4%B1m">0. Bir örnekle başlayalım</h2><h3 id="G%C3%B6rmedi%C4%9Fimiz-gezegeni-nas%C4%B1l-buluyoruz?">Görmediğimiz gezegeni nasıl buluyoruz?</h3><p>Çekiç atan bir sporcuyu düşünün. Zincirin ucundaki ağır topu çevirirken kendisi de yerinde durmaz; geriye yaslanır ve küçük bir daire çizer. Uzaktan bakıp topu göremeseniz bile, sporcunun sallanışından elinde ağır bir şey çevirdiğini anlarsınız.</p>
+<ul>
+<li>Sporcu bir turu ne kadar sürede tamamlıyor? Bu, yörüngenin <strong>dönemidir</strong>.</li>
+<li>Ne kadar çok sallanıyor? Top ağırlaştıkça sallanma büyür; buradan <strong>kütleyi</strong> buluruz.</li>
+</ul>
+<p>Yıldız ile gezegen için de durum aynıdır. Gezegeni görmeyiz; yıldızın bize yaklaşıp uzaklaşmasını ölçeriz. Bu hareketin hızına <strong>radyal hız</strong> denir.</p>
+<p>İki gezegen varsa yıldız iki sallanmayı birden yapar. Ölçtüğümüz hız ikisinin toplamıdır; bu derste onları birbirinden ayıracağız.</p>
+<h3 id="Neden-yaln%C4%B1zca-en-k%C3%BC%C3%A7%C3%BCk-k%C3%BCtle?">Neden yalnızca en küçük kütle?</h3><p>Sporcuya tam tepeden bakarsanız size doğru yaklaştığını ya da uzaklaştığını görmezsiniz; yalnızca sağa sola gider. Yörüngeye yandan bakmıyorsak hareketin bir bölümünü kaçırırız. Hangi açıyla baktığımızı bilmediğimiz için gezegenin kütlesini değil, <strong>en az</strong> ne kadar olabileceğini buluruz.</p>
+<h3 id="%C4%B0ki-tart%C4%B1,-iki-s%C4%B1f%C4%B1r-noktas%C4%B1">İki tartı, iki sıfır noktası</h3><p>Evdeki tartı sizi 60 kg, spor salonundaki 61 kg gösteriyor. Bir kilo mu aldınız? Belki de tartılardan biri hep bir kilo fazla gösteriyordur. İki tartıdaki ölçümleri birlikte kullanacaksanız aradaki farkı da hesaba katmanız gerekir.</p>
+<p>Teleskoplar için de aynısı geçerlidir. Her aletin sıfır noktası farklıdır ve modelimizde her biri için ayrı bir <strong>kayma</strong> bulunur.</p>
+<p>Gezegenin dönemi 76 gün olsun. Yıldızı tam 76 günde bir gözleseydik ne görürdük? <em>(Yanıt: Yıldız her seferinde yörüngesinin aynı noktasında olurdu. Hızı hep aynı ölçer, gezegeni fark etmezdik.)</em></p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c004"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h2 id="1.-Veri">1. Veri</h2><p>Dosyada üç veri kümesi var: Keck teleskobundaki HIRES tayfçekerinin 2004'teki yenilenmesinden önceki (<code>k</code>) ve sonraki (<code>j</code>) ölçümleri ile APF teleskobunun ölçümleri (<code>a</code>). Her aletin sıfır noktası farklıdır; modele her biri için ayrı bir kayma katacağız.</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c005">
+<div class="input">
+<div class="prompt input_prompt">In [2]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="n">rv</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">read_csv</span><span class="p">(</span><span class="n">veri</span><span class="p">(</span><span class="s1">'hd164922_rv.csv'</span><span class="p">))</span>
+<span class="n">t0</span> <span class="o">=</span> <span class="n">rv</span><span class="o">.</span><span class="n">bjd</span><span class="o">.</span><span class="n">mean</span><span class="p">()</span>
+<span class="n">zaman</span><span class="p">,</span> <span class="n">hiz</span><span class="p">,</span> <span class="n">hata</span> <span class="o">=</span> <span class="n">rv</span><span class="o">.</span><span class="n">bjd</span><span class="o">.</span><span class="n">values</span> <span class="o">-</span> <span class="n">t0</span><span class="p">,</span> <span class="n">rv</span><span class="o">.</span><span class="n">rv_ms</span><span class="o">.</span><span class="n">values</span><span class="p">,</span> <span class="n">rv</span><span class="o">.</span><span class="n">rv_hata_ms</span><span class="o">.</span><span class="n">values</span>
+<span class="n">aletler</span> <span class="o">=</span> <span class="p">[</span><span class="s1">'k'</span><span class="p">,</span> <span class="s1">'j'</span><span class="p">,</span> <span class="s1">'a'</span><span class="p">];</span> <span class="n">alet_no</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">Categorical</span><span class="p">(</span><span class="n">rv</span><span class="o">.</span><span class="n">teleskop</span><span class="p">,</span> <span class="n">aletler</span><span class="p">)</span><span class="o">.</span><span class="n">codes</span>
+<span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">ad</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">([</span><span class="s1">'HIRES (k)'</span><span class="p">,</span> <span class="s1">'HIRES (j)'</span><span class="p">,</span> <span class="s1">'APF (a)'</span><span class="p">]):</span>
+    <span class="n">q</span> <span class="o">=</span> <span class="n">alet_no</span> <span class="o">==</span> <span class="n">i</span><span class="p">;</span> <span class="n">plt</span><span class="o">.</span><span class="n">errorbar</span><span class="p">(</span><span class="mi">2000</span> <span class="o">+</span> <span class="p">(</span><span class="n">rv</span><span class="o">.</span><span class="n">bjd</span><span class="p">[</span><span class="n">q</span><span class="p">]</span> <span class="o">-</span> <span class="mf">2451544.5</span><span class="p">)</span><span class="o">/</span><span class="mf">365.25</span><span class="p">,</span> <span class="n">hiz</span><span class="p">[</span><span class="n">q</span><span class="p">],</span> <span class="n">hata</span><span class="p">[</span><span class="n">q</span><span class="p">],</span> <span class="n">fmt</span><span class="o">=</span><span class="s1">'o'</span><span class="p">,</span> <span class="n">ms</span><span class="o">=</span><span class="mf">3.5</span><span class="p">,</span> <span class="n">lw</span><span class="o">=</span><span class="mf">0.8</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">ad</span><span class="si">}</span><span class="s1">: </span><span class="si">{</span><span class="n">q</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span><span class="si">}</span><span class="s1">'</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">xlabel</span><span class="p">(</span><span class="s1">'yıl'</span><span class="p">);</span> <span class="n">plt</span><span class="o">.</span><span class="n">ylabel</span><span class="p">(</span><span class="s1">'radyal hız (m/s)'</span><span class="p">);</span> <span class="n">plt</span><span class="o">.</span><span class="n">legend</span><span class="p">();</span> <span class="n">plt</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">hiz</span><span class="p">)</span><span class="si">}</span><span class="s2"> ölçüm, ortanca hata </span><span class="si">{</span><span class="n">np</span><span class="o">.</span><span class="n">median</span><span class="p">(</span><span class="n">hata</span><span class="p">)</span><span class="si">:</span><span class="s2">.1f</span><span class="si">}</span><span class="s2"> m/s, hızların saçılması </span><span class="si">{</span><span class="n">hiz</span><span class="o">.</span><span class="n">std</span><span class="p">()</span><span class="si">:</span><span class="s2">.1f</span><span class="si">}</span><span class="s2"> m/s"</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="output_wrapper">
+<div class="output">
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_png output_subarea">
+<img alt="Şekil 1" src="../../../../assets/lessons/bayesian-inference/tr-planet-orbit-01.png" loading="lazy" data-fig="1"/>
+</div>
+</div>
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_subarea output_stream output_stdout output_text">
+<pre>401 ölçüm, ortanca hata 1.1 m/s, hızların saçılması 5.8 m/s
+</pre>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c006"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h2 id="2.-Model">2. Model</h2><p>Gezegen, yıldızı ortak kütle merkezi çevresinde döndürür. Yıldızın bize doğru ve bizden uzağa hızı:</p>
+<p>$$ v(t) = K\left[\cos(\nu(t) + \omega) + e\cos\omega\right] + \gamma $$</p>
+<p>$K$ hızın genliği, $e$ yörüngenin dış merkezliliği, $\omega$ yörüngenin yönü, $\nu(t)$ gezegenin yörüngedeki açısı, $\gamma$ ise aletin sıfır noktasıdır. $\nu(t)$'yi bulmak için Kepler denklemini, $M = E - e\sin E$, sayısal olarak çözeriz.</p>
+<p>İki parametre seçimi zincirin işini kolaylaştırır:</p>
+<ul>
+<li>$e$ ve $\omega$ yerine $\sqrt{e}\cos\omega$ ve $\sqrt{e}\sin\omega$ örneklenir. Yörünge daireye yaklaştığında $\omega$ belirsizleşir; bu iki bileşende sorun ortadan kalkar.</li>
+<li>Gezegenin konumu için $\omega$ ile neredeyse ilişkisiz olan <strong>ortalama boylam</strong> $\lambda$ (tur sayısı cinsinden, 0 ile 1 arasında) kullanılır.</li>
+</ul>
+<p>Bir de <strong>seğirme</strong> (jitter) var: yıldızın yüzeyindeki hareketler hıza birkaç m/s'lik ek gürültü katar. Her alet için bilinmeyen bir $s$ ekleyip hataların karesine $s^2$ katıyoruz.</p>
+<p>Önseller sonlu aralıklarda düzdür. Dönem aralıklarını, daha önce yapılan bir periyodogram incelemesinden biliyoruz: birinci sinyal 1200 gün, ikincisi 76 gün dolayında.</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c007">
+<div class="input">
+<div class="prompt input_prompt">In [3]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="n">sinirlar</span> <span class="o">=</span> <span class="p">[(</span><span class="mi">900</span><span class="p">,</span> <span class="mi">1500</span><span class="p">),</span> <span class="p">(</span><span class="mi">70</span><span class="p">,</span> <span class="mi">80</span><span class="p">)]</span>                    <span class="c1"># gezegenlerin dönem önselleri (gün)</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">kepler</span><span class="p">(</span><span class="n">t</span><span class="p">,</span> <span class="n">P</span><span class="p">,</span> <span class="n">K</span><span class="p">,</span> <span class="n">ck</span><span class="p">,</span> <span class="n">sk</span><span class="p">,</span> <span class="n">lam</span><span class="p">):</span>
+    <span class="n">e</span> <span class="o">=</span> <span class="n">ck</span><span class="o">**</span><span class="mi">2</span> <span class="o">+</span> <span class="n">sk</span><span class="o">**</span><span class="mi">2</span><span class="p">;</span> <span class="n">w</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">arctan2</span><span class="p">(</span><span class="n">sk</span><span class="p">,</span> <span class="n">ck</span><span class="p">)</span>
+    <span class="n">M</span> <span class="o">=</span> <span class="mi">2</span><span class="o">*</span><span class="n">np</span><span class="o">.</span><span class="n">pi</span><span class="o">*</span><span class="p">(</span><span class="n">t</span><span class="o">/</span><span class="n">P</span> <span class="o">+</span> <span class="n">lam</span><span class="p">)</span> <span class="o">-</span> <span class="n">w</span><span class="p">;</span> <span class="n">M</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">mod</span><span class="p">(</span><span class="n">M</span> <span class="o">+</span> <span class="n">np</span><span class="o">.</span><span class="n">pi</span><span class="p">,</span> <span class="mi">2</span><span class="o">*</span><span class="n">np</span><span class="o">.</span><span class="n">pi</span><span class="p">)</span> <span class="o">-</span> <span class="n">np</span><span class="o">.</span><span class="n">pi</span>
+    <span class="n">E</span> <span class="o">=</span> <span class="n">M</span> <span class="o">+</span> <span class="n">e</span><span class="o">*</span><span class="n">np</span><span class="o">.</span><span class="n">sin</span><span class="p">(</span><span class="n">M</span><span class="p">)</span><span class="o">/</span><span class="p">(</span><span class="mi">1</span> <span class="o">-</span> <span class="n">e</span><span class="o">*</span><span class="n">np</span><span class="o">.</span><span class="n">cos</span><span class="p">(</span><span class="n">M</span><span class="p">))</span>
+    <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">3</span><span class="p">):</span>                                <span class="c1"># Newton yöntemi</span>
+        <span class="n">sE</span><span class="p">,</span> <span class="n">cE</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">sin</span><span class="p">(</span><span class="n">E</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">cos</span><span class="p">(</span><span class="n">E</span><span class="p">);</span> <span class="n">E</span> <span class="o">=</span> <span class="n">E</span> <span class="o">-</span> <span class="p">(</span><span class="n">E</span> <span class="o">-</span> <span class="n">e</span><span class="o">*</span><span class="n">sE</span> <span class="o">-</span> <span class="n">M</span><span class="p">)</span><span class="o">/</span><span class="p">(</span><span class="mi">1</span> <span class="o">-</span> <span class="n">e</span><span class="o">*</span><span class="n">cE</span><span class="p">)</span>
+    <span class="n">sE</span><span class="p">,</span> <span class="n">cE</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">sin</span><span class="p">(</span><span class="n">E</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">cos</span><span class="p">(</span><span class="n">E</span><span class="p">)</span>
+    <span class="n">c</span><span class="p">,</span> <span class="n">s</span> <span class="o">=</span> <span class="p">(</span><span class="n">cE</span> <span class="o">-</span> <span class="n">e</span><span class="p">)</span><span class="o">/</span><span class="p">(</span><span class="mi">1</span> <span class="o">-</span> <span class="n">e</span><span class="o">*</span><span class="n">cE</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="mi">1</span> <span class="o">-</span> <span class="n">e</span><span class="o">**</span><span class="mi">2</span><span class="p">)</span><span class="o">*</span><span class="n">sE</span><span class="o">/</span><span class="p">(</span><span class="mi">1</span> <span class="o">-</span> <span class="n">e</span><span class="o">*</span><span class="n">cE</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">K</span><span class="o">*</span><span class="p">(</span><span class="n">c</span><span class="o">*</span><span class="n">np</span><span class="o">.</span><span class="n">cos</span><span class="p">(</span><span class="n">w</span><span class="p">)</span> <span class="o">-</span> <span class="n">s</span><span class="o">*</span><span class="n">np</span><span class="o">.</span><span class="n">sin</span><span class="p">(</span><span class="n">w</span><span class="p">)</span> <span class="o">+</span> <span class="n">e</span><span class="o">*</span><span class="n">np</span><span class="o">.</span><span class="n">cos</span><span class="p">(</span><span class="n">w</span><span class="p">))</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">hiz_modeli</span><span class="p">(</span><span class="n">p</span><span class="p">,</span> <span class="n">n</span><span class="p">,</span> <span class="n">t</span><span class="p">,</span> <span class="n">tel</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""p: (yürüyüşçü, parametre). Önce 3 sıfır noktası, 3 ln(seğirme), sonra gezegen başına 5 parametre"""</span>
+    <span class="n">v</span> <span class="o">=</span> <span class="n">p</span><span class="p">[:,</span> <span class="p">:</span><span class="mi">3</span><span class="p">][:,</span> <span class="n">tel</span><span class="p">]</span>
+    <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">n</span><span class="p">):</span> <span class="n">v</span> <span class="o">=</span> <span class="n">v</span> <span class="o">+</span> <span class="n">kepler</span><span class="p">(</span><span class="n">t</span><span class="p">,</span> <span class="o">*</span><span class="n">p</span><span class="p">[:,</span> <span class="mi">6</span> <span class="o">+</span> <span class="mi">5</span><span class="o">*</span><span class="n">i</span><span class="p">:</span><span class="mi">11</span> <span class="o">+</span> <span class="mi">5</span><span class="o">*</span><span class="n">i</span><span class="p">]</span><span class="o">.</span><span class="n">T</span><span class="p">[:,</span> <span class="p">:,</span> <span class="kc">None</span><span class="p">])</span>
+    <span class="k">return</span> <span class="n">v</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">log_sonsal</span><span class="p">(</span><span class="n">p</span><span class="p">,</span> <span class="n">n</span><span class="p">):</span>
+    <span class="n">p</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">atleast_2d</span><span class="p">(</span><span class="n">p</span><span class="p">);</span> <span class="n">g</span><span class="p">,</span> <span class="n">ls</span> <span class="o">=</span> <span class="n">p</span><span class="p">[:,</span> <span class="p">:</span><span class="mi">3</span><span class="p">],</span> <span class="n">p</span><span class="p">[:,</span> <span class="mi">3</span><span class="p">:</span><span class="mi">6</span><span class="p">]</span>
+    <span class="n">izin</span> <span class="o">=</span> <span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">g</span><span class="p">)</span> <span class="o">&lt;</span> <span class="mi">50</span><span class="p">)</span><span class="o">.</span><span class="n">all</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span> <span class="o">&amp;</span> <span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">ls</span><span class="p">)</span> <span class="o">&lt;</span> <span class="mi">3</span><span class="p">)</span><span class="o">.</span><span class="n">all</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
+    <span class="n">lp</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">full</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">p</span><span class="p">),</span> <span class="o">-</span><span class="mi">3</span><span class="o">*</span><span class="n">np</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="mi">100</span><span class="p">)</span> <span class="o">-</span> <span class="mi">3</span><span class="o">*</span><span class="n">np</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="mi">6</span><span class="p">))</span>
+    <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">n</span><span class="p">):</span>
+        <span class="n">P</span><span class="p">,</span> <span class="n">K</span><span class="p">,</span> <span class="n">ck</span><span class="p">,</span> <span class="n">sk</span><span class="p">,</span> <span class="n">lam</span> <span class="o">=</span> <span class="n">p</span><span class="p">[:,</span> <span class="mi">6</span> <span class="o">+</span> <span class="mi">5</span><span class="o">*</span><span class="n">i</span><span class="p">:</span><span class="mi">11</span> <span class="o">+</span> <span class="mi">5</span><span class="o">*</span><span class="n">i</span><span class="p">]</span><span class="o">.</span><span class="n">T</span><span class="p">;</span> <span class="n">a</span><span class="p">,</span> <span class="n">u</span> <span class="o">=</span> <span class="n">sinirlar</span><span class="p">[</span><span class="n">i</span><span class="p">]</span>
+        <span class="n">izin</span> <span class="o">&amp;=</span> <span class="p">(</span><span class="n">P</span> <span class="o">&gt;</span> <span class="n">a</span><span class="p">)</span> <span class="o">&amp;</span> <span class="p">(</span><span class="n">P</span> <span class="o">&lt;</span> <span class="n">u</span><span class="p">)</span> <span class="o">&amp;</span> <span class="p">(</span><span class="n">K</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">)</span> <span class="o">&amp;</span> <span class="p">(</span><span class="n">K</span> <span class="o">&lt;</span> <span class="mi">20</span><span class="p">)</span> <span class="o">&amp;</span> <span class="p">(</span><span class="n">ck</span><span class="o">**</span><span class="mi">2</span> <span class="o">+</span> <span class="n">sk</span><span class="o">**</span><span class="mi">2</span> <span class="o">&lt;</span> <span class="mf">0.9</span><span class="p">)</span> <span class="o">&amp;</span> <span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">lam</span> <span class="o">-</span> <span class="n">baslangic</span><span class="p">[</span><span class="n">n</span><span class="p">][</span><span class="mi">10</span> <span class="o">+</span> <span class="mi">5</span><span class="o">*</span><span class="n">i</span><span class="p">])</span> <span class="o">&lt;</span> <span class="mf">0.5</span><span class="p">)</span>
+        <span class="n">lp</span> <span class="o">-=</span> <span class="n">np</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="n">u</span> <span class="o">-</span> <span class="n">a</span><span class="p">)</span> <span class="o">+</span> <span class="n">np</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="mi">20</span><span class="p">)</span> <span class="o">+</span> <span class="n">np</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="mf">0.9</span><span class="o">*</span><span class="n">np</span><span class="o">.</span><span class="n">pi</span><span class="p">)</span>          <span class="c1"># önsellerin yükseklikleri</span>
+    <span class="n">sonuc</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">full</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">p</span><span class="p">),</span> <span class="o">-</span><span class="n">np</span><span class="o">.</span><span class="n">inf</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">izin</span><span class="o">.</span><span class="n">any</span><span class="p">():</span>
+        <span class="n">q</span> <span class="o">=</span> <span class="n">p</span><span class="p">[</span><span class="n">izin</span><span class="p">];</span> <span class="n">V</span> <span class="o">=</span> <span class="n">hata</span><span class="o">**</span><span class="mi">2</span> <span class="o">+</span> <span class="n">np</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="mi">2</span><span class="o">*</span><span class="n">q</span><span class="p">[:,</span> <span class="mi">3</span><span class="p">:</span><span class="mi">6</span><span class="p">][:,</span> <span class="n">alet_no</span><span class="p">])</span>
+        <span class="n">sonuc</span><span class="p">[</span><span class="n">izin</span><span class="p">]</span> <span class="o">=</span> <span class="n">lp</span><span class="p">[</span><span class="n">izin</span><span class="p">]</span> <span class="o">-</span> <span class="mf">0.5</span><span class="o">*</span><span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">((</span><span class="n">hiz</span> <span class="o">-</span> <span class="n">hiz_modeli</span><span class="p">(</span><span class="n">q</span><span class="p">,</span> <span class="n">n</span><span class="p">,</span> <span class="n">zaman</span><span class="p">,</span> <span class="n">alet_no</span><span class="p">))</span><span class="o">**</span><span class="mi">2</span><span class="o">/</span><span class="n">V</span> <span class="o">+</span> <span class="n">np</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="mi">2</span><span class="o">*</span><span class="n">np</span><span class="o">.</span><span class="n">pi</span><span class="o">*</span><span class="n">V</span><span class="p">),</span> <span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">sonuc</span>
+</pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c008"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h2 id="3.-%C3%96rnekleme">3. Örnekleme</h2><p>Zinciri rastgele bir yerden başlatmak burada iyi bir fikir değildir: dönem uzayı yerel tepelerle doludur. Önce daire yörünge varsayıp dönemi tararız. Dönem sabitken sinüs ve kosinüs genlikleri doğrusal en küçük karelerle hemen bulunur. Yürüyüşçüler bu noktanın çevresinden başlar.</p>
+<p>Üç modeli de çalıştırıyoruz: gezegensiz, bir gezegenli ve iki gezegenli. Bu hücre bilgisayarınıza göre yarım dakika ile birkaç dakika arasında sürer.</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c009">
+<div class="input">
+<div class="prompt input_prompt">In [4]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="n">alet</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">eye</span><span class="p">(</span><span class="mi">3</span><span class="p">)[</span><span class="n">alet_no</span><span class="p">];</span> <span class="n">kalan</span> <span class="o">=</span> <span class="n">hiz</span><span class="o">.</span><span class="n">copy</span><span class="p">();</span> <span class="n">gezegenler</span> <span class="o">=</span> <span class="p">[]</span>
+<span class="k">for</span> <span class="n">a</span><span class="p">,</span> <span class="n">u</span> <span class="ow">in</span> <span class="n">sinirlar</span><span class="p">:</span>
+    <span class="n">en_iyi</span> <span class="o">=</span> <span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">inf</span><span class="p">,)</span>
+    <span class="k">for</span> <span class="n">P</span> <span class="ow">in</span> <span class="n">np</span><span class="o">.</span><span class="n">linspace</span><span class="p">(</span><span class="n">a</span><span class="p">,</span> <span class="n">u</span><span class="p">,</span> <span class="mi">200</span><span class="p">):</span>
+        <span class="n">A</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">c_</span><span class="p">[</span><span class="n">alet</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">cos</span><span class="p">(</span><span class="mi">2</span><span class="o">*</span><span class="n">np</span><span class="o">.</span><span class="n">pi</span><span class="o">*</span><span class="n">zaman</span><span class="o">/</span><span class="n">P</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">sin</span><span class="p">(</span><span class="mi">2</span><span class="o">*</span><span class="n">np</span><span class="o">.</span><span class="n">pi</span><span class="o">*</span><span class="n">zaman</span><span class="o">/</span><span class="n">P</span><span class="p">)]</span>
+        <span class="n">c</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">lstsq</span><span class="p">(</span><span class="n">A</span><span class="o">/</span><span class="n">hata</span><span class="p">[:,</span> <span class="kc">None</span><span class="p">],</span> <span class="n">kalan</span><span class="o">/</span><span class="n">hata</span><span class="p">,</span> <span class="n">rcond</span><span class="o">=</span><span class="kc">None</span><span class="p">)[</span><span class="mi">0</span><span class="p">];</span> <span class="n">chi2</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(((</span><span class="n">kalan</span> <span class="o">-</span> <span class="n">A</span> <span class="o">@</span> <span class="n">c</span><span class="p">)</span><span class="o">/</span><span class="n">hata</span><span class="p">)</span><span class="o">**</span><span class="mi">2</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">chi2</span> <span class="o">&lt;</span> <span class="n">en_iyi</span><span class="p">[</span><span class="mi">0</span><span class="p">]:</span> <span class="n">en_iyi</span> <span class="o">=</span> <span class="p">(</span><span class="n">chi2</span><span class="p">,</span> <span class="n">P</span><span class="p">,</span> <span class="n">c</span><span class="p">,</span> <span class="n">A</span><span class="p">)</span>
+    <span class="n">_</span><span class="p">,</span> <span class="n">P</span><span class="p">,</span> <span class="n">c</span><span class="p">,</span> <span class="n">A</span> <span class="o">=</span> <span class="n">en_iyi</span><span class="p">;</span> <span class="n">kalan</span> <span class="o">=</span> <span class="n">kalan</span> <span class="o">-</span> <span class="n">A</span><span class="p">[:,</span> <span class="mi">3</span><span class="p">:]</span> <span class="o">@</span> <span class="n">c</span><span class="p">[</span><span class="mi">3</span><span class="p">:]</span>
+    <span class="n">gezegenler</span> <span class="o">+=</span> <span class="p">[</span><span class="n">P</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">hypot</span><span class="p">(</span><span class="o">*</span><span class="n">c</span><span class="p">[</span><span class="mi">3</span><span class="p">:]),</span> <span class="mf">0.1</span><span class="p">,</span> <span class="mf">0.1</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">arctan2</span><span class="p">(</span><span class="o">-</span><span class="n">c</span><span class="p">[</span><span class="mi">4</span><span class="p">],</span> <span class="n">c</span><span class="p">[</span><span class="mi">3</span><span class="p">])</span><span class="o">/</span><span class="p">(</span><span class="mi">2</span><span class="o">*</span><span class="n">np</span><span class="o">.</span><span class="n">pi</span><span class="p">)</span> <span class="o">%</span> <span class="mi">1</span><span class="p">]</span>
+<span class="n">baslangic</span> <span class="o">=</span> <span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">r_</span><span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">log</span><span class="p">([</span><span class="mi">2</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">2</span><span class="p">]),</span> <span class="n">gezegenler</span><span class="p">[:</span><span class="mi">5</span><span class="o">*</span><span class="n">n</span><span class="p">]]</span> <span class="k">for</span> <span class="n">n</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">3</span><span class="p">)]</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">calistir</span><span class="p">(</span><span class="n">n</span><span class="p">,</span> <span class="n">adim</span><span class="p">,</span> <span class="n">yuruyuscu</span><span class="o">=</span><span class="mi">40</span><span class="p">):</span>
+    <span class="n">olcek</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">r_</span><span class="p">[[</span><span class="mf">0.2</span><span class="p">]</span><span class="o">*</span><span class="mi">3</span><span class="p">,</span> <span class="p">[</span><span class="mf">0.05</span><span class="p">]</span><span class="o">*</span><span class="mi">3</span><span class="p">,</span> <span class="p">[</span><span class="mi">3</span><span class="p">,</span> <span class="mf">0.1</span><span class="p">,</span> <span class="mf">0.05</span><span class="p">,</span> <span class="mf">0.05</span><span class="p">,</span> <span class="mf">0.01</span><span class="p">],</span> <span class="p">[</span><span class="mf">0.03</span><span class="p">,</span> <span class="mf">0.1</span><span class="p">,</span> <span class="mf">0.05</span><span class="p">,</span> <span class="mf">0.05</span><span class="p">,</span> <span class="mf">0.01</span><span class="p">]][:</span><span class="mi">6</span> <span class="o">+</span> <span class="mi">5</span><span class="o">*</span><span class="n">n</span><span class="p">]</span>
+    <span class="n">S</span> <span class="o">=</span> <span class="n">emcee</span><span class="o">.</span><span class="n">EnsembleSampler</span><span class="p">(</span><span class="n">yuruyuscu</span><span class="p">,</span> <span class="mi">6</span> <span class="o">+</span> <span class="mi">5</span><span class="o">*</span><span class="n">n</span><span class="p">,</span> <span class="n">log_sonsal</span><span class="p">,</span> <span class="n">args</span><span class="o">=</span><span class="p">(</span><span class="n">n</span><span class="p">,),</span> <span class="n">vectorize</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+                              <span class="n">moves</span><span class="o">=</span><span class="p">[(</span><span class="n">emcee</span><span class="o">.</span><span class="n">moves</span><span class="o">.</span><span class="n">DEMove</span><span class="p">(),</span> <span class="mf">0.8</span><span class="p">),</span> <span class="p">(</span><span class="n">emcee</span><span class="o">.</span><span class="n">moves</span><span class="o">.</span><span class="n">DESnookerMove</span><span class="p">(),</span> <span class="mf">0.2</span><span class="p">)])</span>
+    <span class="n">S</span><span class="o">.</span><span class="n">run_mcmc</span><span class="p">(</span><span class="n">baslangic</span><span class="p">[</span><span class="n">n</span><span class="p">]</span> <span class="o">+</span> <span class="n">olcek</span><span class="o">*</span><span class="n">rng</span><span class="o">.</span><span class="n">normal</span><span class="p">(</span><span class="n">size</span><span class="o">=</span><span class="p">(</span><span class="n">yuruyuscu</span><span class="p">,</span> <span class="mi">6</span> <span class="o">+</span> <span class="mi">5</span><span class="o">*</span><span class="n">n</span><span class="p">)),</span> <span class="n">adim</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">S</span>
+
+<span class="n">ornek</span><span class="p">,</span> <span class="n">log_p</span> <span class="o">=</span> <span class="p">[],</span> <span class="p">[]</span>
+<span class="k">for</span> <span class="n">n</span><span class="p">,</span> <span class="n">adim</span> <span class="ow">in</span> <span class="p">[(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">2500</span><span class="p">),</span> <span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">4000</span><span class="p">),</span> <span class="p">(</span><span class="mi">2</span><span class="p">,</span> <span class="mi">7000</span><span class="p">)]:</span>
+    <span class="n">S</span> <span class="o">=</span> <span class="n">calistir</span><span class="p">(</span><span class="n">n</span><span class="p">,</span> <span class="n">adim</span><span class="p">);</span> <span class="n">tau</span> <span class="o">=</span> <span class="n">S</span><span class="o">.</span><span class="n">get_autocorr_time</span><span class="p">(</span><span class="n">tol</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span><span class="o">.</span><span class="n">max</span><span class="p">()</span>
+    <span class="n">ornek</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">S</span><span class="o">.</span><span class="n">get_chain</span><span class="p">(</span><span class="n">discard</span><span class="o">=</span><span class="mi">1000</span><span class="p">,</span> <span class="n">thin</span><span class="o">=</span><span class="mi">5</span><span class="p">,</span> <span class="n">flat</span><span class="o">=</span><span class="kc">True</span><span class="p">));</span> <span class="n">log_p</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">S</span><span class="o">.</span><span class="n">get_log_prob</span><span class="p">(</span><span class="n">discard</span><span class="o">=</span><span class="mi">1000</span><span class="p">,</span> <span class="n">thin</span><span class="o">=</span><span class="mi">5</span><span class="p">,</span> <span class="n">flat</span><span class="o">=</span><span class="kc">True</span><span class="p">))</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">n</span><span class="si">}</span><span class="s2"> gezegen: </span><span class="si">{</span><span class="mi">6</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">5</span><span class="o">*</span><span class="n">n</span><span class="si">:</span><span class="s2">2d</span><span class="si">}</span><span class="s2"> parametre, kabul </span><span class="si">{</span><span class="n">S</span><span class="o">.</span><span class="n">acceptance_fraction</span><span class="o">.</span><span class="n">mean</span><span class="p">()</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">, tau = </span><span class="si">{</span><span class="n">tau</span><span class="si">:</span><span class="s2">.0f</span><span class="si">}</span><span class="s2">, boy/tau = </span><span class="si">{</span><span class="p">(</span><span class="n">adim</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">1000</span><span class="p">)</span><span class="o">/</span><span class="n">tau</span><span class="si">:</span><span class="s2">.0f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="output_wrapper">
+<div class="output">
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_subarea output_stream output_stdout output_text">
+<pre>0 gezegen:  6 parametre, kabul 0.29, tau = 25, boy/tau = 60
+</pre>
+</div>
+</div>
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_subarea output_stream output_stdout output_text">
+<pre>1 gezegen: 11 parametre, kabul 0.21, tau = 60, boy/tau = 50
+</pre>
+</div>
+</div>
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_subarea output_stream output_stdout output_text">
+<pre>2 gezegen: 16 parametre, kabul 0.16, tau = 139, boy/tau = 43
+</pre>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c010"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<p>Parametre sayısı arttıkça otokorelasyon süresi de uzuyor: 25, 60 ve 139 adım. İki gezegenli modelde zincir $\tau$'nun 43 katı; önerilen 50'nin biraz altında. Ders için yeterli, bir yayın için birkaç kat uzatmak gerekir.</p>
+<p><code>moves</code> seçeneğiyle <code>emcee</code>'nin adım kuralını değiştirdik. Diferansiyel evrim adımı (<code>DEMove</code>), iki yürüyüşçü arasındaki farkı üçüncüsüne ekler ve bu problemde olağan adımdan yaklaşık iki kat hızlı yakınsar.</p>
+<h2 id="4.-T%C3%BCretilmi%C5%9F-nicelikler:-k%C3%BCtle-ve-uzakl%C4%B1k">4. Türetilmiş nicelikler: kütle ve uzaklık</h2><p>Radyal hız, gezegenin kütlesini doğrudan vermez. Kepler yasalarından, gezegen yıldızdan çok hafifse:</p>
+<p>$$ m\sin i = \frac{K\sqrt{1-e^2}}{28{,}43\ \text{m/s}}\left(\frac{M_\star}{M_\odot}\right)^{2/3}\left(\frac{P}{1\ \text{yıl}}\right)^{1/3} M_{\text{Jüpiter}} $$</p>
+<p>$i$, yörünge düzleminin eğimidir ve radyal hızdan bulunamaz. Bu yüzden elde ettiğimiz değer <strong>en küçük kütledir</strong>. Yıldızın kütlesi de bir ölçümdür ve belirsizliği vardır; onu da her örnek için kendi dağılımından çekiyoruz.</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c011">
+<div class="input">
+<div class="prompt input_prompt">In [5]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="n">duz</span> <span class="o">=</span> <span class="n">ornek</span><span class="p">[</span><span class="mi">2</span><span class="p">]</span>
+<span class="n">M_yildiz</span> <span class="o">=</span> <span class="n">rng</span><span class="o">.</span><span class="n">normal</span><span class="p">(</span><span class="mf">0.874</span><span class="p">,</span> <span class="mf">0.012</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">duz</span><span class="p">))</span>         <span class="c1"># yıldızın kütlesi, Güneş kütlesi (Fulton ve ark. 2016)</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">yaz</span><span class="p">(</span><span class="n">ad</span><span class="p">,</span> <span class="n">q</span><span class="p">,</span> <span class="n">b</span><span class="o">=</span><span class="mi">2</span><span class="p">):</span>
+    <span class="n">o</span><span class="p">,</span> <span class="n">a</span><span class="p">,</span> <span class="n">u</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">percentile</span><span class="p">(</span><span class="n">q</span><span class="p">,</span> <span class="p">[</span><span class="mi">50</span><span class="p">,</span> <span class="mi">16</span><span class="p">,</span> <span class="mi">84</span><span class="p">]);</span> <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"   </span><span class="si">{</span><span class="n">ad</span><span class="si">:</span><span class="s2">26s</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">o</span><span class="si">:</span><span class="s2">9.</span><span class="si">{</span><span class="n">b</span><span class="si">}</span><span class="s2">f</span><span class="si">}</span><span class="s2">  +</span><span class="si">{</span><span class="n">u</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">o</span><span class="si">:</span><span class="s2">.</span><span class="si">{</span><span class="n">b</span><span class="si">}</span><span class="s2">f</span><span class="si">}</span><span class="s2"> −</span><span class="si">{</span><span class="n">o</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">a</span><span class="si">:</span><span class="s2">.</span><span class="si">{</span><span class="n">b</span><span class="si">}</span><span class="s2">f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">ad</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">([</span><span class="s1">'b'</span><span class="p">,</span> <span class="s1">'c'</span><span class="p">]):</span>
+    <span class="n">P</span><span class="p">,</span> <span class="n">K</span><span class="p">,</span> <span class="n">ck</span><span class="p">,</span> <span class="n">sk</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">duz</span><span class="p">[:,</span> <span class="mi">6</span> <span class="o">+</span> <span class="mi">5</span><span class="o">*</span><span class="n">i</span><span class="p">:</span><span class="mi">11</span> <span class="o">+</span> <span class="mi">5</span><span class="o">*</span><span class="n">i</span><span class="p">]</span><span class="o">.</span><span class="n">T</span><span class="p">;</span> <span class="n">e</span> <span class="o">=</span> <span class="n">ck</span><span class="o">**</span><span class="mi">2</span> <span class="o">+</span> <span class="n">sk</span><span class="o">**</span><span class="mi">2</span>
+    <span class="n">kutle</span> <span class="o">=</span> <span class="mf">317.83</span><span class="o">*</span><span class="n">K</span><span class="o">/</span><span class="mf">28.4329</span><span class="o">*</span><span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="mi">1</span> <span class="o">-</span> <span class="n">e</span><span class="o">**</span><span class="mi">2</span><span class="p">)</span><span class="o">*</span><span class="n">M_yildiz</span><span class="o">**</span><span class="p">(</span><span class="mi">2</span><span class="o">/</span><span class="mi">3</span><span class="p">)</span><span class="o">*</span><span class="p">(</span><span class="n">P</span><span class="o">/</span><span class="mf">365.25</span><span class="p">)</span><span class="o">**</span><span class="p">(</span><span class="mi">1</span><span class="o">/</span><span class="mi">3</span><span class="p">)</span>          <span class="c1"># m sin i, Dünya kütlesi</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"HD 164922 </span><span class="si">{</span><span class="n">ad</span><span class="si">}</span><span class="s2">"</span><span class="p">);</span> <span class="n">yaz</span><span class="p">(</span><span class="s1">'dönem (gün)'</span><span class="p">,</span> <span class="n">P</span><span class="p">);</span> <span class="n">yaz</span><span class="p">(</span><span class="s1">'K (m/s)'</span><span class="p">,</span> <span class="n">K</span><span class="p">);</span> <span class="n">yaz</span><span class="p">(</span><span class="s1">'dış merkezlilik'</span><span class="p">,</span> <span class="n">e</span><span class="p">);</span> <span class="n">yaz</span><span class="p">(</span><span class="s1">'m sin i (M⊕)'</span><span class="p">,</span> <span class="n">kutle</span><span class="p">,</span> <span class="mi">1</span><span class="p">);</span> <span class="n">yaz</span><span class="p">(</span><span class="s1">'a (AU)'</span><span class="p">,</span> <span class="p">(</span><span class="n">M_yildiz</span><span class="o">*</span><span class="p">(</span><span class="n">P</span><span class="o">/</span><span class="mf">365.25</span><span class="p">)</span><span class="o">**</span><span class="mi">2</span><span class="p">)</span><span class="o">**</span><span class="p">(</span><span class="mi">1</span><span class="o">/</span><span class="mi">3</span><span class="p">),</span> <span class="mi">3</span><span class="p">)</span>
+<span class="n">corner</span><span class="o">.</span><span class="n">corner</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">c_</span><span class="p">[</span><span class="n">duz</span><span class="p">[:,</span> <span class="mi">11</span><span class="p">:</span><span class="mi">13</span><span class="p">],</span> <span class="n">duz</span><span class="p">[:,</span> <span class="mi">13</span><span class="p">]</span><span class="o">**</span><span class="mi">2</span> <span class="o">+</span> <span class="n">duz</span><span class="p">[:,</span> <span class="mi">14</span><span class="p">]</span><span class="o">**</span><span class="mi">2</span><span class="p">,</span> <span class="n">kutle</span><span class="p">],</span> <span class="n">labels</span><span class="o">=</span><span class="p">[</span><span class="s1">'$P_c$'</span><span class="p">,</span> <span class="s1">'$K_c$'</span><span class="p">,</span> <span class="s1">'$e_c$'</span><span class="p">,</span> <span class="sa">r</span><span class="s1">'$m\,\sin i$ ($M_\oplus$)'</span><span class="p">],</span> <span class="n">show_titles</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">title_fmt</span><span class="o">=</span><span class="s1">'.2f'</span><span class="p">,</span> <span class="n">quantiles</span><span class="o">=</span><span class="p">[</span><span class="mf">0.16</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">,</span> <span class="mf">0.84</span><span class="p">]);</span> <span class="n">plt</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="output_wrapper">
+<div class="output">
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_subarea output_stream output_stdout output_text">
+<pre>HD 164922 b
+   dönem (gün)                  1198.74  +3.89 −4.03
+   K (m/s)                         7.24  +0.23 −0.23
+   dış merkezlilik                 0.09  +0.04 −0.04
+   m sin i (M⊕)                   109.5  +3.7 −3.8
+   a (AU)                         2.111  +0.011 −0.011
+HD 164922 c
+   dönem (gün)                    75.73  +0.04 −0.04
+   K (m/s)                         2.26  +0.31 −0.25
+   dış merkezlilik                 0.31  +0.21 −0.12
+   m sin i (M⊕)                    12.8  +1.2 −1.3
+   a (AU)                         0.335  +0.002 −0.002
+</pre>
+</div>
+</div>
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_png output_subarea">
+<img alt="Şekil 2" src="../../../../assets/lessons/bayesian-inference/tr-planet-orbit-02.png" loading="lazy" data-fig="2"/>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c012"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<p>Dıştaki gezegen b'nin en küçük kütlesi 110 Dünya kütlesidir; Satürn'ünkinden (95) biraz fazla. İçteki c ise 12,8 Dünya kütlesinde, Neptün'den (17) hafiftir. Fulton ve arkadaşlarının (2016) c için yayımladığı değer $12{,}9 \pm 1{,}6$'dır.</p>
+<p>Köşe grafiğinde üç şeye dikkat edin:</p>
+<ul>
+<li>$K_c$ ile $e_c$ birbirine bağlı: daha basık bir yörünge, daha büyük bir genlikle aynı veriyi açıklayabiliyor. Kütlede $\sqrt{1-e^2}$ çarpanı bu bağın büyük bölümünü dengeler; bu yüzden kütle, $K_c$'den daha iyi belirlenir.</li>
+<li>$e_c$'nin dağılımı geniş ve 0,5–0,6 dolayında bir omuzu var. "$e = 0{,}31$" demek yanıltıcı olur; dağılımın kendisi verilmelidir.</li>
+<li>Dış merkezlilik sıfırdan küçük olamaz. Bu yüzden gerçek yörünge daire olsa bile gürültülü veride ortanca sıfırdan büyük çıkar. Küçük bir $e$ değerini keşif saymadan önce bunu hatırlayın.</li>
+</ul>
+<h2 id="5.-Model-veriye-uyuyor-mu?">5. Model veriye uyuyor mu?</h2><p>Her gezegenin sinyalini ötekini ve sıfır noktalarını çıkararak çizelim. Kırmızı çizgiler sonsaldan çekilmiş 30 yörünge, siyah noktalar evreye göre ortalamalardır.</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c013">
+<div class="input">
+<div class="prompt input_prompt">In [6]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="n">p</span> <span class="o">=</span> <span class="n">duz</span><span class="p">[[</span><span class="n">np</span><span class="o">.</span><span class="n">argmax</span><span class="p">(</span><span class="n">log_p</span><span class="p">[</span><span class="mi">2</span><span class="p">])]]</span>
+<span class="n">fig</span><span class="p">,</span> <span class="n">axes</span> <span class="o">=</span> <span class="n">plt</span><span class="o">.</span><span class="n">subplots</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mi">15</span><span class="p">,</span> <span class="mf">4.4</span><span class="p">))</span>
+<span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">ax</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">axes</span><span class="p">[:</span><span class="mi">2</span><span class="p">]):</span>
+    <span class="n">oteki</span> <span class="o">=</span> <span class="mi">1</span> <span class="o">-</span> <span class="n">i</span><span class="p">;</span> <span class="n">P</span> <span class="o">=</span> <span class="n">p</span><span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">6</span> <span class="o">+</span> <span class="mi">5</span><span class="o">*</span><span class="n">i</span><span class="p">]</span>
+    <span class="n">v</span> <span class="o">=</span> <span class="n">hiz</span> <span class="o">-</span> <span class="n">p</span><span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="p">:</span><span class="mi">3</span><span class="p">][</span><span class="n">alet_no</span><span class="p">]</span> <span class="o">-</span> <span class="n">kepler</span><span class="p">(</span><span class="n">zaman</span><span class="p">,</span> <span class="o">*</span><span class="n">p</span><span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">6</span> <span class="o">+</span> <span class="mi">5</span><span class="o">*</span><span class="n">oteki</span><span class="p">:</span><span class="mi">11</span> <span class="o">+</span> <span class="mi">5</span><span class="o">*</span><span class="n">oteki</span><span class="p">]);</span> <span class="n">faz</span> <span class="o">=</span> <span class="p">(</span><span class="n">zaman</span><span class="o">/</span><span class="n">P</span><span class="p">)</span> <span class="o">%</span> <span class="mi">1</span>
+    <span class="n">ax</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">faz</span><span class="p">,</span> <span class="n">v</span><span class="p">,</span> <span class="s1">'.'</span><span class="p">,</span> <span class="n">ms</span><span class="o">=</span><span class="mi">3</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="s1">'0.6'</span><span class="p">);</span> <span class="n">f</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">linspace</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">200</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">q</span> <span class="ow">in</span> <span class="n">duz</span><span class="p">[</span><span class="n">rng</span><span class="o">.</span><span class="n">integers</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">duz</span><span class="p">),</span> <span class="mi">30</span><span class="p">)]:</span> <span class="n">ax</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">f</span><span class="p">,</span> <span class="n">kepler</span><span class="p">(</span><span class="n">f</span><span class="o">*</span><span class="n">q</span><span class="p">[</span><span class="mi">6</span> <span class="o">+</span> <span class="mi">5</span><span class="o">*</span><span class="n">i</span><span class="p">],</span> <span class="o">*</span><span class="n">q</span><span class="p">[</span><span class="mi">6</span> <span class="o">+</span> <span class="mi">5</span><span class="o">*</span><span class="n">i</span><span class="p">:</span><span class="mi">11</span> <span class="o">+</span> <span class="mi">5</span><span class="o">*</span><span class="n">i</span><span class="p">]),</span> <span class="s1">'C3'</span><span class="p">,</span> <span class="n">alpha</span><span class="o">=</span><span class="mf">0.15</span><span class="p">)</span>
+    <span class="n">k</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">digitize</span><span class="p">(</span><span class="n">faz</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">linspace</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">13</span><span class="p">))</span> <span class="o">-</span> <span class="mi">1</span><span class="p">;</span> <span class="n">ort</span> <span class="o">=</span> <span class="p">[</span><span class="n">v</span><span class="p">[</span><span class="n">k</span> <span class="o">==</span> <span class="n">j</span><span class="p">]</span><span class="o">.</span><span class="n">mean</span><span class="p">()</span> <span class="k">for</span> <span class="n">j</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">12</span><span class="p">)];</span> <span class="n">ax</span><span class="o">.</span><span class="n">plot</span><span class="p">((</span><span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="mi">12</span><span class="p">)</span> <span class="o">+</span> <span class="mf">0.5</span><span class="p">)</span><span class="o">/</span><span class="mi">12</span><span class="p">,</span> <span class="n">ort</span><span class="p">,</span> <span class="s1">'ko'</span><span class="p">,</span> <span class="n">ms</span><span class="o">=</span><span class="mi">5</span><span class="p">)</span>
+    <span class="n">ax</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="n">title</span><span class="o">=</span><span class="sa">f</span><span class="s2">"HD 164922 </span><span class="si">{</span><span class="s1">'bc'</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="si">}</span><span class="s2">:  P = </span><span class="si">{</span><span class="n">P</span><span class="si">:</span><span class="s2">.1f</span><span class="si">}</span><span class="s2"> gün"</span><span class="p">,</span> <span class="n">xlabel</span><span class="o">=</span><span class="s1">'evre'</span><span class="p">,</span> <span class="n">ylabel</span><span class="o">=</span><span class="s1">'m/s'</span><span class="p">)</span>
+<span class="n">z</span> <span class="o">=</span> <span class="p">(</span><span class="n">hiz</span> <span class="o">-</span> <span class="n">hiz_modeli</span><span class="p">(</span><span class="n">p</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="n">zaman</span><span class="p">,</span> <span class="n">alet_no</span><span class="p">)[</span><span class="mi">0</span><span class="p">])</span><span class="o">/</span><span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">hata</span><span class="o">**</span><span class="mi">2</span> <span class="o">+</span> <span class="n">np</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="mi">2</span><span class="o">*</span><span class="n">p</span><span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">3</span><span class="p">:</span><span class="mi">6</span><span class="p">][</span><span class="n">alet_no</span><span class="p">]));</span> <span class="n">tt</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">linspace</span><span class="p">(</span><span class="o">-</span><span class="mi">4</span><span class="p">,</span> <span class="mi">4</span><span class="p">,</span> <span class="mi">100</span><span class="p">)</span>
+<span class="n">axes</span><span class="p">[</span><span class="mi">2</span><span class="p">]</span><span class="o">.</span><span class="n">hist</span><span class="p">(</span><span class="n">z</span><span class="p">,</span> <span class="mi">25</span><span class="p">,</span> <span class="n">density</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">alpha</span><span class="o">=</span><span class="mf">0.6</span><span class="p">);</span> <span class="n">axes</span><span class="p">[</span><span class="mi">2</span><span class="p">]</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">tt</span><span class="p">,</span> <span class="n">stats</span><span class="o">.</span><span class="n">norm</span><span class="o">.</span><span class="n">pdf</span><span class="p">(</span><span class="n">tt</span><span class="p">),</span> <span class="s1">'C3'</span><span class="p">,</span> <span class="n">lw</span><span class="o">=</span><span class="mi">2</span><span class="p">);</span> <span class="n">axes</span><span class="p">[</span><span class="mi">2</span><span class="p">]</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="n">title</span><span class="o">=</span><span class="s1">'normalize artıklar'</span><span class="p">,</span> <span class="n">xlabel</span><span class="o">=</span><span class="s1">'z'</span><span class="p">);</span> <span class="n">plt</span><span class="o">.</span><span class="n">tight_layout</span><span class="p">();</span> <span class="n">plt</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"normalize artıkların standart sapması: </span><span class="si">{</span><span class="n">z</span><span class="o">.</span><span class="n">std</span><span class="p">()</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="output_wrapper">
+<div class="output">
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_png output_subarea">
+<img alt="Şekil 3" src="../../../../assets/lessons/bayesian-inference/tr-planet-orbit-03.png" loading="lazy" data-fig="3"/>
+</div>
+</div>
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_subarea output_stream output_stdout output_text">
+<pre>normalize artıkların standart sapması: 0.98
+</pre>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c014"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<p>İki sinyal de açıkça görülüyor. Normalize artıkların standart sapması 1'e çok yakın, dağılımları da normale benziyor. Ancak bu tek başına güçlü bir sınama değildir: seğirme parametreleri, artıkların 1 çıkmasını sağlayacak biçimde ayarlanır.</p>
+<h2 id="6.-Ka%C3%A7-gezegen-var?">6. Kaç gezegen var?</h2><p>Daha çok parametresi olan model veriye her zaman daha iyi uyar. Bu yüzden en iyi uyumları karşılaştırmak yetmez. Bayesçi yanıt <strong>kanıttır</strong> (evidence): olabilirliğin bütün önsel üzerinden ortalaması.</p>
+<p>$$ Z = p(D \mid M) = \int p(D \mid \theta, M)\, p(\theta \mid M)\, d\theta, \qquad B_{21} = \frac{Z_2}{Z_1} $$</p>
+<p>$B_{21}$, <strong>Bayes faktörüdür</strong>: verinin iki model arasındaki tercihimizi kaç kat değiştirdiğini söyler. Gereksiz parametreler $Z$'yi düşürür, çünkü önselin büyük bölümü veriye uymayan değerlere harcanır.</p>
+<h3 id="Basit-bir-%C3%B6rnek:-hangi-model-daha-iyi?">Basit bir örnek: hangi model daha iyi?</h3><p>Bir kutudan 10 kez, her seferinde geri koyarak kurabiye çekiyoruz. İki model var:</p>
+<ul>
+<li><strong>Basit model:</strong> Kutunun tam yarısı sütlü. Ayarlanacak parametre yok.</li>
+<li><strong>Esnek model:</strong> Sütlü oranı 0 ile 1 arasında herhangi bir değer olabilir, hepsi eşit olası. Bir parametre var.</li>
+</ul>
+<p>Esnek model 0'dan 10'a kadar 11 sonucun hepsine aynı olasılığı verir: 1/11, yani %9,1. Basit model ise olasılığını 5 dolayındaki sonuçlara toplar.</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th>Çekilen sütlü sayısı</th>
+<th>Basit modelin kanıtı</th>
+<th>Esnek modelin kanıtı</th>
+<th>Kazanan</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>10'da 5</td>
+<td>%24,6</td>
+<td>%9,1</td>
+<td>Basit model, 2,7 kat</td>
+</tr>
+<tr>
+<td>10'da 9</td>
+<td>%1,0</td>
+<td>%9,1</td>
+<td>Esnek model, 9,3 kat</td>
+</tr>
+</tbody>
+</table></div>
+<p>İlk satıra dikkat edin. Esnek model de oranı 0,5 seçerek veriye aynı derecede iyi uyabilir. Yine de kaybeder, çünkü olasılığının büyük bölümünü gerçekleşmeyen sonuçlara dağıtmıştır. İkinci satırda ise veri, fazladan parametreyi gerçekten gerektirir.</p>
+<p>Gezegenler için soru aynıdır: ikinci gezegenin getirdiği iyileşme, eklediğimiz beş parametreye değer mi?</p>
+<h3 id="Kan%C4%B1t%C4%B1-hesaplamak">Kanıtı hesaplamak</h3><p>Zincir $Z$'yi vermez; onu ayrıca hesaplamamız gerekir. Burada <strong>önem örneklemesi</strong> kullanıyoruz: sonsala benzeyen, ama yoğunluğunu bildiğimiz bir dağılımdan (çok değişkenli $t$) noktalar çekip her birinde sonsalın bu yoğunluğa oranını hesaplıyoruz. Oranların ortalaması $Z$'dir.</p>
+<p>Karşılaştırmak için, önselleri hesaba katmayan daha basit bir ölçütü de yazıyoruz: $\text{BIC} = k\ln N - 2\ln L_{\max}$. BIC farkının yarısı $\ln B$'ye kabaca eşittir.</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c015">
+<div class="input">
+<div class="prompt input_prompt">In [7]:</div>
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="k">def</span><span class="w"> </span><span class="nf">log_kanit</span><span class="p">(</span><span class="n">n</span><span class="p">,</span> <span class="n">m</span><span class="o">=</span><span class="mi">20000</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Sonsala benzeyen bir t dağılımından örnek çekerek kanıtın logaritması"""</span>
+    <span class="n">d</span> <span class="o">=</span> <span class="n">ornek</span><span class="p">[</span><span class="n">n</span><span class="p">];</span> <span class="n">q</span> <span class="o">=</span> <span class="n">stats</span><span class="o">.</span><span class="n">multivariate_t</span><span class="p">(</span><span class="n">d</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">),</span> <span class="mf">1.3</span><span class="o">*</span><span class="n">np</span><span class="o">.</span><span class="n">cov</span><span class="p">(</span><span class="n">d</span><span class="o">.</span><span class="n">T</span><span class="p">),</span> <span class="n">df</span><span class="o">=</span><span class="mi">8</span><span class="p">,</span> <span class="n">seed</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
+    <span class="n">X</span> <span class="o">=</span> <span class="n">q</span><span class="o">.</span><span class="n">rvs</span><span class="p">(</span><span class="n">m</span><span class="p">);</span> <span class="n">lw</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">concatenate</span><span class="p">([</span><span class="n">log_sonsal</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">n</span><span class="p">)</span> <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="n">np</span><span class="o">.</span><span class="n">array_split</span><span class="p">(</span><span class="n">X</span><span class="p">,</span> <span class="mi">50</span><span class="p">)])</span> <span class="o">-</span> <span class="n">q</span><span class="o">.</span><span class="n">logpdf</span><span class="p">(</span><span class="n">X</span><span class="p">)</span>
+    <span class="n">a</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="n">lw</span> <span class="o">-</span> <span class="n">lw</span><span class="o">.</span><span class="n">max</span><span class="p">());</span> <span class="k">return</span> <span class="n">lw</span><span class="o">.</span><span class="n">max</span><span class="p">()</span> <span class="o">+</span> <span class="n">np</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="n">a</span><span class="o">.</span><span class="n">mean</span><span class="p">()),</span> <span class="n">a</span><span class="o">.</span><span class="n">std</span><span class="p">()</span><span class="o">/</span><span class="n">a</span><span class="o">.</span><span class="n">mean</span><span class="p">()</span><span class="o">/</span><span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">m</span><span class="p">)</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="s2">"gezegen   parametre   en büyük ln L       BIC        ln Z"</span><span class="p">)</span>
+<span class="n">sonuc</span> <span class="o">=</span> <span class="p">[]</span>
+<span class="k">for</span> <span class="n">n</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">3</span><span class="p">):</span>
+    <span class="n">k</span> <span class="o">=</span> <span class="mi">6</span> <span class="o">+</span> <span class="mi">5</span><span class="o">*</span><span class="n">n</span><span class="p">;</span> <span class="n">ln_onsel</span> <span class="o">=</span> <span class="o">-</span><span class="mi">3</span><span class="o">*</span><span class="n">np</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="mi">100</span><span class="p">)</span> <span class="o">-</span> <span class="mi">3</span><span class="o">*</span><span class="n">np</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="mi">6</span><span class="p">)</span> <span class="o">-</span> <span class="nb">sum</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="n">u</span> <span class="o">-</span> <span class="n">a</span><span class="p">)</span> <span class="o">+</span> <span class="n">np</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="mi">20</span><span class="p">)</span> <span class="o">+</span> <span class="n">np</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="mf">0.9</span><span class="o">*</span><span class="n">np</span><span class="o">.</span><span class="n">pi</span><span class="p">)</span> <span class="k">for</span> <span class="n">a</span><span class="p">,</span> <span class="n">u</span> <span class="ow">in</span> <span class="n">sinirlar</span><span class="p">[:</span><span class="n">n</span><span class="p">])</span>
+    <span class="n">lnL</span> <span class="o">=</span> <span class="n">log_p</span><span class="p">[</span><span class="n">n</span><span class="p">]</span><span class="o">.</span><span class="n">max</span><span class="p">()</span> <span class="o">-</span> <span class="n">ln_onsel</span><span class="p">;</span> <span class="n">lnZ</span><span class="p">,</span> <span class="n">dz</span> <span class="o">=</span> <span class="n">log_kanit</span><span class="p">(</span><span class="n">n</span><span class="p">);</span> <span class="n">sonuc</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">k</span><span class="o">*</span><span class="n">np</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">hiz</span><span class="p">))</span> <span class="o">-</span> <span class="mi">2</span><span class="o">*</span><span class="n">lnL</span><span class="p">,</span> <span class="n">lnZ</span><span class="p">))</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">n</span><span class="si">:</span><span class="s2">5d</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">k</span><span class="si">:</span><span class="s2">11d</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">lnL</span><span class="si">:</span><span class="s2">15.1f</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">sonuc</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">][</span><span class="mi">0</span><span class="p">]</span><span class="si">:</span><span class="s2">12.1f</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">lnZ</span><span class="si">:</span><span class="s2">10.1f</span><span class="si">}</span><span class="s2"> ± </span><span class="si">{</span><span class="n">dz</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">n</span> <span class="ow">in</span> <span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">]:</span> <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">n</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">1</span><span class="si">}</span><span class="s2"> → </span><span class="si">{</span><span class="n">n</span><span class="si">}</span><span class="s2">:  ln B = </span><span class="si">{</span><span class="n">sonuc</span><span class="p">[</span><span class="n">n</span><span class="p">][</span><span class="mi">1</span><span class="p">]</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">sonuc</span><span class="p">[</span><span class="n">n</span><span class="o">-</span><span class="mi">1</span><span class="p">][</span><span class="mi">1</span><span class="p">]</span><span class="si">:</span><span class="s2">.1f</span><span class="si">}</span><span class="s2">,   BIC farkının yarısı = </span><span class="si">{</span><span class="p">(</span><span class="n">sonuc</span><span class="p">[</span><span class="n">n</span><span class="o">-</span><span class="mi">1</span><span class="p">][</span><span class="mi">0</span><span class="p">]</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">sonuc</span><span class="p">[</span><span class="n">n</span><span class="p">][</span><span class="mi">0</span><span class="p">])</span><span class="o">/</span><span class="mi">2</span><span class="si">:</span><span class="s2">.1f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="output_wrapper">
+<div class="output">
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_subarea output_stream output_stdout output_text">
+<pre>gezegen   parametre   en büyük ln L       BIC        ln Z
+</pre>
+</div>
+</div>
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_subarea output_stream output_stdout output_text">
+<pre>    0           6         -1242.9       2521.7    -1266.0 ± 0.00
+</pre>
+</div>
+</div>
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_subarea output_stream output_stdout output_text">
+<pre>    1          11         -1040.9       2147.8    -1080.2 ± 0.01
+</pre>
+</div>
+</div>
+<div class="output_area">
+<div class="prompt"></div>
+<div class="output_subarea output_stream output_stdout output_text">
+<pre>    2          16          -993.3       2082.4    -1046.2 ± 0.02
+0 → 1:  ln B = 185.8,   BIC farkının yarısı = 187.0
+1 → 2:  ln B = 34.0,   BIC farkının yarısı = 32.7
+</pre>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c016"><div class="prompt input_prompt">
+</div><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<p>İkinci gezegen için $\ln B = 34$, yani Bayes faktörü $10^{14}$ mertebesinde. $\ln B &gt; 5$ çok güçlü sayılır (Kass ve Raftery 1995). BIC de aynı yanıtı veriyor. HD 164922'nin çevresinde en az iki gezegen var.</p>
+<p>Olabilirliğin artışı aslında daha büyüktü: en büyük $\ln L$ yaklaşık 48 arttı. Aradaki 14, beş yeni parametrenin bedelidir.</p>
+<h3 id="Bayes-fakt%C3%B6r%C3%BC-%C3%B6nsele-ba%C4%9Fl%C4%B1d%C4%B1r">Bayes faktörü önsele bağlıdır</h3><p>c gezegeninin dönemini 70–80 gün aralığında aradık; çünkü sinyali daha önce görmüştük. Önseli dürüstçe 1–1000 gün alsaydık yükseklik 100 kat azalırdı ve $\ln B$ yaklaşık $\ln 100 = 4{,}6$ düşerdi. Burada sonuç değişmez, ama $\ln B$'nin 5 olduğu bir adayda her şeyi değiştirir. Parametre tahmininde geniş bir önselin genişliği önemsizdir; model karşılaştırmada değildir. <strong>Bayes faktörünü yazarken önselleri de yazın.</strong></p>
+<h3 id="Gezegen-mi,-y%C4%B1ld%C4%B1z-m%C4%B1?">Gezegen mi, yıldız mı?</h3><p>Karşılaştırdığımız modellerin hepsi gürültünün bir ölçümden ötekine bağımsız olduğunu varsayıyor. Yıldız lekeleri ise yıldızla birlikte döner ve gezegene benzeyen, dönemli sinyaller üretir. Bayes faktörü yalnızca listedeki modelleri karşılaştırır; listede olmayan bir açıklamayı size söylemez. Benatti ve arkadaşları (2020), yeni gözlemler ekleyip yıldızın etkinliğini de modelleyerek üçüncü bir gezegen buldu: dönemi 12,46 gün, genliği yalnızca 1,3 m/s.</p>
+<p>Kanıtı hesaplamak parametre sayısı arttıkça zorlaşır. Bunun için geliştirilmiş <strong>iç içe örnekleme</strong> (nested sampling) yöntemini <code>dynesty</code> ve <code>UltraNest</code> gibi paketler uygular.</p>
+<h2 id="7.-%C3%96zet">7. Özet</h2><ol>
+<li>Zinciri başlatmadan önce dönemi tarayın.</li>
+<li>Parametreleri zincirin işini kolaylaştıracak biçimde seçin ($\sqrt{e}\cos\omega$, $\sqrt{e}\sin\omega$).</li>
+<li>Aletlerin sıfır noktalarını ve seğirmesini modele katın; onlar üzerinden integral almak için ilgilendiğiniz sütunlara bakmanız yeter.</li>
+<li>Türetilmiş nicelikleri örneklerden hesaplayın ve yıldızın belirsizliğini de katın.</li>
+<li>Model seçiminde BIC hızlı bir başlangıçtır. Bayes faktörü önsellere bağlıdır.</li>
+<li>Hiçbir ölçüt, listeye koymadığınız modeli sınamaz.</li>
+</ol>
+<h2 id="8.-Al%C4%B1%C5%9Ft%C4%B1rmalar">8. Alıştırmalar</h2><ol>
+<li>c gezegeninin dönem önselini 60–100 gün yapın ve $\ln B$'yi yeniden hesaplayın. Beklenen değişimi önce kâğıt üzerinde bulun.</li>
+<li>İki gezegenli modelde yörüngeleri daire kabul edin ($e = 0$; gezegen başına üç parametre). Kanıt hangi modeli destekliyor?</li>
+<li>Verinin yalnızca ilk 100, 200 ve 300 ölçümünü zaman sırasıyla kullanın. İkinci gezegenin $\ln B$'si ne zaman 5'i geçiyor?</li>
+<li>Dış merkezlilik için küçük değerleri destekleyen bir önsel kullanın: $p(e) \propto (1-e)^3$. $e_c$ ve $m\sin i$ ne kadar değişiyor?</li>
+<li>Yörünge eğimi rastgeleyse $\cos i$ 0 ile 1 arasında düz dağılır. Her örnek için bir $i$ çekip c'nin gerçek kütlesinin dağılımını bulun. Kütlenin 20 Dünya kütlesini aşma olasılığı kaç?</li>
+<li><em>(Araştırma)</em> 12,46 günlük üçüncü gezegeni modele ekleyin (dönem önseli 12–13 gün). Bu 401 ölçüm onu destekliyor mu? Benatti ve arkadaşlarının neden yeni gözleme gerek duyduğunu tartışın.</li>
+</ol>
+<h2 id="Veri-kaynaklar%C4%B1-ve-kaynak%C3%A7a">Veri kaynakları ve kaynakça</h2><ul>
+<li><strong>HD 164922 radyal hızları</strong> (<code>hd164922_rv.csv</code>): Fulton, B. J. ve ark. 2016, <em>ApJ</em>, 830, 46, <a href="https://doi.org/10.3847/0004-637X/830/1/46">doi:10.3847/0004-637X/830/1/46</a>; <a href="https://github.com/California-Planet-Search/radvel">RadVel</a> örnek verisi. Yıldızın kütlesi de bu makaledendir.</li>
+<li>Benatti, S. ve ark. 2020, <em>A&amp;A</em>, 639, A50, <a href="https://doi.org/10.1051/0004-6361/202037939">doi:10.1051/0004-6361/202037939</a> (üçüncü gezegen).</li>
+<li>Kass, R. E., Raftery, A. E. 1995, <em>J. Am. Stat. Assoc.</em>, 90, 773, <a href="https://doi.org/10.1080/01621459.1995.10476572">doi:10.1080/01621459.1995.10476572</a> (Bayes faktörleri).</li>
+<li>Foreman-Mackey, D. ve ark. 2013, <em>PASP</em>, 125, 306, <a href="https://doi.org/10.1086/670067">doi:10.1086/670067</a> (<code>emcee</code>).</li>
+</ul>
+</div>
+</div>
+</div>
+
+</article><div id="article-nav" class="article-nav"></div></main><div id="site-footer"></div>
+<script src="../../../../assets/catalog.js"></script><script src="../../../../assets/site.js"></script>
+<script>window.MathJax={tex:{inlineMath:[["$","$"]],displayMath:[["$$","$$"]]}};</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js" async></script></body></html>
